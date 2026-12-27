@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Modules\TenantModules\v1\User\Models\User;
+use App\Modules\BaseModules\v1\User\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;

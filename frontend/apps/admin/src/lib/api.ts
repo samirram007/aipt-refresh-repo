@@ -43,6 +43,13 @@ import {
   type PlatformOrganizationDetail,
   type PlatformOrganizationListResponse,
   type PlatformOrganizationUpdateInput,
+  type UniqueQuantityCode as PlatformUniqueQuantityCode,
+  type UniqueQuantityCodeCreateInput as PlatformUniqueQuantityCodeCreateInput,
+  type UniqueQuantityCodeUpdateInput as PlatformUniqueQuantityCodeUpdateInput,
+  UniqueQuantityCodeCreateSchema as PlatformUniqueQuantityCodeCreateSchema,
+  UniqueQuantityCodeItemResponseSchema as PlatformUniqueQuantityCodeItemResponseSchema,
+  UniqueQuantityCodeListResponseSchema as PlatformUniqueQuantityCodeListResponseSchema,
+  UniqueQuantityCodeUpdateSchema as PlatformUniqueQuantityCodeUpdateSchema,
 } from '@aipt/shared';
 import axios, { AxiosError } from 'axios';
 import type { ZodType } from 'zod';
@@ -273,6 +280,34 @@ export const platformApi = {
     },
     remove: async (adminId: string) => {
       await http.delete(`/platform/admin/admins/${adminId}`);
+    },
+  },
+
+  uniqueQuantityCodes: {
+    list: (): Promise<PlatformUniqueQuantityCode[]> =>
+      http
+        .get('/unique_quantity_codes')
+        .then((response) => parse(PlatformUniqueQuantityCodeListResponseSchema, response.data).data),
+    get: (id: string): Promise<PlatformUniqueQuantityCode> =>
+      http
+        .get(`/unique_quantity_codes/${id}`)
+        .then((response) => parse(PlatformUniqueQuantityCodeItemResponseSchema, response.data).data),
+    create: (input: PlatformUniqueQuantityCodeCreateInput): Promise<PlatformUniqueQuantityCode> => {
+      const payload = PlatformUniqueQuantityCodeCreateSchema.parse(input);
+
+      return http
+        .post('/unique_quantity_codes', payload)
+        .then((response) => parse(PlatformUniqueQuantityCodeItemResponseSchema, response.data).data);
+    },
+    update: (id: string, input: PlatformUniqueQuantityCodeUpdateInput): Promise<PlatformUniqueQuantityCode> => {
+      const payload = PlatformUniqueQuantityCodeUpdateSchema.parse(input);
+
+      return http
+        .patch(`/unique_quantity_codes/${id}`, payload)
+        .then((response) => parse(PlatformUniqueQuantityCodeItemResponseSchema, response.data).data);
+    },
+    remove: async (id: string) => {
+      await http.delete(`/unique_quantity_codes/${id}`);
     },
   },
 };

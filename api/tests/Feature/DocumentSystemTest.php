@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\TenantModules\v1\User\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;

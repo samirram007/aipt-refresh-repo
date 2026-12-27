@@ -1,0 +1,11 @@
+<?php
+
+use App\Modules\BaseModules\v1\DayBook\Controllers\Api\DayBookController;
+use Illuminate\Support\Facades\Route;
+
+// Route::apiResource('day_books', DayBookController::class)->middleware(['jwt.cookies']);
+
+// Route::apiResource('day_books', VoucherController::class)->middleware(['jwt.cookies']);
+// Route::apiResource('day_books', VoucherController::class)->middleware(['jwt.cookies']);
+Route::get('day_books', [DayBookController::class, 'index'])->middleware(['jwt.cookies']);
+Route::get('day_books_self', [DayBookController::class, 'dayBooksSelf'])->middleware(['jwt.cookies']);

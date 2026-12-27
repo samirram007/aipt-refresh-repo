@@ -48,3 +48,9 @@ export const adminsQueryOptions = () =>
     queryKey: platformKeys.admins(),
     queryFn: () => platformApi.admins.list(),
   });
+
+export const uniqueQuantityCodesQueryOptions = () =>
+  queryOptions({
+    queryKey: [...platformKeys.all, 'unique-quantity-codes'] as const,
+    queryFn: () => platformApi.uniqueQuantityCodes.list(),
+  });

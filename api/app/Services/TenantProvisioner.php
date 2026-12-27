@@ -3,13 +3,13 @@
 namespace App\Services;
 
 use App\Enums\ActiveInactive;
+use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
-use App\Modules\TenantModules\v1\User\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;

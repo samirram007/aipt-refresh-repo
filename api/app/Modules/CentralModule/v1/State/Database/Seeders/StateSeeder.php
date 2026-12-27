@@ -5,8 +5,8 @@ namespace App\Modules\CentralModule\v1\State\Database\Seeders;
 use App\Modules\CentralModule\v1\Country\Models\Country;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class StateSeeder extends Seeder
 {

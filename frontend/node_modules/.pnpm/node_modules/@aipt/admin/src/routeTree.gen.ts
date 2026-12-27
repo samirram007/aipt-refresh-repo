@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed.index'
 import { Route as AuthedAdminsRouteImport } from './routes/_authed.admins'
 import { Route as AuthedReferenceRouteImport } from './routes/_authed.reference'
+import { Route as AuthedUniqueQuantityCodesRouteImport } from './routes/_authed.unique-quantity-codes'
 import { Route as AuthedCompaniesIndexRouteImport } from './routes/_authed.companies.index'
 import { Route as AuthedCompaniesCompanyIdRouteImport } from './routes/_authed.companies.$companyId'
 
@@ -41,6 +42,12 @@ const AuthedReferenceRoute = AuthedReferenceRouteImport.update({
   path: '/reference',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedUniqueQuantityCodesRoute =
+  AuthedUniqueQuantityCodesRouteImport.update({
+    id: '/unique-quantity-codes',
+    path: '/unique-quantity-codes',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedCompaniesIndexRoute = AuthedCompaniesIndexRouteImport.update({
   id: '/companies/',
   path: '/companies/',
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/admins': typeof AuthedAdminsRoute
   '/reference': typeof AuthedReferenceRoute
+  '/unique-quantity-codes': typeof AuthedUniqueQuantityCodesRoute
   '/companies/$companyId': typeof AuthedCompaniesCompanyIdRoute
   '/companies/': typeof AuthedCompaniesIndexRoute
 }
@@ -65,6 +73,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/admins': typeof AuthedAdminsRoute
   '/reference': typeof AuthedReferenceRoute
+  '/unique-quantity-codes': typeof AuthedUniqueQuantityCodesRoute
   '/': typeof AuthedIndexRoute
   '/companies/$companyId': typeof AuthedCompaniesCompanyIdRoute
   '/companies': typeof AuthedCompaniesIndexRoute
@@ -75,6 +84,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_authed/admins': typeof AuthedAdminsRoute
   '/_authed/reference': typeof AuthedReferenceRoute
+  '/_authed/unique-quantity-codes': typeof AuthedUniqueQuantityCodesRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/companies/$companyId': typeof AuthedCompaniesCompanyIdRoute
   '/_authed/companies/': typeof AuthedCompaniesIndexRoute
@@ -86,6 +96,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admins'
     | '/reference'
+    | '/unique-quantity-codes'
     | '/companies/$companyId'
     | '/companies/'
   fileRoutesByTo: FileRoutesByTo
@@ -93,6 +104,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admins'
     | '/reference'
+    | '/unique-quantity-codes'
     | '/'
     | '/companies/$companyId'
     | '/companies'
@@ -102,6 +114,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_authed/admins'
     | '/_authed/reference'
+    | '/_authed/unique-quantity-codes'
     | '/_authed/'
     | '/_authed/companies/$companyId'
     | '/_authed/companies/'
@@ -149,6 +162,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedReferenceRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/unique-quantity-codes': {
+      id: '/_authed/unique-quantity-codes'
+      path: '/unique-quantity-codes'
+      fullPath: '/unique-quantity-codes'
+      preLoaderRoute: typeof AuthedUniqueQuantityCodesRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/companies/': {
       id: '/_authed/companies/'
       path: '/companies'
@@ -169,6 +189,7 @@ declare module '@tanstack/react-router' {
 interface AuthedRouteChildren {
   AuthedAdminsRoute: typeof AuthedAdminsRoute
   AuthedReferenceRoute: typeof AuthedReferenceRoute
+  AuthedUniqueQuantityCodesRoute: typeof AuthedUniqueQuantityCodesRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedCompaniesCompanyIdRoute: typeof AuthedCompaniesCompanyIdRoute
   AuthedCompaniesIndexRoute: typeof AuthedCompaniesIndexRoute
@@ -177,6 +198,7 @@ interface AuthedRouteChildren {
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAdminsRoute: AuthedAdminsRoute,
   AuthedReferenceRoute: AuthedReferenceRoute,
+  AuthedUniqueQuantityCodesRoute: AuthedUniqueQuantityCodesRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedCompaniesCompanyIdRoute: AuthedCompaniesCompanyIdRoute,
   AuthedCompaniesIndexRoute: AuthedCompaniesIndexRoute,

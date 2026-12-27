@@ -12,7 +12,7 @@ class ModuleServiceLoader extends ServiceProvider
      */
     public function register(): void
     {
-        $categories = ['CentralModule', 'CRMModule', 'TenantModules', 'TenantTransactional'];
+        $categories = ['CentralModule', 'CRMModule', 'BaseModules', 'TransactionModules'];
 
         foreach ($categories as $category) {
             $moduleBasePath = app_path("Modules/{$category}/v1");

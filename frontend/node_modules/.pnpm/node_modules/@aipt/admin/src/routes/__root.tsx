@@ -35,6 +35,7 @@ function Shell() {
     { to: '/companies', label: 'Companies', active: pathname.startsWith('/companies') },
     { to: '/admins', label: 'Platform users', active: pathname.startsWith('/admins') },
     { to: '/reference', label: 'Reference data', active: pathname.startsWith('/reference') },
+    { to: '/unique-quantity-codes', label: 'Quantity codes', active: pathname.startsWith('/unique-quantity-codes') },
   ]
 
   return (

@@ -3,10 +3,10 @@
 namespace App\Modules\CRMModule\v1\CRM\Controllers\Api;
 
 use App\Modules\CRMModule\v1\CRM\Services\CRMService;
-use App\Modules\TenantTransactional\v1\Integrations\Contracts\DeliveryIntegrationInterface;
-use App\Modules\TenantTransactional\v1\Integrations\Contracts\InvoiceIntegrationInterface;
-use App\Modules\TenantTransactional\v1\Integrations\Contracts\PaymentIntegrationInterface;
-use App\Modules\TenantTransactional\v1\Integrations\Contracts\SalesOrderIntegrationInterface;
+use App\Modules\TransactionModules\v1\Integrations\Contracts\DeliveryIntegrationInterface;
+use App\Modules\TransactionModules\v1\Integrations\Contracts\InvoiceIntegrationInterface;
+use App\Modules\TransactionModules\v1\Integrations\Contracts\PaymentIntegrationInterface;
+use App\Modules\TransactionModules\v1\Integrations\Contracts\SalesOrderIntegrationInterface;
 use App\Support\PermissionRegistry;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;

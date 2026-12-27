@@ -30,8 +30,8 @@
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/",
             "App\\Modules\\CentralModule\\v1\\": "app/Modules/CentralModule/v1/",
-            "App\\Modules\\TenantModules\\v1\\": "app/Modules/TenantModules/v1/",
-            "App\\Modules\\TenantTransactional\\v1\\": "app/Modules/TenantTransactional/v1/"
+            "App\\Modules\\BaseModules\\v1\\": "app/Modules/BaseModules/v1/",
+            "App\\Modules\\TransactionModules\\v1\\": "app/Modules/TransactionModules/v1/"
         }
     },
     "autoload-dev": {

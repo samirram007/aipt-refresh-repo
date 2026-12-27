@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\ResolveTenant;
+use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\CompanyUser;
@@ -12,7 +13,6 @@ use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use App\Modules\CentralModule\v1\Platform\Models\TenantModule;
 use App\Modules\CentralModule\v1\Platform\Services\CompanyAccessService;
 use App\Modules\CentralModule\v1\Platform\Services\CompanyApplicationService;
-use App\Modules\TenantModules\v1\User\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;

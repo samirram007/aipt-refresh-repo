@@ -4,8 +4,8 @@ namespace App\Modules\CentralModule\v1\Country\Database\Seeders;
 
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CountrySeeder extends Seeder
 {

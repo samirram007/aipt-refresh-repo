@@ -2,7 +2,7 @@
 
 namespace App\Modules\CentralModule\v1\Company\Models;
 
-use App\Modules\TenantModules\v1\User\Models\User;
+use App\Modules\BaseModules\v1\User\Models\User;
 use App\Support\CentralBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;

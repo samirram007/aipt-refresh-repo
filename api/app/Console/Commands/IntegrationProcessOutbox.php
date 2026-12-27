@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
-use App\Modules\TenantTransactional\v1\Integrations\Events\OutboxProcessor;
+use App\Modules\TransactionModules\v1\Integrations\Events\OutboxProcessor;
 use App\Services\TenantDatabaseManager;
 use Illuminate\Console\Command;
 

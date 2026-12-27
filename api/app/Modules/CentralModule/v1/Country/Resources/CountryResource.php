@@ -3,7 +3,7 @@
 namespace App\Modules\CentralModule\v1\Country\Resources;
 
 use App\Http\Resources\SuccessResource;
-use App\Modules\TenantModules\v1\State\Resources\StateCollection;
+use App\Modules\BaseModules\v1\State\Resources\StateCollection;
 use Illuminate\Http\Request;
 
 class CountryResource extends SuccessResource

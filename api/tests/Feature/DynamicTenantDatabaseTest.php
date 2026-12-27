@@ -8,7 +8,7 @@ use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
-use App\Modules\TenantTransactional\v1\ERP\Services\FiscalYearService;
+use App\Modules\TransactionModules\v1\ERP\Services\FiscalYearService;
 use App\Services\TenantDatabaseManager;
 use App\Services\TenantProvisioner;
 use App\Support\TenantContext;

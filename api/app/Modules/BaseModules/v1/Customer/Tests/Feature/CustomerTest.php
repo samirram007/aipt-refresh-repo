@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Modules\BaseModules\v1\Customer\Tests\Feature;
+
+use App\Modules\BaseModules\v1\Customer\Models\Customer;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CustomerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_can_list_customers(): void
+    {
+        $response = $this->getJson('/api/customers');
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data',
+                'status',
+                'code',
+                'message',
+            ]);
+    }
+
+    public function test_can_create_customer(): void
+    {
+        $data = ['name' => 'Test Customer'];
+
+        $response = $this->postJson('/api/customers', $data);
+        $response->assertStatus(201)
+            ->assertJsonStructure([
+                'data',
+                'status',
+                'code',
+                'message',
+            ]);
+
+        $this->assertDatabaseHas('customers', $data);
+    }
+
+    public function test_can_show_customer(): void
+    {
+        $Customer = Customer::factory()->create();
+
+        $response = $this->getJson('/api/customers/'.$Customer->id);
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data' => [
+                    'id',
+                    'name',
+                    'created_at',
+                    'updated_at',
+                ],
+                'status',
+                'code',
+                'message',
+            ]);
+    }
+
+    public function test_can_update_customer(): void
+    {
+        $Customer = Customer::factory()->create();
+        $data = ['name' => 'Updated Customer'];
+
+        $response = $this->putJson('/api/customers/'.$Customer->id, $data);
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data',
+                'status',
+                'code',
+                'message',
+            ]);
+
+        $this->assertDatabaseHas('customers', $data);
+    }
+
+    public function test_can_delete_customer(): void
+    {
+        $Customer = Customer::factory()->create();
+
+        $response = $this->deleteJson('/api/customers/'.$Customer->id);
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'status',
+                'code',
+                'message',
+            ]);
+
+        $this->assertDatabaseMissing('customers', ['id' => $Customer->id]);
+    }
+
+    public function test_validation_errors_on_create(): void
+    {
+        $response = $this->postJson('/api/customers', []);
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['name']);
+    }
+}

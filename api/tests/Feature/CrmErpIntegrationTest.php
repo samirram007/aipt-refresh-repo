@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company as TenantCompany;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany as Company;
-use App\Modules\TenantModules\v1\User\Models\User;
-use App\Modules\TenantTransactional\v1\Integrations\Events\OutboxProcessor;
+use App\Modules\TransactionModules\v1\Integrations\Events\OutboxProcessor;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

@@ -2,6 +2,7 @@ export * from './types';
 export * from './api';
 export * from './erp-types';
 export * from './platform-user';
+export * from './unique-quantity-code';
 export * from './schemas';
 export * from './ui/sheet';
 export * from './ui/toast';

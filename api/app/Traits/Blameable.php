@@ -2,7 +2,7 @@
 
 namespace App\Traits;
 
-use App\Modules\TenantModules\v1\User\Models\UserAccount;
+use App\Modules\BaseModules\v1\User\Models\UserAccount;
 use Illuminate\Support\Facades\Auth;
 
 trait Blameable

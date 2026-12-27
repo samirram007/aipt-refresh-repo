@@ -2,9 +2,9 @@
 
 namespace App\Modules\CRMModule\v1\CRM\Services;
 
-use App\Modules\TenantTransactional\v1\Integrations\Contracts\CustomerIntegrationInterface;
-use App\Modules\TenantTransactional\v1\Integrations\Contracts\SalesOrderIntegrationInterface;
-use App\Modules\TenantTransactional\v1\Integrations\Events\OutboxRecorder;
+use App\Modules\TransactionModules\v1\Integrations\Contracts\CustomerIntegrationInterface;
+use App\Modules\TransactionModules\v1\Integrations\Contracts\SalesOrderIntegrationInterface;
+use App\Modules\TransactionModules\v1\Integrations\Events\OutboxRecorder;
 use App\Support\Money;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;

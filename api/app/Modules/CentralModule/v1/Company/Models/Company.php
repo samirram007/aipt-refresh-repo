@@ -2,9 +2,9 @@
 
 namespace App\Modules\CentralModule\v1\Company\Models;
 
+use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use App\Modules\CentralModule\v1\Platform\Models\TenantUser;
-use App\Modules\TenantModules\v1\User\Models\User;
 use App\Support\CentralBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;

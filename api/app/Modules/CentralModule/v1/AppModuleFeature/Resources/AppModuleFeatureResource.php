@@ -3,8 +3,8 @@
 namespace App\Modules\CentralModule\v1\AppModuleFeature\Resources;
 
 use App\Http\Resources\SuccessResource;
+use App\Modules\BaseModules\v1\RolePermission\Resources\RolePermissionResource;
 use App\Modules\CentralModule\v1\AppModule\Resources\AppModuleResource;
-use App\Modules\TenantModules\v1\RolePermission\Resources\RolePermissionResource;
 use Illuminate\Http\Request;
 
 class AppModuleFeatureResource extends SuccessResource

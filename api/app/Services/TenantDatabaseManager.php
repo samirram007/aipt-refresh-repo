@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
+use App\Modules\BaseModules\v1\FiscalYear\Models\FiscalYear;
+use App\Modules\BaseModules\v1\UserFiscalYear\Models\UserFiscalYear;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Services\CompanyAccessService;
-use App\Modules\TenantModules\v1\FiscalYear\Models\FiscalYear;
-use App\Modules\TenantModules\v1\UserFiscalYear\Models\UserFiscalYear;
 use App\Support\TenantContext;
 use App\Support\TenantStorage;
 use Illuminate\Http\Request;

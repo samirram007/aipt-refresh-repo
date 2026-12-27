@@ -1,7 +1,7 @@
 <?php
 
+use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
-use App\Modules\TenantModules\v1\User\Models\User;
 
 return [
 

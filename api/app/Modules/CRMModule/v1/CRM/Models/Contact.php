@@ -26,5 +26,4 @@ class Contact extends TenantBaseModel
         'vendor' => 'Vendor',
         'both' => 'Both',
     ];
-
 }

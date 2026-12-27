@@ -3,8 +3,8 @@
 namespace App\Modules\CentralModule\v1\Currency\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CurrencySeeder extends Seeder
 {

@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Modules\BaseModules\v1\DayBook\Models;
+
+use App\Support\TenantBaseModel;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+#[Fillable([
+    'name',
+    'code',
+    'description',
+    'status',
+
+])]
+#[Hidden([])]
+class DayBook extends TenantBaseModel
+{
+    use HasFactory, HasUuids;
+
+    protected $table = 'day_books';
+
+    protected function casts(): array
+    {
+        return [
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+        ];
+    }
+}

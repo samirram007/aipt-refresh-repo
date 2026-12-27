@@ -2,8 +2,8 @@
 
 namespace App\Modules\CentralModule\v1\AppModuleFeature\Models;
 
+use App\Modules\BaseModules\v1\RolePermission\Models\RolePermission;
 use App\Modules\CentralModule\v1\AppModule\Models\AppModule;
-use App\Modules\TenantModules\v1\RolePermission\Models\RolePermission;
 use App\Support\CentralBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
