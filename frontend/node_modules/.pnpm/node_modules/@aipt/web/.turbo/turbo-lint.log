@@ -1,0 +1,14 @@
+$ oxlint .
+
+  ! eslint(no-sparse-arrays): Unexpected comma in middle of array
+    ,-[src/routes/crm/leads.tsx:75:4]
+ 74 |     { key: 'score', label: 'Score', sortable: true },
+ 75 |    , { key: 'value', label: 'Value', sortable: true, render: (v: any) => Number(v ?? 0).toLocaleString() },
+    :    ^
+    :    `-- unexpected comma
+ 76 |     {
+    `----
+  help: remove the comma or insert `undefined`
+
+Found 1 warning and 0 errors.
+Finished in 28ms on 45 files with 96 rules using 12 threads.

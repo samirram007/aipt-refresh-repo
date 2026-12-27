@@ -1,0 +1,11 @@
+$ tsc -b && vite build
+[36mvite v8.4.6 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 433 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.46 kB │ gzip:   0.29 kB
+dist/assets/index-60DHiTn3.css    0.08 kB │ gzip:   0.09 kB
+dist/assets/index-CoFe_ZAD.js   478.20 kB │ gzip: 149.46 kB
+
+[32m✓ built in 264ms[39m

@@ -1,0 +1,20 @@
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint"
+  },
+  "packageManager": "pnpm@12.10.1",
+  "devDependencies": {
+    "@tanstack/router-plugin": "^1.170.3",
+    "@types/node": "^26.6.12",
+    "turbo": "^2.4.4"
+  }
+}

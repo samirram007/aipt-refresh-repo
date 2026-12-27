@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Modules\TenantModules\v1\Post\Tests\Feature;
+
+use App\Modules\TenantModules\v1\Post\Models\Post;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PostTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_can_list_posts(): void
+    {
+        $response = $this->getJson('/api/posts');
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data',
+                'status',
+                'code',
+                'message',
+            ]);
+    }
+
+    public function test_can_create_post(): void
+    {
+        $data = ['name' => 'Test Post'];
+
+        $response = $this->postJson('/api/posts', $data);
+        $response->assertStatus(201)
+            ->assertJsonStructure([
+                'data',
+                'status',
+                'code',
+                'message',
+            ]);
+
+        $this->assertDatabaseHas('posts', $data);
+    }
+
+    public function test_can_show_post(): void
+    {
+        $Post = Post::factory()->create();
+
+        $response = $this->getJson('/api/posts/'.$Post->id);
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data' => [
+                    'id',
+                    'name',
+                    'created_at',
+                    'updated_at',
+                ],
+                'status',
+                'code',
+                'message',
+            ]);
+    }
+
+    public function test_can_update_post(): void
+    {
+        $Post = Post::factory()->create();
+        $data = ['name' => 'Updated Post'];
+
+        $response = $this->putJson('/api/posts/'.$Post->id, $data);
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data',
+                'status',
+                'code',
+                'message',
+            ]);
+
+        $this->assertDatabaseHas('posts', $data);
+    }
+
+    public function test_can_delete_post(): void
+    {
+        $Post = Post::factory()->create();
+
+        $response = $this->deleteJson('/api/posts/'.$Post->id);
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'status',
+                'code',
+                'message',
+            ]);
+
+        $this->assertDatabaseMissing('posts', ['id' => $Post->id]);
+    }
+
+    public function test_validation_errors_on_create(): void
+    {
+        $response = $this->postJson('/api/posts', []);
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['name']);
+    }
+}

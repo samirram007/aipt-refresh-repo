@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Modules\CentralModule\v1\Company\Models\Company;
+use App\Services\TenantDatabaseManager;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class ResolveContext
+{
+    public function __construct(private TenantDatabaseManager $tenants) {}
+
+    /**
+     * Build the trusted tenant/company context from the authenticated user.
+     * company_id and fiscal_year_id from the client are validated against the tenant.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return $next($request);
+        }
+
+        $organization = Company::find($user->company_id);
+
+        if (! $organization) {
+            abort(403, 'Tenant not found.');
+        }
+
+        $fiscalYearId = $request->header('X-Fiscal-Year-Id');
+
+        try {
+            $this->tenants->configure($organization, $request, $fiscalYearId);
+
+            return $next($request);
+        } finally {
+            $this->tenants->reset();
+        }
+    }
+}

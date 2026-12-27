@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Modules\TenantTransactional\v1\ReceiptVoucher\Tests\Feature;
+
+use App\Modules\TenantTransactional\v1\ReceiptVoucher\Models\ReceiptVoucher;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ReceiptVoucherTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_can_list_receipt_vouchers(): void
+    {
+        $response = $this->getJson('/api/receipt_vouchers');
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data',
+                'status',
+                'code',
+                'message',
+            ]);
+    }
+
+    public function test_can_create_receipt_voucher(): void
+    {
+        $data = ['name' => 'Test ReceiptVoucher'];
+
+        $response = $this->postJson('/api/receipt_vouchers', $data);
+        $response->assertStatus(201)
+            ->assertJsonStructure([
+                'data',
+                'status',
+                'code',
+                'message',
+            ]);
+
+        $this->assertDatabaseHas('receipt_vouchers', $data);
+    }
+
+    public function test_can_show_receipt_voucher(): void
+    {
+        $ReceiptVoucher = ReceiptVoucher::factory()->create();
+
+        $response = $this->getJson('/api/receipt_vouchers/'.$ReceiptVoucher->id);
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data' => [
+                    'id',
+                    'name',
+                    'created_at',
+                    'updated_at',
+                ],
+                'status',
+                'code',
+                'message',
+            ]);
+    }
+
+    public function test_can_update_receipt_voucher(): void
+    {
+        $ReceiptVoucher = ReceiptVoucher::factory()->create();
+        $data = ['name' => 'Updated ReceiptVoucher'];
+
+        $response = $this->putJson('/api/receipt_vouchers/'.$ReceiptVoucher->id, $data);
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data',
+                'status',
+                'code',
+                'message',
+            ]);
+
+        $this->assertDatabaseHas('receipt_vouchers', $data);
+    }
+
+    public function test_can_delete_receipt_voucher(): void
+    {
+        $ReceiptVoucher = ReceiptVoucher::factory()->create();
+
+        $response = $this->deleteJson('/api/receipt_vouchers/'.$ReceiptVoucher->id);
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'status',
+                'code',
+                'message',
+            ]);
+
+        $this->assertDatabaseMissing('receipt_vouchers', ['id' => $ReceiptVoucher->id]);
+    }
+
+    public function test_validation_errors_on_create(): void
+    {
+        $response = $this->postJson('/api/receipt_vouchers', []);
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['name']);
+    }
+}
