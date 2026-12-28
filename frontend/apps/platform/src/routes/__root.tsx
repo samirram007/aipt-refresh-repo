@@ -19,7 +19,7 @@ export const Route = createRootRoute({
         <Outlet />
       </main>
       <footer style={{ background: '#f5f5f5', padding: '1rem 1.5rem', textAlign: 'center', color: '#666', fontSize: '0.875rem' }}>
-        © 2026 AIPT ERP. Multi-tenant accounting + CRM for modern businesses.
+        © 2026 AIPT ERP. Multi-tenant accounting and ERP for modern businesses.
       </footer>
     </div>
   ),

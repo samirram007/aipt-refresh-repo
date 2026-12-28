@@ -9,10 +9,18 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 #[Fillable([
-    'name',
-    'code',
-    'description',
-    'status',
+    'stock_item_id',
+    'pricing_method',
+    'price',
+    'markup_percent',
+    'discount_percent',
+    'currency',
+    'customer_id',
+    'customer_group_id',
+    'region_id',
+    'channel',
+    'effective_from',
+    'effective_to',
 
 ])]
 #[Hidden([])]
@@ -27,6 +35,11 @@ class StockItemPrice extends TenantBaseModel
         return [
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
+            'price' => 'decimal:2',
+            'markup_percent' => 'decimal:2',
+            'discount_percent' => 'decimal:2',
+            'effective_from' => 'date',
+            'effective_to' => 'date',
         ];
     }
 }

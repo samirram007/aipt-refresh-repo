@@ -10,39 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as CrmRouteImport } from './routes/crm'
 import { Route as DocumentsRouteImport } from './routes/documents'
 import { Route as ErpRouteImport } from './routes/erp'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TenantModulesRouteImport } from './routes/tenant-modules'
-import { Route as CrmActivitiesRouteImport } from './routes/crm/activities'
-import { Route as CrmContactsRouteImport } from './routes/crm/contacts'
-import { Route as CrmCustomersRouteImport } from './routes/crm/customers'
-import { Route as CrmDealsRouteImport } from './routes/crm/deals'
-import { Route as CrmFollowUpsRouteImport } from './routes/crm/follow-ups'
-import { Route as CrmLeadsRouteImport } from './routes/crm/leads'
-import { Route as CrmOrganizationsRouteImport } from './routes/crm/organizations'
-import { Route as CrmPipelineRouteImport } from './routes/crm/pipeline'
-import { Route as CrmQuotationsRouteImport } from './routes/crm/quotations'
-import { Route as CrmReportsRouteImport } from './routes/crm/reports'
-import { Route as CrmSettingsRouteImport } from './routes/crm/settings'
-import { Route as CrmTimelineRouteImport } from './routes/crm/timeline'
 import { Route as DocumentsIndexRouteImport } from './routes/documents/index'
 import { Route as DocumentsDocumentIdRouteImport } from './routes/documents/$documentId'
 import { Route as ErpIndexRouteImport } from './routes/erp/index'
 import { Route as ErpItemsRouteImport } from './routes/erp/items'
 import { Route as ErpPartiesRouteImport } from './routes/erp/parties'
 import { Route as ErpVouchersRouteImport } from './routes/erp/vouchers'
+import { Route as ErpBaseIndexRouteImport } from './routes/erp/base/index'
+import { Route as ErpBaseModuleRouteImport } from './routes/erp/base/$module'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CrmRoute = CrmRouteImport.update({
-  id: '/crm',
-  path: '/crm',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocumentsRoute = DocumentsRouteImport.update({
@@ -65,70 +50,15 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TenantModulesRoute = TenantModulesRouteImport.update({
   id: '/tenant-modules',
   path: '/tenant-modules',
   getParentRoute: () => rootRouteImport,
-} as any)
-const CrmActivitiesRoute = CrmActivitiesRouteImport.update({
-  id: '/activities',
-  path: '/activities',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmContactsRoute = CrmContactsRouteImport.update({
-  id: '/contacts',
-  path: '/contacts',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmCustomersRoute = CrmCustomersRouteImport.update({
-  id: '/customers',
-  path: '/customers',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmDealsRoute = CrmDealsRouteImport.update({
-  id: '/deals',
-  path: '/deals',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmFollowUpsRoute = CrmFollowUpsRouteImport.update({
-  id: '/follow-ups',
-  path: '/follow-ups',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmLeadsRoute = CrmLeadsRouteImport.update({
-  id: '/leads',
-  path: '/leads',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmOrganizationsRoute = CrmOrganizationsRouteImport.update({
-  id: '/organizations',
-  path: '/organizations',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmPipelineRoute = CrmPipelineRouteImport.update({
-  id: '/pipeline',
-  path: '/pipeline',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmQuotationsRoute = CrmQuotationsRouteImport.update({
-  id: '/quotations',
-  path: '/quotations',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmReportsRoute = CrmReportsRouteImport.update({
-  id: '/reports',
-  path: '/reports',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmSettingsRoute = CrmSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => CrmRoute,
-} as any)
-const CrmTimelineRoute = CrmTimelineRouteImport.update({
-  id: '/timeline',
-  path: '/timeline',
-  getParentRoute: () => CrmRoute,
 } as any)
 const DocumentsIndexRoute = DocumentsIndexRouteImport.update({
   id: '/',
@@ -160,176 +90,126 @@ const ErpVouchersRoute = ErpVouchersRouteImport.update({
   path: '/vouchers',
   getParentRoute: () => ErpRoute,
 } as any)
+const ErpBaseIndexRoute = ErpBaseIndexRouteImport.update({
+  id: '/base/',
+  path: '/base/',
+  getParentRoute: () => ErpRoute,
+} as any)
+const ErpBaseModuleRoute = ErpBaseModuleRouteImport.update({
+  id: '/base/$module',
+  path: '/base/$module',
+  getParentRoute: () => ErpRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/crm': typeof CrmRouteWithChildren
   '/documents': typeof DocumentsRouteWithChildren
   '/erp': typeof ErpRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/settings': typeof SettingsRoute
   '/tenant-modules': typeof TenantModulesRoute
-  '/crm/activities': typeof CrmActivitiesRoute
-  '/crm/contacts': typeof CrmContactsRoute
-  '/crm/customers': typeof CrmCustomersRoute
-  '/crm/deals': typeof CrmDealsRoute
-  '/crm/follow-ups': typeof CrmFollowUpsRoute
-  '/crm/leads': typeof CrmLeadsRoute
-  '/crm/organizations': typeof CrmOrganizationsRoute
-  '/crm/pipeline': typeof CrmPipelineRoute
-  '/crm/quotations': typeof CrmQuotationsRoute
-  '/crm/reports': typeof CrmReportsRoute
-  '/crm/settings': typeof CrmSettingsRoute
-  '/crm/timeline': typeof CrmTimelineRoute
   '/documents/$documentId': typeof DocumentsDocumentIdRoute
   '/erp/items': typeof ErpItemsRoute
   '/erp/parties': typeof ErpPartiesRoute
   '/erp/vouchers': typeof ErpVouchersRoute
   '/documents/': typeof DocumentsIndexRoute
   '/erp/': typeof ErpIndexRoute
+  '/erp/base/$module': typeof ErpBaseModuleRoute
+  '/erp/base/': typeof ErpBaseIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/crm': typeof CrmRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/settings': typeof SettingsRoute
   '/tenant-modules': typeof TenantModulesRoute
-  '/crm/activities': typeof CrmActivitiesRoute
-  '/crm/contacts': typeof CrmContactsRoute
-  '/crm/customers': typeof CrmCustomersRoute
-  '/crm/deals': typeof CrmDealsRoute
-  '/crm/follow-ups': typeof CrmFollowUpsRoute
-  '/crm/leads': typeof CrmLeadsRoute
-  '/crm/organizations': typeof CrmOrganizationsRoute
-  '/crm/pipeline': typeof CrmPipelineRoute
-  '/crm/quotations': typeof CrmQuotationsRoute
-  '/crm/reports': typeof CrmReportsRoute
-  '/crm/settings': typeof CrmSettingsRoute
-  '/crm/timeline': typeof CrmTimelineRoute
   '/documents/$documentId': typeof DocumentsDocumentIdRoute
   '/erp/items': typeof ErpItemsRoute
   '/erp/parties': typeof ErpPartiesRoute
   '/erp/vouchers': typeof ErpVouchersRoute
   '/documents': typeof DocumentsIndexRoute
   '/erp': typeof ErpIndexRoute
+  '/erp/base/$module': typeof ErpBaseModuleRoute
+  '/erp/base': typeof ErpBaseIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/crm': typeof CrmRouteWithChildren
   '/documents': typeof DocumentsRouteWithChildren
   '/erp': typeof ErpRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/settings': typeof SettingsRoute
   '/tenant-modules': typeof TenantModulesRoute
-  '/crm/activities': typeof CrmActivitiesRoute
-  '/crm/contacts': typeof CrmContactsRoute
-  '/crm/customers': typeof CrmCustomersRoute
-  '/crm/deals': typeof CrmDealsRoute
-  '/crm/follow-ups': typeof CrmFollowUpsRoute
-  '/crm/leads': typeof CrmLeadsRoute
-  '/crm/organizations': typeof CrmOrganizationsRoute
-  '/crm/pipeline': typeof CrmPipelineRoute
-  '/crm/quotations': typeof CrmQuotationsRoute
-  '/crm/reports': typeof CrmReportsRoute
-  '/crm/settings': typeof CrmSettingsRoute
-  '/crm/timeline': typeof CrmTimelineRoute
   '/documents/$documentId': typeof DocumentsDocumentIdRoute
   '/erp/items': typeof ErpItemsRoute
   '/erp/parties': typeof ErpPartiesRoute
   '/erp/vouchers': typeof ErpVouchersRoute
   '/documents/': typeof DocumentsIndexRoute
   '/erp/': typeof ErpIndexRoute
+  '/erp/base/$module': typeof ErpBaseModuleRoute
+  '/erp/base/': typeof ErpBaseIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/crm'
     | '/documents'
     | '/erp'
     | '/login'
     | '/register'
+    | '/settings'
     | '/tenant-modules'
-    | '/crm/activities'
-    | '/crm/contacts'
-    | '/crm/customers'
-    | '/crm/deals'
-    | '/crm/follow-ups'
-    | '/crm/leads'
-    | '/crm/organizations'
-    | '/crm/pipeline'
-    | '/crm/quotations'
-    | '/crm/reports'
-    | '/crm/settings'
-    | '/crm/timeline'
     | '/documents/$documentId'
     | '/erp/items'
     | '/erp/parties'
     | '/erp/vouchers'
     | '/documents/'
     | '/erp/'
+    | '/erp/base/$module'
+    | '/erp/base/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/crm'
     | '/login'
     | '/register'
+    | '/settings'
     | '/tenant-modules'
-    | '/crm/activities'
-    | '/crm/contacts'
-    | '/crm/customers'
-    | '/crm/deals'
-    | '/crm/follow-ups'
-    | '/crm/leads'
-    | '/crm/organizations'
-    | '/crm/pipeline'
-    | '/crm/quotations'
-    | '/crm/reports'
-    | '/crm/settings'
-    | '/crm/timeline'
     | '/documents/$documentId'
     | '/erp/items'
     | '/erp/parties'
     | '/erp/vouchers'
     | '/documents'
     | '/erp'
+    | '/erp/base/$module'
+    | '/erp/base'
   id:
     | '__root__'
     | '/'
-    | '/crm'
     | '/documents'
     | '/erp'
     | '/login'
     | '/register'
+    | '/settings'
     | '/tenant-modules'
-    | '/crm/activities'
-    | '/crm/contacts'
-    | '/crm/customers'
-    | '/crm/deals'
-    | '/crm/follow-ups'
-    | '/crm/leads'
-    | '/crm/organizations'
-    | '/crm/pipeline'
-    | '/crm/quotations'
-    | '/crm/reports'
-    | '/crm/settings'
-    | '/crm/timeline'
     | '/documents/$documentId'
     | '/erp/items'
     | '/erp/parties'
     | '/erp/vouchers'
     | '/documents/'
     | '/erp/'
+    | '/erp/base/$module'
+    | '/erp/base/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  CrmRoute: typeof CrmRouteWithChildren
   DocumentsRoute: typeof DocumentsRouteWithChildren
   ErpRoute: typeof ErpRouteWithChildren
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  SettingsRoute: typeof SettingsRoute
   TenantModulesRoute: typeof TenantModulesRoute
 }
 
@@ -340,13 +220,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/crm': {
-      id: '/crm'
-      path: '/crm'
-      fullPath: '/crm'
-      preLoaderRoute: typeof CrmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/documents': {
@@ -377,96 +250,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tenant-modules': {
       id: '/tenant-modules'
       path: '/tenant-modules'
       fullPath: '/tenant-modules'
       preLoaderRoute: typeof TenantModulesRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/crm/activities': {
-      id: '/crm/activities'
-      path: '/activities'
-      fullPath: '/crm/activities'
-      preLoaderRoute: typeof CrmActivitiesRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/contacts': {
-      id: '/crm/contacts'
-      path: '/contacts'
-      fullPath: '/crm/contacts'
-      preLoaderRoute: typeof CrmContactsRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/customers': {
-      id: '/crm/customers'
-      path: '/customers'
-      fullPath: '/crm/customers'
-      preLoaderRoute: typeof CrmCustomersRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/deals': {
-      id: '/crm/deals'
-      path: '/deals'
-      fullPath: '/crm/deals'
-      preLoaderRoute: typeof CrmDealsRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/follow-ups': {
-      id: '/crm/follow-ups'
-      path: '/follow-ups'
-      fullPath: '/crm/follow-ups'
-      preLoaderRoute: typeof CrmFollowUpsRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/leads': {
-      id: '/crm/leads'
-      path: '/leads'
-      fullPath: '/crm/leads'
-      preLoaderRoute: typeof CrmLeadsRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/organizations': {
-      id: '/crm/organizations'
-      path: '/organizations'
-      fullPath: '/crm/organizations'
-      preLoaderRoute: typeof CrmOrganizationsRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/pipeline': {
-      id: '/crm/pipeline'
-      path: '/pipeline'
-      fullPath: '/crm/pipeline'
-      preLoaderRoute: typeof CrmPipelineRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/quotations': {
-      id: '/crm/quotations'
-      path: '/quotations'
-      fullPath: '/crm/quotations'
-      preLoaderRoute: typeof CrmQuotationsRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/reports': {
-      id: '/crm/reports'
-      path: '/reports'
-      fullPath: '/crm/reports'
-      preLoaderRoute: typeof CrmReportsRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/settings': {
-      id: '/crm/settings'
-      path: '/settings'
-      fullPath: '/crm/settings'
-      preLoaderRoute: typeof CrmSettingsRouteImport
-      parentRoute: typeof CrmRoute
-    }
-    '/crm/timeline': {
-      id: '/crm/timeline'
-      path: '/timeline'
-      fullPath: '/crm/timeline'
-      preLoaderRoute: typeof CrmTimelineRouteImport
-      parentRoute: typeof CrmRoute
     }
     '/documents/': {
       id: '/documents/'
@@ -510,40 +306,22 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ErpVouchersRouteImport
       parentRoute: typeof ErpRoute
     }
+    '/erp/base/': {
+      id: '/erp/base/'
+      path: '/base'
+      fullPath: '/erp/base/'
+      preLoaderRoute: typeof ErpBaseIndexRouteImport
+      parentRoute: typeof ErpRoute
+    }
+    '/erp/base/$module': {
+      id: '/erp/base/$module'
+      path: '/base/$module'
+      fullPath: '/erp/base/$module'
+      preLoaderRoute: typeof ErpBaseModuleRouteImport
+      parentRoute: typeof ErpRoute
+    }
   }
 }
-
-interface CrmRouteChildren {
-  CrmActivitiesRoute: typeof CrmActivitiesRoute
-  CrmContactsRoute: typeof CrmContactsRoute
-  CrmCustomersRoute: typeof CrmCustomersRoute
-  CrmDealsRoute: typeof CrmDealsRoute
-  CrmFollowUpsRoute: typeof CrmFollowUpsRoute
-  CrmLeadsRoute: typeof CrmLeadsRoute
-  CrmOrganizationsRoute: typeof CrmOrganizationsRoute
-  CrmPipelineRoute: typeof CrmPipelineRoute
-  CrmQuotationsRoute: typeof CrmQuotationsRoute
-  CrmReportsRoute: typeof CrmReportsRoute
-  CrmSettingsRoute: typeof CrmSettingsRoute
-  CrmTimelineRoute: typeof CrmTimelineRoute
-}
-
-const CrmRouteChildren: CrmRouteChildren = {
-  CrmActivitiesRoute: CrmActivitiesRoute,
-  CrmContactsRoute: CrmContactsRoute,
-  CrmCustomersRoute: CrmCustomersRoute,
-  CrmDealsRoute: CrmDealsRoute,
-  CrmFollowUpsRoute: CrmFollowUpsRoute,
-  CrmLeadsRoute: CrmLeadsRoute,
-  CrmOrganizationsRoute: CrmOrganizationsRoute,
-  CrmPipelineRoute: CrmPipelineRoute,
-  CrmQuotationsRoute: CrmQuotationsRoute,
-  CrmReportsRoute: CrmReportsRoute,
-  CrmSettingsRoute: CrmSettingsRoute,
-  CrmTimelineRoute: CrmTimelineRoute,
-}
-
-const CrmRouteWithChildren = CrmRoute._addFileChildren(CrmRouteChildren)
 
 interface DocumentsRouteChildren {
   DocumentsDocumentIdRoute: typeof DocumentsDocumentIdRoute
@@ -564,6 +342,8 @@ interface ErpRouteChildren {
   ErpPartiesRoute: typeof ErpPartiesRoute
   ErpVouchersRoute: typeof ErpVouchersRoute
   ErpIndexRoute: typeof ErpIndexRoute
+  ErpBaseModuleRoute: typeof ErpBaseModuleRoute
+  ErpBaseIndexRoute: typeof ErpBaseIndexRoute
 }
 
 const ErpRouteChildren: ErpRouteChildren = {
@@ -571,17 +351,19 @@ const ErpRouteChildren: ErpRouteChildren = {
   ErpPartiesRoute: ErpPartiesRoute,
   ErpVouchersRoute: ErpVouchersRoute,
   ErpIndexRoute: ErpIndexRoute,
+  ErpBaseModuleRoute: ErpBaseModuleRoute,
+  ErpBaseIndexRoute: ErpBaseIndexRoute,
 }
 
 const ErpRouteWithChildren = ErpRoute._addFileChildren(ErpRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  CrmRoute: CrmRouteWithChildren,
   DocumentsRoute: DocumentsRouteWithChildren,
   ErpRoute: ErpRouteWithChildren,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  SettingsRoute: SettingsRoute,
   TenantModulesRoute: TenantModulesRoute,
 }
 export const routeTree = rootRouteImport

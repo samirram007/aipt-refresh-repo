@@ -4,6 +4,7 @@ namespace App\Modules\BaseModules\v1\FiscalYear\Services;
 
 use App\Modules\BaseModules\v1\FiscalYear\Contracts\FiscalYearServiceInterface;
 use App\Modules\BaseModules\v1\FiscalYear\Models\FiscalYear;
+use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Collection;
 
 class FiscalYearService implements FiscalYearServiceInterface
@@ -12,8 +13,14 @@ class FiscalYearService implements FiscalYearServiceInterface
 
     public function getAll(): Collection
     {
-        // dd(FiscalYear::with($this->resource)->get());
-        return FiscalYear::with($this->resource)->get();
+        $query = FiscalYear::with($this->resource);
+        $context = app()->bound(TenantContext::class) ? app(TenantContext::class) : null;
+
+        if ($context?->companyId) {
+            $query->where('company_id', $context->companyId);
+        }
+
+        return $query->orderByDesc('start_date')->get();
     }
 
     public function getById(string $id): ?FiscalYear

@@ -1,4 +1,5 @@
 import type { AxiosInstance } from 'axios';
+import { type BaseModuleOption } from './base-modules';
 import { type PartyCreateInput, type StockItemCreateInput, type VoucherCreateInput } from './models';
 type ListParams = Record<string, string | number | boolean | undefined>;
 /**
@@ -202,6 +203,26 @@ export declare function createErpClient(http: AxiosInstance): {
             end_date?: string | null | undefined;
             status?: string | null | undefined;
         }>;
+    };
+    baseModules: {
+        list: (moduleKey: string, params?: ListParams) => Promise<{
+            [x: string]: unknown;
+            id: string | number;
+        }[]>;
+        get: (moduleKey: string, id: string) => Promise<{
+            [x: string]: unknown;
+            id: string | number;
+        }>;
+        create: (moduleKey: string, input: Record<string, unknown>) => Promise<{
+            [x: string]: unknown;
+            id: string | number;
+        }>;
+        update: (moduleKey: string, id: string, input: Record<string, unknown>) => Promise<{
+            [x: string]: unknown;
+            id: string | number;
+        }>;
+        remove: (moduleKey: string, id: string) => Promise<void>;
+        options: (endpoint: string) => Promise<BaseModuleOption[]>;
     };
 };
 export type ErpClient = ReturnType<typeof createErpClient>;

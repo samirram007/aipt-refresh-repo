@@ -57,7 +57,7 @@ class StockItemRequest extends FormRequest
             'hsn_sac_code' => ['sometimes', 'nullable', 'string', 'max:255'],
             'is_gst_inclusive' => ['sometimes', 'required', 'boolean'],
             'gst_type' => ['sometimes', 'required', 'in:'.implode(',', array_column(GstType::cases(), 'value'))],
-            'brand_id' => ['sometimes', 'required', 'uuid', 'exists:brands,id'],
+            'stock_item_brand_id' => ['sometimes', 'nullable', 'uuid', 'exists:stock_item_brands,id'],
             'mrp' => ['sometimes', 'required', 'numeric'],
             'standard_cost' => ['sometimes', 'required', 'numeric'],
             'standard_selling_price' => ['sometimes', 'required', 'numeric'],

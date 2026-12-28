@@ -3,7 +3,7 @@
 namespace App\Modules\BaseModules\v1\Role\Models;
 
 use App\Modules\BaseModules\v1\RolePermission\Models\RolePermission;
-use App\Modules\BaseModules\v1\User\Models\User;
+use App\Modules\BaseModules\v1\User\Models\UserAccount;
 use App\Support\TenantBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -30,7 +30,7 @@ class Role extends TenantBaseModel
     // Many-to-many relationship with users
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'user_roles', 'role_id', 'user_id');
+        return $this->belongsToMany(UserAccount::class, 'user_roles', 'role_id', 'user_id');
     }
 
     public function permissions(): HasMany

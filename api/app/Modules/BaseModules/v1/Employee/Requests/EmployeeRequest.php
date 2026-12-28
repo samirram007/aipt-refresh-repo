@@ -41,8 +41,8 @@ class EmployeeRequest extends FormRequest
         // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $id = $this->route('employee');
-            $rules['code'] = ['sometimes', 'required', 'string', 'max:255', 'unique:employees,code,'.$id];
-            $rules['email'] = ['sometimes', 'required', 'string', 'max:255', 'unique:employees,email,'.$id];
+            $rules['code'] = ['sometimes', 'nullable', 'string', 'max:255', 'unique:employees,code,'.$id];
+            $rules['email'] = ['sometimes', 'nullable', 'string', 'max:255', 'unique:employees,email,'.$id];
 
         }
         // dd($rules, $addressRules);

@@ -1,10 +1,13 @@
-import type { Contact, Deal, Document, DocumentListMeta, DocumentMeta, Lead, Organization, Quotation, ShareableUser, TenantDomain, User } from './erp-types';
+import type { AuthCompany, AuthUserFiscalYear, Contact, Deal, Document, DocumentListMeta, DocumentMeta, Lead, Organization, Quotation, ShareableUser, TenantDomain, User } from './erp-types';
 /**
  * API base URL per environment:
  * - local/development/test: VITE_API_BASE_URL from env files
  * - production: relative /api by default (same-origin), override with VITE_API_BASE_URL
  */
 export declare const API_BASE_URL: string;
+export declare const SELECTED_COMPANY_STORAGE_KEY = "company_id";
+export declare function getSelectedCompanyId(): string | null;
+export declare function setSelectedCompanyId(companyId: string | null): void;
 export declare const api: import("axios").AxiosInstance;
 export declare const API: {
     baseURL: string;
@@ -17,6 +20,8 @@ export declare const API: {
             accessToken?: string;
             user?: User;
             organization?: Organization;
+            company?: AuthCompany | null;
+            userFiscalYear?: AuthUserFiscalYear | null;
         }>;
         register: (data: {
             name: string;
@@ -41,8 +46,19 @@ export declare const API: {
         me: () => Promise<{
             user: User;
             organization?: Organization;
+            company?: AuthCompany | null;
+            userFiscalYear?: AuthUserFiscalYear | null;
         }>;
         refresh: () => Promise<any>;
+    };
+    userFiscalYears: {
+        create: (data: {
+            fiscal_year_id: string;
+            start_date?: string;
+            end_date?: string;
+        }) => Promise<{
+            data: AuthUserFiscalYear;
+        }>;
     };
     platform: {
         company: () => Promise<{

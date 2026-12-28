@@ -1,5 +1,5 @@
 import axios, { type AxiosResponse } from 'axios';
-import type { Contact, Deal, Document, DocumentListMeta, DocumentMeta, Lead, Organization, Quotation, ShareableUser, TenantDomain, User } from './erp-types';
+import type { AuthCompany, AuthUserFiscalYear, Document, DocumentListMeta, DocumentMeta, Organization, ShareableUser, TenantDomain, User } from './erp-types';
 
 /**
  * API base URL per environment:
@@ -9,6 +9,22 @@ import type { Contact, Deal, Document, DocumentListMeta, DocumentMeta, Lead, Org
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.PROD
   ? '/api'
   : `${window.location.protocol}//${window.location.hostname}:8000/api`);
+
+export const SELECTED_COMPANY_STORAGE_KEY = 'company_id';
+
+export function getSelectedCompanyId(): string | null {
+  if (typeof localStorage === 'undefined') return null;
+  return localStorage.getItem(SELECTED_COMPANY_STORAGE_KEY);
+}
+
+export function setSelectedCompanyId(companyId: string | null): void {
+  if (typeof localStorage === 'undefined') return;
+  if (companyId) {
+    localStorage.setItem(SELECTED_COMPANY_STORAGE_KEY, companyId);
+  } else {
+    localStorage.removeItem(SELECTED_COMPANY_STORAGE_KEY);
+  }
+}
 
 export const api = axios.create({
   baseURL: `${API_BASE_URL.replace(/\/$/, '')}/v1`,
@@ -41,6 +57,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('organization');
+      localStorage.removeItem(SELECTED_COMPANY_STORAGE_KEY);
     }
     return Promise.reject(error);
   }
@@ -65,7 +82,7 @@ export const API = {
   baseURL: API_BASE_URL,
 
   auth: {
-    login: (data: { email: string; password: string }) => unwrap(api.post<{ token?: string; accessToken?: string; user?: User; organization?: Organization }>('/auth/login', data)),
+    login: (data: { email: string; password: string }) => unwrap(api.post<{ token?: string; accessToken?: string; user?: User; organization?: Organization; company?: AuthCompany | null; userFiscalYear?: AuthUserFiscalYear | null }>('/auth/login', data)),
     register: (data: {
       name: string;
       email: string;
@@ -86,8 +103,13 @@ export const API = {
       database?: string;
     }>('/auth/register', data)),
     logout: () => unwrap(api.post('/auth/logout')),
-    me: () => unwrap(api.get<{ user: User; organization?: Organization }>('/auth/me')),
+    me: () => unwrap(api.get<{ user: User; organization?: Organization; company?: AuthCompany | null; userFiscalYear?: AuthUserFiscalYear | null }>('/auth/me')),
     refresh: () => unwrap(api.post('/auth/refresh')),
+  },
+
+  userFiscalYears: {
+    create: (data: { fiscal_year_id: string; start_date?: string; end_date?: string }) =>
+      unwrap(api.post<{ data: AuthUserFiscalYear }>('/user_fiscal_years', data)),
   },
 
   platform: {
@@ -142,58 +164,6 @@ export const API = {
       update: (documentId: string, userId: string, data: { accessLevel: string }) => unwrap(api.patch<{ data: any }>(`/documents/${documentId}/users/${userId}`, data)),
       remove: (documentId: string, userId: string) => unwrap(api.delete(`/documents/${documentId}/users/${userId}`)),
     },
-  },
-
-  crm: {
-    contacts: {
-      list: (params?: Record<string, any>) => unwrap(api.get<{ data: Contact[] }>('/crm/contacts', { params })),
-      create: (data: any) => unwrap(api.post('/crm/contacts', data)),
-      update: (id: string, data: any) => unwrap(api.put(`/crm/contacts/${id}`, data)),
-      remove: (id: string | number) => unwrap(api.delete(`/crm/contacts/${id}`)),
-    },
-    leads: {
-      list: (params?: Record<string, any>) => unwrap(api.get<{ data: Lead[] }>('/crm/leads', { params })),
-      create: (data: any) => unwrap(api.post('/crm/leads', data)),
-      update: (id: string, data: any) => unwrap(api.put(`/crm/leads/${id}`, data)),
-      remove: (id: string) => unwrap(api.delete(`/crm/leads/${id}`)),
-      qualify: (id: string, data: any = {}) => unwrap(api.post(`/crm/leads/${id}/qualify`, data)),
-      convert: (id: string, data: { company_id: string; customer_code?: string; idempotency_key?: string }) => unwrap(api.post(`/crm/leads/${id}/convert`, data)),
-    },
-    opportunities: {
-      list: (params?: Record<string, any>) => unwrap(api.get<{ data: any[] }>('/crm/opportunities', { params })),
-      create: (data: any) => unwrap(api.post('/crm/opportunities', data)),
-      update: (id: string, data: any) => unwrap(api.put(`/crm/opportunities/${id}`, data)),
-      remove: (id: string) => unwrap(api.delete(`/crm/opportunities/${id}`)),
-      submitOrder: (id: string, data: any, idempotencyKey?: string) => unwrap(api.post(`/crm/opportunities/${id}/submit-order`, data, idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined)),
-    },
-    deals: {
-      list: (params?: Record<string, any>) => unwrap(api.get<{ data: Deal[] }>('/crm/deals', { params })),
-      create: (data: any) => unwrap(api.post('/crm/deals', data)),
-      update: (id: string, data: any) => unwrap(api.put(`/crm/deals/${id}`, data)),
-      remove: (id: string) => unwrap(api.delete(`/crm/deals/${id}`)),
-    },
-    quotations: {
-      list: (params?: Record<string, any>) => unwrap(api.get<{ data: Quotation[] }>('/crm/quotations', { params })),
-      create: (data: any) => unwrap(api.post('/crm/quotations', data)),
-      update: (id: string, data: any) => unwrap(api.put(`/crm/quotations/${id}`, data)),
-      approve: (id: string) => unwrap(api.post(`/crm/quotations/${id}/approve`)),
-      accept: (id: string) => unwrap(api.post(`/crm/quotations/${id}/accept`)),
-      revise: (id: string, data: any) => unwrap(api.post(`/crm/quotations/${id}/revise`, data)),
-      remove: (id: string) => unwrap(api.delete(`/crm/quotations/${id}`)),
-    },
-    activities: {
-      list: (params?: Record<string, any>) => unwrap(api.get<{ data: any[] }>('/crm/activities', { params })),
-      create: (data: any) => unwrap(api.post('/crm/activities', data)),
-      update: (id: string, data: any) => unwrap(api.put(`/crm/activities/${id}`, data)),
-      complete: (id: string) => unwrap(api.post(`/crm/activities/${id}/complete`)),
-      remove: (id: string) => unwrap(api.delete(`/crm/activities/${id}`)),
-    },
-    timeline: {
-      forCustomer: (customerId: string) => unwrap(api.get<{ data: any[]; erp: any }>(`/crm/customers/${customerId}/timeline`)),
-      forContact: (contactId: string) => unwrap(api.get<{ data: any[] }>(`/crm/customers/${contactId}/timeline`)),
-      forDeal: (dealId: string) => unwrap(api.get<{ data: any[] }>(`/crm/customers/${dealId}/timeline`)),
-    },
-    submitOrder: (dealId: string, data: any = {}) => unwrap(api.post(`/crm/opportunities/${dealId}/submit-order`, data)),
   },
 
   integrations: {

@@ -166,9 +166,21 @@ class PlatformUserCompanyController extends Controller
             ],
             'currency' => ['nullable', 'string', 'size:3'],
             'isActive' => ['nullable', 'boolean'],
+            'subdomain' => ['sometimes', 'nullable', 'string', 'max:63', 'regex:/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/'],
         ]);
 
         $subCompany = $this->companies->create($company, $data);
+
+        try {
+            $this->domains->createForCompany(
+                $company,
+                $subCompany,
+                (string) ($data['subdomain'] ?? strtolower($subCompany->code)),
+            );
+        } catch (\Throwable $exception) {
+            $subCompany->delete();
+            throw $exception;
+        }
 
         return response()->json([
             'status' => true,
@@ -216,6 +228,39 @@ class PlatformUserCompanyController extends Controller
             'status' => true,
             'code' => 200,
             'message' => 'Company deleted successfully',
+        ]);
+    }
+
+    public function storeCompanyDomain(Request $request, string $companyId, string $subCompanyId): JsonResponse
+    {
+        $company = $this->findRootCompany($companyId);
+        $subCompany = $this->findSubCompany($company, $subCompanyId);
+
+        $data = $request->validate([
+            'subdomain' => ['required', 'string', 'max:63', 'regex:/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/'],
+        ]);
+
+        $domain = $this->domains->createForCompany($company, $subCompany, (string) $data['subdomain']);
+
+        return response()->json([
+            'status' => true,
+            'code' => 201,
+            'message' => 'Company subdomain created successfully',
+            'data' => $this->domains->toArray($domain),
+        ], 201);
+    }
+
+    public function destroyCompanyDomain(string $companyId, string $subCompanyId, string $domainId): JsonResponse
+    {
+        $company = $this->findRootCompany($companyId);
+        $subCompany = $this->findSubCompany($company, $subCompanyId);
+
+        $this->domains->deleteForCompany($company, $subCompany, $domainId);
+
+        return response()->json([
+            'status' => true,
+            'code' => 200,
+            'message' => 'Company subdomain deleted successfully',
         ]);
     }
 

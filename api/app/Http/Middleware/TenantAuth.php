@@ -51,8 +51,12 @@ class TenantAuth
 
         $domainCompany = $request->attributes->get('tenant_company');
 
-        if ($domainCompany && ! $request->header('X-Company-Id')) {
+        // The company is fixed by the active subdomain. Never let a client
+        // switch to another company with a request header.
+        if ($domainCompany) {
             $request->headers->set('X-Company-Id', (string) $domainCompany->id);
+        } else {
+            $request->headers->remove('X-Company-Id');
         }
 
         try {

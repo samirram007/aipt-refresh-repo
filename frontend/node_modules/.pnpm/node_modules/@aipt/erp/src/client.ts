@@ -1,5 +1,6 @@
 import type { AxiosInstance } from 'axios';
 import { z } from 'zod';
+import { BaseModuleRecordSchema, type BaseModuleOption } from './base-modules';
 import {
   CompanyOptionSchema,
   FiscalYearSchema,
@@ -82,6 +83,27 @@ export function createErpClient(http: AxiosInstance) {
       list: (params?: ListParams) => list('/fiscal_years', FiscalYearSchema, params),
       current: () => get('/fiscal_years/current', FiscalYearSchema),
       active: () => get('/fiscal_years/active', FiscalYearSchema),
+    },
+    baseModules: {
+      list: (moduleKey: string, params?: ListParams) =>
+        list(`/${moduleKey}`, BaseModuleRecordSchema, params),
+      get: (moduleKey: string, id: string) => get(`/${moduleKey}/${id}`, BaseModuleRecordSchema),
+      create: (moduleKey: string, input: Record<string, unknown>) =>
+        post(`/${moduleKey}`, input, BaseModuleRecordSchema),
+      update: (moduleKey: string, id: string, input: Record<string, unknown>) =>
+        patch(`/${moduleKey}/${id}`, input, BaseModuleRecordSchema),
+      remove: async (moduleKey: string, id: string) => {
+        await http.delete(`/${moduleKey}/${id}`);
+      },
+      options: async (endpoint: string): Promise<BaseModuleOption[]> => {
+        const response = await http.get(`/${endpoint}`);
+        const raw = response.data?.data ?? response.data;
+        const records = z.array(BaseModuleRecordSchema).parse(raw);
+        return records.map((record) => ({
+          value: String(record.id),
+          label: String(record.name ?? record.title ?? record.label ?? record.code ?? record.id),
+        }));
+      },
     },
   };
 }

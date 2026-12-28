@@ -33,7 +33,7 @@ class EmployeeService implements EmployeeServiceInterface
 
         $employee = Employee::create($data);
         // dd($data);
-        if ($data['address']) {
+        if (! empty($data['address'])) {
 
             $data['address']['address_type'] = 'office';
             $data['address']['addressable_type'] = 'employee';
@@ -41,7 +41,7 @@ class EmployeeService implements EmployeeServiceInterface
 
             $employee->address()->create($data['address']);
         }
-        if ($data['account_group_id']) {
+        if (! empty($data['account_group_id'])) {
 
             $data['account_ledger']['name'] = $this->verifyUniqueLedgerName($employee->name, $employee->id);
             $data['account_ledger']['code'] = $data['account_ledger']['name'];
@@ -94,8 +94,8 @@ class EmployeeService implements EmployeeServiceInterface
     public function update(array $data, string $id): Employee
     {
 
-        if (empty($data['code'])) {
-            $data['code'] = $this->getUniqueCode();
+        if (array_key_exists('code', $data) && empty($data['code'])) {
+            $data['code'] = Employee::getUniqueCode();
         }
         $employee = Employee::findOrFail($id);
         $previousName = $employee->name;
@@ -114,7 +114,7 @@ class EmployeeService implements EmployeeServiceInterface
                 $employee->address()->create($data['address']);
             }
         }
-        $isDirty = $previousName != $data['name'] ? true : false;
+        $isDirty = $previousName != ($data['name'] ?? $employee->name);
 
         if (isset($data['account_group_id'])) {
             $accountLedger = AccountLedger::where('ledgerable_id', $employee->id)->first();

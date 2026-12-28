@@ -35,92 +35,6 @@ export interface Invoice {
   issue_date: string | null;
   due_date: string | null;
   notes: string | null;
-  contact?: Contact;
-}
-
-export interface Contact {
-  id: number;
-  first_name: string;
-  last_name: string;
-  email: string | null;
-  phone: string | null;
-  company: string | null;
-  type: 'customer' | 'vendor' | 'both';
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  zip_code: string | null;
-  country: string | null;
-  notes: string | null;
-}
-
-export interface Lead {
-  id: number;
-  first_name: string;
-  last_name: string;
-  email: string | null;
-  phone: string | null;
-  company: string | null;
-  status: 'new' | 'contacted' | 'qualified' | 'proposal' | 'negotiation' | 'closed_won' | 'closed_lost';
-  source: string | null;
-  value: number;
-  notes: string | null;
-  assigned_to: string | null;
-  created_at: string;
-}
-
-export interface Deal {
-  id: number;
-  title: string;
-  contact_id: number | null;
-  value: number;
-  stage: 'prospecting' | 'qualification' | 'needs_analysis' | 'proposal' | 'negotiation' | 'closed_won' | 'closed_lost';
-  expected_close_date: string | null;
-  description: string | null;
-  contact?: Contact;
-  created_at: string;
-}
-
-export interface PipelineStage {
-  id: string;
-  name: string;
-  color: string;
-  order: number;
-}
-
-export interface Activity {
-  id: number;
-  subject: string;
-  type: 'call' | 'meeting' | 'email' | 'task' | 'follow-up';
-  status: 'pending' | 'completed' | 'overdue';
-  due_date: string | null;
-  contact_id: number | null;
-  deal_id: number | null;
-  notes: string | null;
-  created_at: string;
-}
-
-export interface Quotation {
-  id: number;
-  quotation_number: string;
-  contact_id: number | null;
-  status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired';
-  subtotal: number;
-  tax_amount: number;
-  total: number;
-  valid_until: string | null;
-  notes: string | null;
-  created_at: string;
-}
-
-export interface TimelineEntry {
-  id: number;
-  type: 'lead' | 'contact' | 'deal' | 'invoice' | 'payment' | 'quotation' | 'activity';
-  title: string;
-  description: string | null;
-  occurred_at: string;
-  entity_id: number | null;
-  entity_type: string | null;
 }
 
 export interface Organization {
@@ -147,6 +61,29 @@ export interface User {
   role: string | null;
   organizationId?: number | string | null;
   createdAt?: string;
+}
+
+export interface AuthCompany {
+  id: string;
+  organizationId?: string;
+  name: string;
+  code?: string | null;
+  currency?: string | null;
+}
+
+export interface AuthFiscalYear {
+  id: string;
+  name: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  status?: string | null;
+}
+
+export interface AuthUserFiscalYear {
+  id: string;
+  fiscalYearId: string;
+  currentDate?: string | null;
+  fiscalYear: AuthFiscalYear | null;
 }
 
 export type DocumentType =

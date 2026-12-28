@@ -28,7 +28,7 @@ class DistributorService implements DistributorServiceInterface
         $clean = Arr::except($data, ['account_group_id', 'address', 'account_ledger', 'is_edit']);
         $distributor = Distributor::create($clean);
 
-        if ($data['address']) {
+        if (! empty($data['address'])) {
 
             $data['address']['address_type'] = 'office';
             $data['address']['addressable_type'] = 'distributor';
@@ -36,7 +36,7 @@ class DistributorService implements DistributorServiceInterface
 
             $distributor->address()->create($data['address']);
         }
-        if ($data['account_group_id']) {
+        if (! empty($data['account_group_id'])) {
 
             $data['account_ledger']['name'] = $this->verifyUniqueLedgerName($distributor->name, $distributor->id);
             $data['account_ledger']['code'] = $distributor->code ?? $data['account_ledger']['name'];
@@ -92,7 +92,7 @@ class DistributorService implements DistributorServiceInterface
                 $distributor->address()->create($data['address']);
             }
         }
-        $isDirty = $previousName != $data['name'] ? true : false;
+        $isDirty = $previousName != ($data['name'] ?? $distributor->name);
 
         if (isset($data['account_group_id'])) {
             $accountLedger = AccountLedger::where('ledgerable_id', $distributor->id)->first();

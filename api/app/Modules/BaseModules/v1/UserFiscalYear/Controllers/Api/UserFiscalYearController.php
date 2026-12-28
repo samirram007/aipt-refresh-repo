@@ -36,7 +36,7 @@ class UserFiscalYearController extends Controller
     public function store(UserFiscalYearRequest $request): SuccessResource
     {
         $data = $request->validated();
-        $data['user_id'] = auth()->id();
+        $data['user_id'] = $data['user_id'] ?? auth()->id();
         $userFiscalYear = $this->service->getAll()->where('user_id', $data['user_id'])->first();
         if ($userFiscalYear) {
             $data = $this->service->update($data, $userFiscalYear->id);
@@ -50,7 +50,11 @@ class UserFiscalYearController extends Controller
 
     public function update(UserFiscalYearRequest $request, string $id): SuccessResource
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = $request->validated();
+        if (array_key_exists('user_id', $data) && empty($data['user_id'])) {
+            unset($data['user_id']);
+        }
+        $data = $this->service->update($data, $id);
 
         return new UserFiscalYearResource($data, $messages = 'UserFiscalYear updated successfully');
     }

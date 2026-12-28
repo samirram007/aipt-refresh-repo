@@ -11,7 +11,8 @@ class SettingResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'name' => $this->name,
+            'property' => $this->property,
+            'value' => $this->value,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

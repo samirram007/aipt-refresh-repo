@@ -34,12 +34,12 @@ class AddressResource extends SuccessResource
             'postalCode' => $this->postal_code,
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
-            'addressType' => AddressType::from($this->address_type)->value,
+            'addressType' => $this->address_type ? (AddressType::tryFrom($this->address_type)?->value ?? $this->address_type) : null,
             'isPrimary' => $this->is_primary,
-            'addressable' => [
+            'addressable' => $this->addressable_id ? [
                 'id' => $this->addressable_id,
-                'type' => class_basename($this->addressable_type),
-            ],
+                'type' => $this->addressable_type ? class_basename($this->addressable_type) : null,
+            ] : null,
         ];
     }
 }

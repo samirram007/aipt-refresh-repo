@@ -136,6 +136,26 @@ export interface User {
     organizationId?: number | string | null;
     createdAt?: string;
 }
+export interface AuthCompany {
+    id: string;
+    organizationId?: string;
+    name: string;
+    code?: string | null;
+    currency?: string | null;
+}
+export interface AuthFiscalYear {
+    id: string;
+    name: string | null;
+    startDate: string | null;
+    endDate: string | null;
+    status?: string | null;
+}
+export interface AuthUserFiscalYear {
+    id: string;
+    fiscalYearId: string;
+    currentDate?: string | null;
+    fiscalYear: AuthFiscalYear | null;
+}
 export type DocumentType = 'general' | 'invoice' | 'quotation' | 'purchase_order' | 'contract' | 'receipt' | 'voucher' | 'report' | 'other';
 export type DocumentStatus = 'draft' | 'in_review' | 'approved' | 'published' | 'archived';
 export type DocumentAccessLevel = 'view' | 'edit' | 'manage';

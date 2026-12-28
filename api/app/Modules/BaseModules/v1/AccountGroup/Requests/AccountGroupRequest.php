@@ -16,7 +16,7 @@ class AccountGroupRequest extends FormRequest
         $rules = [
             'name' => ['required', 'string', 'max:255', 'unique:account_groups'],
             'code' => ['sometimes'],
-            'account_nature_id' => ['sometimes', 'nullable', 'numeric', 'exists:account_natures,id'],
+            'account_nature_id' => ['sometimes', 'nullable', 'uuid', 'exists:account_natures,id'],
             'description' => ['sometimes'],
             'status' => ['sometimes'],
             'icon' => ['sometimes'],

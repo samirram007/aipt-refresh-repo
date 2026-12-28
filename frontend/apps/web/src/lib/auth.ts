@@ -1,4 +1,4 @@
-import type { User, Organization } from '@aipt/shared';
+import { type User, type Organization } from '@aipt/shared';
 
 const TOKEN_KEY = 'token';
 const ORG_KEY = 'organization';

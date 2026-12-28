@@ -27,6 +27,7 @@ class FiscalYearResource extends SuccessResource
             'startDate' => $this->start_date?->format('Y-m-d'),
             'endDate' => $this->end_date?->format('Y-m-d'),
             'companyId' => $this->company_id,
+            'assessmentYear' => $this->assessment_year,
             'company' => new CompanyResource($this->whenLoaded('company')),
             'status' => $this->status,
 

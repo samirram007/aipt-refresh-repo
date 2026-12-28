@@ -9,9 +9,12 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 #[Fillable([
-    'name',
-    'code',
-    'description',
+    'stock_item_id',
+    'batch_no',
+    'quantity',
+    'storage_unit_id',
+    'manufacture_date',
+    'expiry_date',
     'status',
 
 ])]
@@ -27,6 +30,9 @@ class StockItemBatch extends TenantBaseModel
         return [
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
+            'quantity' => 'decimal:3',
+            'manufacture_date' => 'date',
+            'expiry_date' => 'date',
         ];
     }
 }

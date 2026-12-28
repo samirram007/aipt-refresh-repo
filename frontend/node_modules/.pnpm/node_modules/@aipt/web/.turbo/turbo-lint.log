@@ -11,4 +11,4 @@ $ oxlint .
   help: remove the comma or insert `undefined`
 
 Found 1 warning and 0 errors.
-Finished in 28ms on 45 files with 96 rules using 12 threads.
+Finished in 15ms on 51 files with 96 rules using 12 threads.

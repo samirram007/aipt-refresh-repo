@@ -1,16 +1,18 @@
 interface EmptyStateProps {
-  title: string;
-  description?: string;
-  action?: React.ReactNode;
+  title: string
+  description?: string
+  action?: React.ReactNode
 }
 
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
-    <div style={{ padding: '3rem 1rem', textAlign: 'center', color: '#6b7280' }}>
-      <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📭</div>
-      <h2 style={{ margin: '0 0 0.5rem', color: '#111827' }}>{title}</h2>
-      {description && <p style={{ margin: '0 0 1.5rem', maxWidth: '400px', marginLeft: 'auto', marginRight: 'auto' }}>{description}</p>}
+    <div className="px-4 py-12 text-center text-muted-foreground">
+      <div className="mb-4 text-5xl">📭</div>
+      <h2 className="mb-2 text-lg font-semibold text-foreground">{title}</h2>
+      {description && (
+        <p className="mx-auto mb-6 max-w-md text-sm">{description}</p>
+      )}
       {action && <div>{action}</div>}
     </div>
-  );
+  )
 }

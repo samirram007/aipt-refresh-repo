@@ -20,7 +20,7 @@ class StockGroupRequest extends FormRequest
             'code' => ['sometimes', 'required', 'string', 'max:255', 'unique:stock_groups,code'],
             'description' => ['sometimes', 'required', 'string', 'max:255'],
             'status' => ['sometimes', 'required', 'string', 'max:255'],
-            'parent_id' => ['sometimes', 'nullable', 'numeric', 'exists:stock_groups,id'],
+            'parent_id' => ['sometimes', 'nullable', 'uuid', 'exists:stock_groups,id'],
             'should_quantities_of_items_be_added' => ['sometimes', 'boolean'],
 
         ];

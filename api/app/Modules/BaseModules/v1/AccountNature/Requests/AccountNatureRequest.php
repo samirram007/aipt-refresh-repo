@@ -15,15 +15,16 @@ class AccountNatureRequest extends FormRequest
     {
         $rules = [
             'name' => ['required', 'string', 'max:255', 'unique:account_natures'],
-            'code' => ['sometimes'],
+            'code' => ['sometimes', 'required', 'string', 'max:255', 'unique:account_natures,code'],
             'description' => ['sometimes'],
-            'accounting_effect' => ['sometimes'],
+            'accounting_effect' => ['sometimes', 'in:debit,credit'],
             'status' => ['sometimes'],
         ];
 
         // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $rules['name'] = ['sometimes', 'required', 'string', 'max:255', 'unique:account_natures,name,'.$this->route('account_nature')];
+            $rules['code'] = ['sometimes', 'required', 'string', 'max:255', 'unique:account_natures,code,'.$this->route('account_nature')];
         }
 
         return $rules;

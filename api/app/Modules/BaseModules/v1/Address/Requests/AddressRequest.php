@@ -16,27 +16,28 @@ class AddressRequest extends FormRequest
     {
 
         $rules = [
-            'id' => ['sometimes', 'nullable', 'numeric', 'exists:addresses,id'],
+            'id' => ['sometimes', 'nullable', 'uuid', 'exists:addresses,id'],
             'line1' => ['sometimes', 'nullable', 'string', 'max:255'],
             'line2' => ['sometimes', 'nullable', 'string', 'max:255'],
             'landmark' => ['sometimes', 'nullable', 'string', 'max:255'],
             'city' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'state_id' => ['sometimes', 'nullable', 'exists:states,id'],
-            'country_id' => ['sometimes', 'nullable', 'exists:countries,id'],
+            'state_id' => ['sometimes', 'nullable', 'uuid', 'exists:central.states,id'],
+            'country_id' => ['sometimes', 'nullable', 'uuid', 'exists:central.countries,id'],
             'postal_code' => ['sometimes', 'nullable', 'string', 'max:6'],
             'latitude' => ['sometimes', 'nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
-            'address_type' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'address_type' => ['sometimes', 'nullable', 'in:'.implode(',', array_column(AddressType::cases(), 'value'))],
             'post_office' => ['sometimes', 'nullable', 'string', 'max:255'],
             'district' => ['sometimes', 'nullable', 'string', 'max:255'],
-            // 'address_type' => ['sometimes', 'nullable', 'in:' . implode(',', array_column(AddressType::cases(), 'value'))],
+            'addressable_id' => ['sometimes', 'nullable', 'uuid'],
+            'addressable_type' => ['sometimes', 'nullable', 'string', 'max:255'],
             'is_primary' => ['sometimes', 'nullable', 'boolean'],
         ];
 
         // For update requests, allow ignoring the current address id
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $addressId = $this->route('address');
-            $rules['id'] = ['sometimes', 'nullable', 'numeric', 'exists:addresses,id'];
+            $rules['id'] = ['sometimes', 'nullable', 'uuid', 'exists:addresses,id'];
         }
 
         return $rules;

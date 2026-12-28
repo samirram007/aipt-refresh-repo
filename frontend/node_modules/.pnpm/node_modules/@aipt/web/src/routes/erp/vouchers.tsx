@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { VoucherCreateSchema, type Voucher } from '@aipt/erp'
+import { SelectSheet } from '@aipt/shared'
 import { erpApi } from '../../features/erp/client'
 
 export const Route = createFileRoute('/erp/vouchers')({
@@ -99,19 +100,26 @@ function VouchersPage() {
       <form onSubmit={handleSubmit} style={formStyle}>
         <input style={fieldStyle} type="date" value={form.voucher_date} onChange={update('voucher_date')} required />
         <input style={fieldStyle} placeholder="Voucher type id" inputMode="numeric" value={form.voucher_type_id} onChange={update('voucher_type_id')} required />
-        <select style={fieldStyle} value={form.status} onChange={update('status')}>
-          <option value="draft">draft</option>
-          <option value="posted">posted</option>
-          <option value="cancelled">cancelled</option>
-        </select>
-        <select style={fieldStyle} value={form.fiscal_year_id} onChange={update('fiscal_year_id')} required>
-          <option value="">Fiscal year</option>
-          {(fiscalYears.data ?? []).map((fiscalYear) => (
-            <option key={fiscalYear.id} value={fiscalYear.id}>
-              {fiscalYear.name ?? fiscalYear.id}
-            </option>
-          ))}
-        </select>
+        <SelectSheet
+          value={form.status}
+          onChange={(value) => setForm({ ...form, status: value })}
+          title="Voucher status"
+          description="Search voucher statuses."
+          placeholder="Voucher status"
+          options={['draft', 'posted', 'cancelled'].map((value) => ({ value, label: value }))}
+        />
+        <SelectSheet
+          value={form.fiscal_year_id}
+          onChange={(value) => setForm({ ...form, fiscal_year_id: value })}
+          title="Fiscal year"
+          description="Search fiscal years."
+          placeholder={fiscalYears.isLoading ? 'Loading fiscal years…' : 'Fiscal year'}
+          disabled={fiscalYears.isLoading}
+          options={(fiscalYears.data ?? []).map((fiscalYear) => ({
+            value: String(fiscalYear.id),
+            label: String(fiscalYear.name ?? fiscalYear.id),
+          }))}
+        />
         <input style={fieldStyle} placeholder="Company id" inputMode="numeric" value={form.company_id} onChange={update('company_id')} required />
         <input style={fieldStyle} placeholder="Remarks" value={form.remarks} onChange={update('remarks')} />
         <button type="submit" style={buttonStyle} disabled={saving}>

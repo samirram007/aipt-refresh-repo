@@ -11,7 +11,18 @@ class StockItemPriceResource extends SuccessResource
     {
         return [
             'id' => $this->id,
-            'name' => $this->name,
+            'stockItemId' => $this->stock_item_id,
+            'pricingMethod' => $this->pricing_method,
+            'price' => $this->price,
+            'markupPercent' => $this->markup_percent,
+            'discountPercent' => $this->discount_percent,
+            'currency' => $this->currency,
+            'customerId' => $this->customer_id,
+            'customerGroupId' => $this->customer_group_id,
+            'regionId' => $this->region_id,
+            'channel' => $this->channel,
+            'effectiveFrom' => $this->effective_from?->format('Y-m-d'),
+            'effectiveTo' => $this->effective_to?->format('Y-m-d'),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

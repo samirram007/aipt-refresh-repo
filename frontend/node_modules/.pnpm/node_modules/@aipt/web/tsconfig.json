@@ -16,6 +16,7 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "paths": {
+      "@/*": ["./src/*"],
       "@aipt/shared": ["../../packages/shared/src"],
       "@aipt/crm": ["../../packages/crm/src"],
       "@aipt/erp": ["../../packages/erp/src"]

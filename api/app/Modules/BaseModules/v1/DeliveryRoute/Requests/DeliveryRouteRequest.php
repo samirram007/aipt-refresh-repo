@@ -15,12 +15,12 @@ class DeliveryRouteRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'transporter_id' => ['required', 'numeric', 'exists:transporters,id'],
-            'source_place_id' => ['required', 'numeric', 'exists:storage_units,id'],
-            'destination_place_id' => ['required', 'numeric', 'exists:delivery_places,id'],
+            'transporter_id' => ['required', 'uuid', 'exists:transporters,id'],
+            'source_place_id' => ['required', 'uuid', 'exists:storage_units,id'],
+            'destination_place_id' => ['required', 'uuid', 'exists:delivery_places,id'],
             'distance_km' => ['sometimes', 'nullable', 'numeric'],
             'rate' => ['sometimes', 'nullable', 'numeric'],
-            'rate_unit_id' => ['sometimes', 'nullable', 'numeric', 'exists:storage_units,id'],
+            'rate_unit_id' => ['sometimes', 'nullable', 'uuid', 'exists:storage_units,id'],
             'estimated_time_in_minutes' => ['sometimes', 'nullable', 'integer'],
             // check unique constraint for transporter_id, source_place_id, destination_place_id, vehicle_no
             'vehicle_no' => [
@@ -57,14 +57,14 @@ class DeliveryRouteRequest extends FormRequest
     {
         return [
             'transporter_id.required' => 'The transporter field is required.',
-            'transporter_id.numeric' => 'The transporter must be a number.',
+            'transporter_id.uuid' => 'The transporter must be a valid UUID.',
             'transporter_id.exists' => 'The selected transporter is invalid.',
             'source_place_id.required' => 'The source place field is required.',
-            'source_place_id.numeric' => 'The source place must be a number.',
+            'source_place_id.uuid' => 'The source place must be a valid UUID.',
             'source_place_id.exists' => 'The selected source place is invalid.',
 
             'destination_place_id.required' => 'The destination place field is required.',
-            'destination_place_id.numeric' => 'The destination place must be a number.',
+            'destination_place_id.uuid' => 'The destination place must be a valid UUID.',
             'destination_place_id.exists' => 'The selected destination place is invalid.',
             'vehicle_no.required' => 'The vehicle number field is required.',
             'vehicle_no.string' => 'The vehicle number must be a string.',
@@ -73,7 +73,7 @@ class DeliveryRouteRequest extends FormRequest
             'distance_km.numeric' => 'The distance (km) must be a number.',
 
             'rate.numeric' => 'The rate must be a number.',
-            'rate_unit_id.numeric' => 'The rate unit must be a number.',
+            'rate_unit_id.uuid' => 'The rate unit must be a valid UUID.',
             'rate_unit_id.exists' => 'The selected rate unit is invalid.',
         ];
     }

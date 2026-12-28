@@ -11,7 +11,13 @@ class StockItemBatchResource extends SuccessResource
     {
         return [
             'id' => $this->id,
-            'name' => $this->name,
+            'stockItemId' => $this->stock_item_id,
+            'batchNo' => $this->batch_no,
+            'quantity' => $this->quantity,
+            'storageUnitId' => $this->storage_unit_id,
+            'manufactureDate' => $this->manufacture_date?->format('Y-m-d'),
+            'expiryDate' => $this->expiry_date?->format('Y-m-d'),
+            'status' => $this->status,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

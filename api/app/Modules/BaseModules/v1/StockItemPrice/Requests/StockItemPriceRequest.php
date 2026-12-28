@@ -14,17 +14,34 @@ class StockItemPriceRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'name' => ['required', 'string', 'max:255', 'unique:stock_item_prices,name'],
-            'code' => ['sometimes', 'required', 'string', 'max:255', 'unique:stock_item_prices,code'],
-            'description' => ['sometimes', 'required', 'string', 'max:255'],
-            'status' => ['sometimes', 'required', 'string', 'max:255'],
+            'stock_item_id' => ['required', 'uuid', 'exists:stock_items,id'],
+            'pricing_method' => ['required', 'in:mrp,list,cost_plus,discount,contract,dynamic'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'markup_percent' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'discount_percent' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'currency' => ['sometimes', 'string', 'max:10'],
+            'customer_id' => ['sometimes', 'nullable', 'uuid', 'exists:customers,id'],
+            'customer_group_id' => ['sometimes', 'nullable', 'uuid'],
+            'region_id' => ['sometimes', 'nullable', 'uuid'],
+            'channel' => ['sometimes', 'nullable', 'in:retail,wholesale,online,export'],
+            'effective_from' => ['required', 'date'],
+            'effective_to' => ['sometimes', 'nullable', 'date', 'after_or_equal:effective_from'],
         ];
 
         // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
-            $id = $this->route('stock_item_price');
-            $rules['name'] = ['sometimes', 'required', 'string', 'max:255', 'unique:stock_item_prices,name,'.$id];
-            $rules['code'] = ['sometimes', 'required', 'string', 'max:255', 'unique:stock_item_prices,code,'.$id];
+            $rules['stock_item_id'] = ['sometimes', 'required', 'uuid', 'exists:stock_items,id'];
+            $rules['pricing_method'] = ['sometimes', 'required', 'in:mrp,list,cost_plus,discount,contract,dynamic'];
+            $rules['price'] = ['sometimes', 'required', 'numeric', 'min:0'];
+            $rules['markup_percent'] = ['sometimes', 'nullable', 'numeric', 'min:0'];
+            $rules['discount_percent'] = ['sometimes', 'nullable', 'numeric', 'min:0'];
+            $rules['currency'] = ['sometimes', 'string', 'max:10'];
+            $rules['customer_id'] = ['sometimes', 'nullable', 'uuid', 'exists:customers,id'];
+            $rules['customer_group_id'] = ['sometimes', 'nullable', 'uuid'];
+            $rules['region_id'] = ['sometimes', 'nullable', 'uuid'];
+            $rules['channel'] = ['sometimes', 'nullable', 'in:retail,wholesale,online,export'];
+            $rules['effective_from'] = ['sometimes', 'required', 'date'];
+            $rules['effective_to'] = ['sometimes', 'nullable', 'date', 'after_or_equal:effective_from'];
 
         }
 

@@ -38,7 +38,7 @@ class TransporterRequest extends FormRequest
         // // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $id = $this->route('transporter');
-            $rules['code'] = ['sometimes', 'required', 'string', 'max:255', 'unique:transporters,code,'.$id];
+            $rules['code'] = ['sometimes', 'nullable', 'string', 'max:255', 'unique:transporters,code,'.$id];
 
         }
 

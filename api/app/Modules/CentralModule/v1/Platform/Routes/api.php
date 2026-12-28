@@ -47,6 +47,9 @@ Route::middleware(['auth:platform', 'platform.writer'])->prefix('api/v1/platform
     Route::patch('companies/{companyId}/sub-companies/{subCompanyId}', [PlatformUserCompanyController::class, 'updateCompany']);
     Route::delete('companies/{companyId}/sub-companies/{subCompanyId}', [PlatformUserCompanyController::class, 'destroyCompany']);
 
+    Route::post('companies/{companyId}/sub-companies/{subCompanyId}/subdomain', [PlatformUserCompanyController::class, 'storeCompanyDomain']);
+    Route::delete('companies/{companyId}/sub-companies/{subCompanyId}/subdomains/{domainId}', [PlatformUserCompanyController::class, 'destroyCompanyDomain']);
+
     Route::post('companies/{companyId}/sub-companies/{subCompanyId}/users', [PlatformUserCompanyController::class, 'storeCompanyUser']);
     Route::delete('companies/{companyId}/sub-companies/{subCompanyId}/users/{userId}', [PlatformUserCompanyController::class, 'destroyCompanyUser']);
 

@@ -315,7 +315,7 @@ class TenantDatabaseManager
 
     private function findUserFiscalYearId(string $userId, string $companyId): ?string
     {
-        if ($userId === '' || ! Schema::connection('tenant')->hasTable('user_fiscal_years')) {
+        if ($userId === '') {
             return null;
         }
 

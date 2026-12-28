@@ -8,8 +8,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), tanstackRouter()],
   resolve: {
     alias: {
+      '@': path.resolve(import.meta.dirname, 'src'),
       '@aipt/shared': path.resolve(import.meta.dirname, '../../packages/shared/src'),
-      '@aipt/crm': path.resolve(import.meta.dirname, '../../packages/crm/src'),
       '@aipt/erp': path.resolve(import.meta.dirname, '../../packages/erp/src'),
     },
   },
@@ -17,7 +17,7 @@ export default defineConfig({
     port: 5174,
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: 'http://127.0.0.1:8000',
         changeOrigin: false,
       },
     },

@@ -25,7 +25,7 @@ class TransporterService implements TransporterServiceInterface
     {
         $transporter = Transporter::create($data);
 
-        if ($data['address']) {
+        if (! empty($data['address'])) {
 
             $data['address']['address_type'] = 'office';
             $data['address']['addressable_type'] = 'transporter';
@@ -34,7 +34,7 @@ class TransporterService implements TransporterServiceInterface
             $transporter->address()->create($data['address']);
             // dd($data['address']);
         }
-        if ($data['account_group_id']) {
+        if (! empty($data['account_group_id'])) {
 
             $data['account_ledger']['name'] = $transporter->name;
             $data['account_ledger']['code'] = $transporter->name;
@@ -49,6 +49,23 @@ class TransporterService implements TransporterServiceInterface
         // 'ledgerable_id',
         // 'ledgerable_type'
         return $transporter->load($this->resource);
+    }
+
+    private function verifyUniqueLedgerName(string $name, ?string $id = null): string
+    {
+        if (empty(trim($name))) {
+            throw new \InvalidArgumentException('Ledger name cannot be empty.');
+        }
+
+        $baseName = trim($name);
+        $uniqueName = $baseName;
+        $counter = 1;
+        while (AccountLedger::ledgerNameExists($uniqueName)) {
+            $uniqueName = sprintf('%s-%04d', $baseName, $counter);
+            $counter++;
+        }
+
+        return $uniqueName;
     }
 
     public function update(array $data, string $id): Transporter
@@ -69,7 +86,7 @@ class TransporterService implements TransporterServiceInterface
                 $transporter->address()->create($data['address']);
             }
         }
-        $isDirty = $previousName != $data['name'] ? true : false;
+        $isDirty = $previousName != ($data['name'] ?? $transporter->name);
 
         if (isset($data['account_group_id'])) {
             $accountLedger = AccountLedger::where('ledgerable_id', $transporter->id)->first();

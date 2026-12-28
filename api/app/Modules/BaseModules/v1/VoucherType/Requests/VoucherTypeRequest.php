@@ -16,7 +16,7 @@ class VoucherTypeRequest extends FormRequest
         $rules = [
             'name' => ['required', 'string', 'max:255', 'unique:voucher_types,name'],
             'code' => ['sometimes'],
-            'voucher_category_id' => ['sometimes', 'nullable', 'numeric', 'exists:voucher_categories,id'],
+            'voucher_category_id' => ['required', 'uuid', 'exists:voucher_categories,id'],
             'description' => ['sometimes'],
             'status' => ['sometimes'],
             'icon' => ['sometimes'],
@@ -26,6 +26,7 @@ class VoucherTypeRequest extends FormRequest
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $id = $this->route('voucher_type');
             $rules['name'] = ['sometimes', 'required', 'string', 'max:255', 'unique:voucher_types,name,'.$id];
+            $rules['voucher_category_id'] = ['sometimes', 'required', 'uuid', 'exists:voucher_categories,id'];
         }
 
         return $rules;

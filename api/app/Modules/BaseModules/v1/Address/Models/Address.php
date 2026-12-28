@@ -2,8 +2,8 @@
 
 namespace App\Modules\BaseModules\v1\Address\Models;
 
-use App\Modules\BaseModules\v1\State\Models\State;
 use App\Modules\CentralModule\v1\Country\Models\Country;
+use App\Modules\CentralModule\v1\State\Models\State;
 use App\Support\TenantBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;

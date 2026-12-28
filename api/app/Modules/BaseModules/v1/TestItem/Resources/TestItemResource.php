@@ -50,7 +50,7 @@ class TestItemResource extends SuccessResource
             'hsnSacCode' => $this->hsn_sac_code,
             'isGstInclusive' => $this->is_gst_inclusive,
             'gstType' => $this->gst_type,
-            'brandId' => $this->brand_id,
+            'brandId' => $this->stock_item_brand_id,
             'mrp' => $this->mrp,
             'standardCost' => $this->standard_cost,
             'standardSellingPrice' => $this->standard_selling_price,

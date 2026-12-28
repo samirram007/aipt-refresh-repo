@@ -3,7 +3,7 @@
 namespace App\Modules\BaseModules\v1\UserRole\Models;
 
 use App\Modules\BaseModules\v1\Role\Models\Role;
-use App\Modules\BaseModules\v1\User\Models\User;
+use App\Modules\BaseModules\v1\User\Models\UserAccount;
 use App\Support\TenantBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -27,7 +27,7 @@ class UserRole extends TenantBaseModel
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(UserAccount::class, 'user_id');
     }
 
     public function role(): BelongsTo

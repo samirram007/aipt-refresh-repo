@@ -15,7 +15,7 @@ class DeliveryVehicleRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'transporter_id' => ['required', 'numeric', 'exists:transporters,id'],
+            'transporter_id' => ['required', 'uuid', 'exists:transporters,id'],
             // 'vehicle_number' => ['sometimes', 'required', 'string', 'max:255', 'unique:delivery_vehicles,vehicle_number'],
             'vehicle_number' => [
                 'required',

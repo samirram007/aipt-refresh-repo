@@ -3,7 +3,7 @@
 namespace App\Modules\BaseModules\v1\UserFiscalYear\Models;
 
 use App\Modules\BaseModules\v1\FiscalYear\Models\FiscalYear;
-use App\Modules\BaseModules\v1\User\Models\User;
+use App\Modules\BaseModules\v1\User\Models\UserAccount;
 use App\Support\TenantBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -38,7 +38,7 @@ class UserFiscalYear extends TenantBaseModel
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id', 'id');
+        return $this->belongsTo(UserAccount::class, 'user_id', 'id');
     }
 
     public function fiscal_year(): BelongsTo

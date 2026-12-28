@@ -15,8 +15,8 @@ class AccountLedgerRequest extends FormRequest
     {
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'code' => ['sometimes'],
-            'account_group_id' => ['sometimes', 'nullable', 'numeric', 'exists:account_groups,id'],
+            'code' => ['sometimes', 'required', 'string', 'max:255', 'unique:account_ledgers,code'],
+            'account_group_id' => ['sometimes', 'nullable', 'uuid', 'exists:account_groups,id'],
             'description' => ['sometimes'],
             'status' => ['sometimes'],
             'icon' => ['sometimes'],
@@ -25,6 +25,7 @@ class AccountLedgerRequest extends FormRequest
         // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $rules['name'] = ['sometimes', 'required', 'string', 'max:255'];
+            $rules['code'] = ['sometimes', 'required', 'string', 'max:255', 'unique:account_ledgers,code,'.$this->route('account_ledger')];
         }
 
         return $rules;

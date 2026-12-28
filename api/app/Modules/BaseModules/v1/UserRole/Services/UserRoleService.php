@@ -5,7 +5,6 @@ namespace App\Modules\BaseModules\v1\UserRole\Services;
 use App\Modules\BaseModules\v1\UserRole\Contracts\UserRoleServiceInterface;
 use App\Modules\BaseModules\v1\UserRole\Models\UserRole;
 use Illuminate\Database\Eloquent\Collection;
-use Log;
 
 class UserRoleService implements UserRoleServiceInterface
 {
@@ -26,11 +25,7 @@ class UserRoleService implements UserRoleServiceInterface
         $exists = UserRole::where('user_id', $data['user_id'])
             ->where('role_id', $data['role_id'])->first();
         if ($exists) {
-            $exists->delete();
-            Log::info('UserRole unassigned:', ['data' => $exists->fresh()]);
-
-            return $exists->fresh();
-
+            return $exists;
         }
 
         return UserRole::create($data);

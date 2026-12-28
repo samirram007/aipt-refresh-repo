@@ -5,7 +5,7 @@ namespace App\Modules\BaseModules\v1\Distributor\Resources;
 use App\Http\Resources\SuccessResource;
 use App\Modules\BaseModules\v1\AccountLedger\Resources\AccountLedgerResource;
 use App\Modules\BaseModules\v1\Address\Resources\AddressResource;
-use App\Modules\BaseModules\v1\GstRegistrationType\Resources\GstRegistrationTypeResource;
+use App\Modules\CentralModule\v1\GstRegistrationType\Resources\GstRegistrationTypeResource;
 use Illuminate\Http\Request;
 
 class DistributorResource extends SuccessResource

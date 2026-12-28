@@ -25,7 +25,7 @@ class DistributorRequest extends FormRequest
             'email' => ['sometimes', 'nullable', 'string', 'max:255'],
             'status' => ['sometimes', 'nullable', 'string', 'max:255'],
             'account_group_id' => ['sometimes', 'required', 'exists:account_groups,id'],
-            'gst_registration_type_id' => ['sometimes', 'nullable', 'exists:gst_registration_types,id'],
+            'gst_registration_type_id' => ['sometimes', 'nullable', 'uuid', 'exists:central.gst_registration_types,id'],
             // 'address' => ['sometimes', 'required', new AddressRequest()]
         ];
         $addressRules = collect((new AddressRequest)->rules())
@@ -35,7 +35,7 @@ class DistributorRequest extends FormRequest
         // // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $id = $this->route('distributor');
-            $rules['code'] = ['sometimes', 'required', 'string', 'max:255', 'unique:distributors,code,'.$id];
+            $rules['code'] = ['sometimes', 'nullable', 'string', 'max:255', 'unique:distributors,code,'.$id];
 
         }
 

@@ -1,12 +1,19 @@
 import { useState } from 'react'
-import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
-import { useLoginMutation } from '../features/auth/queries'
-import { auth } from '../lib/auth'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useAuth } from '../lib/authProvider'
 
 const DEMO_CREDENTIALS: Record<string, { admin: string; employee: string }> = {
   northwind: { admin: 'ava@northwind.test', employee: 'tom@northwind.test' },
+  east: { admin: 'ava@northwind.test', employee: 'tom@northwind.test' },
+  west: { admin: 'ava@northwind.test', employee: 'tom@northwind.test' },
+  ns: { admin: 'ava@northwind.test', employee: 'tom@northwind.test' },
   'blue-harbor': { admin: 'maya@blueharbor.test', employee: 'ruben@blueharbor.test' },
-  sunrise: { admin: 'liam@sunrise.test', employee: 'liam@sunrise.test' },
+  freight: { admin: 'maya@blueharbor.test', employee: 'ruben@blueharbor.test' },
+  bhw: { admin: 'maya@blueharbor.test', employee: 'ruben@blueharbor.test' },
+  sunrise: { admin: 'liam@sunrise.test', employee: 'grace@sunrise.test' },
+  srs: { admin: 'liam@sunrise.test', employee: 'grace@sunrise.test' },
+  online: { admin: 'liam@sunrise.test', employee: 'grace@sunrise.test' },
+  wholesale: { admin: 'liam@sunrise.test', employee: 'grace@sunrise.test' },
 }
 
 export const Route = createFileRoute('/login')({
@@ -19,22 +26,18 @@ function LoginPage() {
   const [email, setEmail] = useState(demo?.admin ?? 'ava@northwind.test')
   const [password, setPassword] = useState('Password123!')
   const [error, setError] = useState('')
-  const navigate = useNavigate()
-  const loginMutation = useLoginMutation()
+  const { login, isLoggingIn } = useAuth()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     try {
-      const data = await loginMutation.mutateAsync({ email, password })
-      const token = data.token ?? (data as any).accessToken ?? ''
-      auth.setToken(token)
-      if (data.organization) {
-        auth.setOrganization(data.organization as any)
-      }
-      navigate({ to: '/' })
+      await login(email, password)
     } catch (err: any) {
-      setError(err.response?.data?.error ?? 'Login failed')
+      const data = err?.response?.data
+      const validationError = data?.errors ? Object.values(data.errors).flat()[0] : undefined
+      const apiError = typeof data?.error === 'string' ? data.error : undefined
+      setError(String(validationError ?? data?.message ?? apiError ?? err?.message ?? 'Login failed'))
     }
   }
 
@@ -53,8 +56,8 @@ function LoginPage() {
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }} />
         <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }} />
         {error && <div style={{ color: 'red', fontSize: '0.875rem' }}>{error}</div>}
-        <button type="submit" disabled={loginMutation.isPending} style={{ padding: '0.5rem', background: '#1a237e', color: 'white', border: 'none', borderRadius: '4px', cursor: loginMutation.isPending ? 'not-allowed' : 'pointer' }}>
-          {loginMutation.isPending ? 'Logging in...' : 'Login'}
+        <button type="submit" disabled={isLoggingIn} style={{ padding: '0.5rem', background: '#1a237e', color: 'white', border: 'none', borderRadius: '4px', cursor: isLoggingIn ? 'not-allowed' : 'pointer' }}>
+          {isLoggingIn ? 'Logging in...' : 'Login'}
         </button>
       </form>
       <p style={{ marginTop: '1rem' }}>

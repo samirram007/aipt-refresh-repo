@@ -2,9 +2,9 @@
 
 namespace App\Modules\TransactionModules\v1\VoucherParty\Models;
 
-use App\Modules\BaseModules\v1\State\Models\State;
 use App\Modules\CentralModule\v1\Country\Models\Country;
 use App\Modules\CentralModule\v1\GstRegistrationType\Models\GstRegistrationType;
+use App\Modules\CentralModule\v1\State\Models\State;
 use App\Modules\TransactionModules\v1\Voucher\Models\Voucher;
 use App\Support\TenantTransactionBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;

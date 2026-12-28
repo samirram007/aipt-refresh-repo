@@ -3,8 +3,8 @@
 namespace App\Modules\TransactionModules\v1\VoucherParty\Resources;
 
 use App\Http\Resources\SuccessResource;
-use App\Modules\BaseModules\v1\State\Resources\StateResource;
 use App\Modules\CentralModule\v1\Country\Resources\CountryResource;
+use App\Modules\CentralModule\v1\State\Resources\StateResource;
 use App\Modules\TransactionModules\v1\Voucher\Resources\VoucherResource;
 use Illuminate\Http\Request;
 

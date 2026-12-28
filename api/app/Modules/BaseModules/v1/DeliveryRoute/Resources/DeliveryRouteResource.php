@@ -5,7 +5,6 @@ namespace App\Modules\BaseModules\v1\DeliveryRoute\Resources;
 use App\Http\Resources\SuccessResource;
 use App\Modules\BaseModules\v1\DeliveryPlace\Resources\DeliveryPlaceResource;
 use App\Modules\BaseModules\v1\StorageUnit\Resources\StorageUnitResource;
-use App\Modules\BaseModules\v1\StorageUnit\Resources\StorageUnitResource;
 use App\Modules\BaseModules\v1\Transporter\Resources\TransporterResource;
 use Illuminate\Http\Request;
 

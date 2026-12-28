@@ -22,6 +22,9 @@ interface SelectSheetProps {
   onSearch?: (query: string) => Promise<SelectOption[]>;
   serverSearch?: boolean;
   emptyText?: string;
+  /** Show a button in the sheet that clears the current value. */
+  clearable?: boolean;
+  clearLabel?: string;
 }
 
 /**
@@ -39,6 +42,8 @@ export function SelectSheet({
   onSearch,
   serverSearch = false,
   emptyText = 'No options found',
+  clearable = false,
+  clearLabel = 'Clear selection',
 }: SelectSheetProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -121,6 +126,24 @@ export function SelectSheet({
           style={{ padding: '0.55rem 0.65rem', border: '1px solid #d1d5db', borderRadius: '6px', width: '100%' }}
         />
         {loading && <div style={{ color: '#6b7280', fontSize: '0.85rem' }}>Searching…</div>}
+        {clearable && value && (
+          <button
+            type="button"
+            onClick={() => pick('')}
+            style={{
+              textAlign: 'left',
+              padding: '0.5rem 0.7rem',
+              border: '1px dashed #d1d5db',
+              borderRadius: '6px',
+              background: '#f9fafb',
+              color: '#6b7280',
+              cursor: 'pointer',
+              fontSize: '0.85rem',
+            }}
+          >
+            {clearLabel}
+          </button>
+        )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           {!loading && displayed.length === 0 && (
             <div style={{ color: '#6b7280', fontSize: '0.85rem', padding: '0.75rem 0' }}>{emptyText}</div>

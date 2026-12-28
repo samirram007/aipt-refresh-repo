@@ -1,0 +1,26 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    protected $connection = 'tenant';
+
+    public function up(): void
+    {
+        Schema::table('addresses', function (Blueprint $table) {
+            $table->uuid('addressable_id')->nullable()->change();
+            $table->string('addressable_type')->nullable()->change();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('addresses', function (Blueprint $table) {
+            $table->uuid('addressable_id')->nullable(false)->change();
+            $table->string('addressable_type')->nullable(false)->change();
+        });
+    }
+};

@@ -13,7 +13,8 @@ class ResolveTenant
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $domain = $this->findDomain($request->getHost());
+        $domain = $this->findDomain($request->getHost())
+            ?: $this->findDomain($this->withoutLocalDomain($request->getHost()));
         $organization = $domain ? $this->organizationForDomain($domain) : null;
         $company = $domain?->company_id ? PlatformCompany::query()->find($domain->company_id) : null;
 
@@ -51,14 +52,6 @@ class ResolveTenant
         if ($organization) {
             $request->attributes->set('tenant', $organization);
             $request->attributes->set('tenant_schema', $organization->schema_name ?: 'public');
-
-            if (! $company) {
-                $company = PlatformCompany::query()
-                    ->where('company_id', $organization->id)
-                    ->where('is_active', true)
-                    ->orderBy('created_at')
-                    ->first();
-            }
         }
 
         if ($company) {
@@ -78,6 +71,16 @@ class ResolveTenant
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Local development hosts use the .localhost suffix. Remove it so a
+     * company subdomain such as freight.blueharbor.demo.localhost resolves
+     * through the stored freight.blueharbor.demo domain.
+     */
+    private function withoutLocalDomain(string $host): string
+    {
+        return (string) preg_replace('/\.localhost$/i', '', strtolower($host));
     }
 
     private function organizationForDomain(TenantDomain $domain): ?Company

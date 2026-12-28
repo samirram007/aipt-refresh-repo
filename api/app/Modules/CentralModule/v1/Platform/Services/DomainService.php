@@ -3,6 +3,7 @@
 namespace App\Modules\CentralModule\v1\Platform\Services;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
+use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -47,6 +48,52 @@ class DomainService
             'status' => 'active',
             'verified_at' => now(),
         ]);
+    }
+
+    public function createForCompany(Company $organization, PlatformCompany $company, string $subdomain): TenantDomain
+    {
+        $subdomain = strtolower(trim($subdomain));
+
+        if (! preg_match('/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/', $subdomain)) {
+            abort(422, 'The company subdomain is not valid.');
+        }
+
+        $primary = TenantDomain::query()
+            ->where('tenant_id', $organization->id)
+            ->where('is_primary', true)
+            ->first();
+
+        $baseDomain = $primary?->domain
+            ?: $organization->subdomain.'.'.config('platform.domain', 'localhost');
+        $domain = $subdomain.'.'.ltrim(strtolower($baseDomain), '.');
+
+        if (TenantDomain::query()->where('domain', $domain)->exists()) {
+            abort(422, 'The company subdomain has already been taken.');
+        }
+
+        return TenantDomain::query()->create([
+            'tenant_id' => $organization->id,
+            'company_id' => $company->id,
+            'domain' => $domain,
+            'is_primary' => false,
+            'status' => 'active',
+            'verified_at' => now(),
+        ]);
+    }
+
+    public function deleteForCompany(Company $organization, PlatformCompany $company, string $domainId): bool
+    {
+        $domain = TenantDomain::query()
+            ->where('tenant_id', $organization->id)
+            ->where('company_id', $company->id)
+            ->where('id', $domainId)
+            ->first();
+
+        if (! $domain) {
+            abort(404, 'Company domain not found.');
+        }
+
+        return (bool) $domain->delete();
     }
 
     public function deleteForTenant(string $tenantId, string $domainId): bool
@@ -97,6 +144,7 @@ class DomainService
         return [
             'id' => $domain->id,
             'organizationId' => $domain->tenant_id,
+            'companyId' => $domain->company_id,
             'domain' => $domain->domain,
             'isPrimary' => (bool) $domain->is_primary,
             'status' => $domain->status,

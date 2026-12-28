@@ -18,11 +18,14 @@ interface SelectSheetProps {
     onSearch?: (query: string) => Promise<SelectOption[]>;
     serverSearch?: boolean;
     emptyText?: string;
+    /** Show a button in the sheet that clears the current value. */
+    clearable?: boolean;
+    clearLabel?: string;
 }
 /**
  * Selectable field backed by a Base UI Sheet. For long lists, pass `onSearch`
  * to run debounced server-side search.
  */
-export declare function SelectSheet({ value, onChange, options, placeholder, title, description, disabled, onSearch, serverSearch, emptyText, }: SelectSheetProps): import("react").JSX.Element;
+export declare function SelectSheet({ value, onChange, options, placeholder, title, description, disabled, onSearch, serverSearch, emptyText, clearable, clearLabel, }: SelectSheetProps): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=select-sheet.d.ts.map

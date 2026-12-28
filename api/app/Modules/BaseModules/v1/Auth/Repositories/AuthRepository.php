@@ -6,8 +6,11 @@ use App\Modules\BaseModules\v1\Auth\Contracts\AuthInterface;
 use App\Modules\BaseModules\v1\Auth\DTOs\LoginDTO;
 use App\Modules\BaseModules\v1\Auth\DTOs\RegisterDTO;
 use App\Modules\BaseModules\v1\User\Models\User;
+use App\Modules\BaseModules\v1\UserFiscalYear\Models\UserFiscalYear;
 use App\Modules\CentralModule\v1\Company\Models\Company;
+use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
+use App\Services\TenantDatabaseManager;
 use App\Services\TenantProvisioner;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -16,7 +19,10 @@ use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 
 class AuthRepository implements AuthInterface
 {
-    public function __construct(private TenantProvisioner $provisioner) {}
+    public function __construct(
+        private TenantProvisioner $provisioner,
+        private TenantDatabaseManager $tenants,
+    ) {}
 
     public function login(LoginDTO $loginDTO): array
     {
@@ -51,6 +57,7 @@ class AuthRepository implements AuthInterface
             'user' => $this->userPayload($user),
             'organization' => $this->organizationPayload($user?->organization),
             'token' => $token,
+            ...$this->authContextPayload($user),
             'status' => 200,
         ];
     }
@@ -204,6 +211,7 @@ class AuthRepository implements AuthInterface
         return [
             'user' => $this->userPayload($user),
             'organization' => $this->organizationPayload($user->organization),
+            ...$this->authContextPayload($user),
             'status' => 200,
         ];
     }
@@ -216,6 +224,82 @@ class AuthRepository implements AuthInterface
     public function updatePassword(string $token, string $password): bool
     {
         return true;
+    }
+
+    /**
+     * Resolve the company fixed by the active subdomain and the user's saved
+     * fiscal-year selection. The frontend uses this to block the app until a
+     * fiscal year is chosen.
+     *
+     * @return array{company: array<string, mixed>|null, userFiscalYear: array<string, mixed>|null}
+     */
+    private function authContextPayload(?User $user): array
+    {
+        if (! $user?->organization) {
+            return ['company' => null, 'userFiscalYear' => null];
+        }
+
+        $domainCompany = request()->attributes->get('tenant_company');
+        $company = null;
+        $userFiscalYear = null;
+
+        try {
+            $this->tenants->configureFor(
+                $user->organization,
+                $domainCompany?->id,
+                null,
+                (string) $user->getKey(),
+                (string) $user->role,
+            );
+
+            $context = $this->tenants->current();
+            $company = $context?->companyId
+                ? PlatformCompany::query()->find($context->companyId)
+                : null;
+
+            if ($company) {
+                $selection = UserFiscalYear::query()
+                    ->with('fiscal_year')
+                    ->where('user_id', $user->getKey())
+                    ->first();
+
+                $fiscalYear = $selection?->fiscal_year;
+
+                if ($fiscalYear && (string) $fiscalYear->company_id === (string) $company->id) {
+                    $userFiscalYear = [
+                        'id' => $selection->id,
+                        'fiscalYearId' => $selection->fiscal_year_id,
+                        'currentDate' => $selection->current_date?->toDateString(),
+                        'fiscalYear' => [
+                            'id' => $fiscalYear->id,
+                            'name' => $fiscalYear->name,
+                            'startDate' => $fiscalYear->start_date?->toDateString(),
+                            'endDate' => $fiscalYear->end_date?->toDateString(),
+                            'status' => $fiscalYear->status instanceof \BackedEnum
+                                ? $fiscalYear->status->value
+                                : $fiscalYear->status,
+                        ],
+                    ];
+                }
+            }
+        } catch (\Throwable $exception) {
+            // The tenant database may still be provisioning. The app will
+            // show the fiscal-year prompt once the connection is available.
+            report($exception);
+        } finally {
+            $this->tenants->reset();
+        }
+
+        return [
+            'company' => $company ? [
+                'id' => $company->id,
+                'organizationId' => $company->company_id,
+                'name' => $company->name,
+                'code' => $company->code,
+                'currency' => $company->currency,
+            ] : null,
+            'userFiscalYear' => $userFiscalYear,
+        ];
     }
 
     /**

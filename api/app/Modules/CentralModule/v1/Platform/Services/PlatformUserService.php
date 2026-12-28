@@ -346,6 +346,10 @@ class PlatformUserService
         $fiscalYears = $company->relationLoaded('fiscalYears')
             ? $company->fiscalYears
             : $company->fiscalYears()->orderBy('start_date')->get();
+        $domains = $company->relationLoaded('domains')
+            ? $company->domains
+            : $company->domains()->orderBy('domain')->get();
+        $primaryDomain = $domains->first()?->domain;
 
         return [
             'id' => $company->id,
@@ -354,6 +358,12 @@ class PlatformUserService
             'code' => $company->code,
             'currency' => $company->currency,
             'isActive' => (bool) $company->is_active,
+            'subdomain' => $primaryDomain ? explode('.', $primaryDomain)[0] : null,
+            'domain' => $primaryDomain,
+            'domains' => $domains
+                ->map(fn (TenantDomain $domain) => $this->domains->toArray($domain))
+                ->values()
+                ->all(),
             'fiscalYears' => $fiscalYears
                 ->sortBy('start_date')
                 ->map(fn (FiscalYearRegistry $fiscalYear) => $this->fiscalYearPayload($fiscalYear))

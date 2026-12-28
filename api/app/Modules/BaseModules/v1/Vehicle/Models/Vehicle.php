@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 #[Fillable([
     'transporter_id',
     'vehicle_type',
-    'vehicle_no',
+    'vehicle_number',
+    'capacity',
     'description',
     'status',
 ])]

@@ -60,7 +60,7 @@ export function DataTable<T extends Record<string, any>>({
 
   if (loading) {
     return (
-      <div style={{ padding: '3rem 1rem', textAlign: 'center', color: '#6b7280' }}>
+      <div style={{ padding: '3rem 1rem', textAlign: 'center', color: 'var(--muted-foreground)' }}>
         <Spinner />
         <p style={{ marginTop: '0.5rem' }}>Loading…</p>
       </div>
@@ -69,7 +69,7 @@ export function DataTable<T extends Record<string, any>>({
 
   if (error) {
     return (
-      <div style={{ padding: '2rem', color: '#dc2626', textAlign: 'center' }}>
+      <div style={{ padding: '2rem', color: 'var(--destructive)', textAlign: 'center' }}>
         <p>Error loading data.</p>
         <p style={{ fontSize: '0.875rem', marginTop: '0.25rem' }}>{error}</p>
       </div>
@@ -84,13 +84,13 @@ export function DataTable<T extends Record<string, any>>({
     <div style={{ overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
         <thead>
-          <tr style={{ textAlign: 'left', borderBottom: '2px solid #e5e7eb' }}>
+          <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
             {columns.map((c) => (
               <th
                 key={String(c.key)}
                 style={{
                   padding: '0.75rem 0.5rem',
-                  color: '#4b5563',
+                  color: 'var(--muted-foreground)',
                   fontWeight: '600',
                   cursor: c.sortable ? 'pointer' : 'default',
                   userSelect: 'none',
@@ -119,13 +119,13 @@ export function DataTable<T extends Record<string, any>>({
             <tr
               key={i}
               style={{
-                borderBottom: '1px solid #e5e7eb',
+                borderBottom: '1px solid var(--border)',
               }}
             >
               {columns.map((c) => (
                 <td
                   key={String(c.key)}
-                  style={{ padding: '0.75rem 0.5rem', color: '#374151' }}
+                  style={{ padding: '0.75rem 0.5rem', color: 'var(--foreground)' }}
                 >
                   {c.render ? c.render(row[c.key], row) : String(row[c.key] ?? '-')}
                 </td>
@@ -143,7 +143,7 @@ export function DataTable<T extends Record<string, any>>({
             justifyContent: 'space-between',
             marginTop: '0.75rem',
             fontSize: '0.875rem',
-            color: '#374151',
+            color: 'var(--muted-foreground)',
           }}
         >
           <div>
@@ -155,11 +155,11 @@ export function DataTable<T extends Record<string, any>>({
               onClick={() => setPage(currentPage - 1)}
               style={{
                 padding: '0.25rem 0.625rem',
-                border: '1px solid #e5e7eb',
+                border: '1px solid var(--border)',
                 borderRadius: '0.375rem',
-                background: currentPage === 1 ? '#f3f4f6' : '#fff',
+                background: currentPage === 1 ? 'var(--muted)' : 'var(--card)',
                 cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-                color: currentPage === 1 ? '#9ca3af' : '#111827',
+                color: currentPage === 1 ? 'var(--muted-foreground)' : 'var(--foreground)',
               }}
             >
               Prev
@@ -170,11 +170,11 @@ export function DataTable<T extends Record<string, any>>({
               onClick={() => setPage(currentPage + 1)}
               style={{
                 padding: '0.25rem 0.625rem',
-                border: '1px solid #e5e7eb',
+                border: '1px solid var(--border)',
                 borderRadius: '0.375rem',
-                background: currentPage === totalPages ? '#f3f4f6' : '#fff',
+                background: currentPage === totalPages ? 'var(--muted)' : 'var(--card)',
                 cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-                color: currentPage === totalPages ? '#9ca3af' : '#111827',
+                color: currentPage === totalPages ? 'var(--muted-foreground)' : 'var(--foreground)',
               }}
             >
               Next
@@ -201,9 +201,11 @@ export function DataTable<T extends Record<string, any>>({
           }}
           style={{
             padding: '0.5rem 0.75rem',
-            border: '1px solid #d1d5db',
+            border: '1px solid var(--border)',
             borderRadius: '0.375rem',
             width: 'min(260px, 100%)',
+            background: 'var(--card)',
+            color: 'var(--foreground)',
           }}
         />
       </div>

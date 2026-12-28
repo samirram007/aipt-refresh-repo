@@ -31,6 +31,14 @@ class ResolveContext
         }
 
         $fiscalYearId = $request->header('X-Fiscal-Year-Id');
+        $domainCompany = $request->attributes->get('tenant_company');
+
+        // Bind the request to the company selected by the subdomain.
+        if ($domainCompany) {
+            $request->headers->set('X-Company-Id', (string) $domainCompany->id);
+        } else {
+            $request->headers->remove('X-Company-Id');
+        }
 
         try {
             $this->tenants->configure($organization, $request, $fiscalYearId);
