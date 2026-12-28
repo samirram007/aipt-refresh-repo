@@ -41,6 +41,11 @@ class AuthService implements AuthInterface
         return $this->repository->me();
     }
 
+    public function changePassword(string $currentPassword, string $newPassword): array
+    {
+        return $this->repository->changePassword($currentPassword, $newPassword);
+    }
+
     public function resetPassword(string $email): bool
     {
         return $this->repository->resetPassword($email);

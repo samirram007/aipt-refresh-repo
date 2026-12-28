@@ -10,7 +10,7 @@ class TenantDelete extends Command
 {
     protected $signature = 'tenant:delete {slug} {--force}';
 
-    protected $description = 'Delete a tenant organization and all of its company databases';
+    protected $description = 'Delete a tenant tenant and all of its company databases';
 
     public function __construct(private TenantProvisioner $provisioner)
     {
@@ -20,28 +20,28 @@ class TenantDelete extends Command
     public function handle(): int
     {
         $slug = $this->argument('slug');
-        $organization = Company::query()->where('slug', $slug)->first();
+        $tenant = Company::query()->where('slug', $slug)->first();
 
-        if (! $organization) {
+        if (! $tenant) {
             $this->error("Company with slug '{$slug}' not found.");
 
             return self::FAILURE;
         }
 
-        if (! $this->option('force') && ! $this->confirm("Are you sure you want to delete tenant '{$organization->name}' and all company databases?")) {
+        if (! $this->option('force') && ! $this->confirm("Are you sure you want to delete tenant '{$tenant->name}' and all company databases?")) {
             return self::FAILURE;
         }
 
         try {
-            $this->provisioner->deprovision($organization);
-            $organization->delete();
+            $this->provisioner->deprovision($tenant);
+            $tenant->delete();
         } catch (\Throwable $exception) {
             $this->error('Failed to delete tenant: '.$exception->getMessage());
 
             return self::FAILURE;
         }
 
-        $this->info("Tenant '{$organization->name}' deleted.");
+        $this->info("Tenant '{$tenant->name}' deleted.");
 
         return self::SUCCESS;
     }

@@ -3,12 +3,12 @@
 namespace App\Modules\CentralModule\v1\UniqueQuantityCode\Models;
 
 use App\Enums\QuantityType;
-use App\Support\TenantBaseModel;
+use App\Support\CentralBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 #[Fillable(['name', 'code', 'quantity_type', 'description', 'status', 'icon'])]
-class UniqueQuantityCode extends TenantBaseModel
+class UniqueQuantityCode extends CentralBaseModel
 {
     use HasUuids;
 

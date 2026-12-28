@@ -159,7 +159,7 @@ function DocumentsPage() {
         <div>
           <h1 style={{ margin: 0, fontSize: '1.25rem' }}>Documents</h1>
           <p style={{ margin: '0.25rem 0 0', color: '#6b7280', fontSize: '0.875rem' }}>
-            Store, share and track organization documents
+            Store, share and track tenant documents
           </p>
         </div>
         <button type="button" onClick={openCreate} style={btn}>

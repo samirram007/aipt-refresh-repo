@@ -14,7 +14,7 @@ class CompanyApplicationService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function listForCompany(Company $organization, PlatformCompany $company): array
+    public function listForCompany(Company $tenant, PlatformCompany $company): array
     {
         $companyModules = CompanyModule::query()
             ->where('company_id', $company->id)
@@ -38,12 +38,11 @@ class CompanyApplicationService
         })->values()->all();
     }
 
-    public function setEnabled(Company $organization, PlatformCompany $company, string $module, bool $enabled): CompanyModule
+    public function setEnabled(Company $tenant, PlatformCompany $company, string $module, bool $enabled): CompanyModule
     {
         return CompanyModule::query()->updateOrCreate(
             ['company_id' => $company->id, 'module' => $module],
             [
-                'tenant_id' => $organization->id,
                 'is_enabled' => $enabled,
             ],
         );
@@ -62,7 +61,7 @@ class CompanyApplicationService
         return $record ? (bool) $record->is_enabled : null;
     }
 
-    public function isEnabled(Company $organization, PlatformCompany $company, string $module): bool
+    public function isEnabled(Company $tenant, PlatformCompany $company, string $module): bool
     {
         $companyModule = CompanyModule::query()
             ->where('company_id', $company->id)
@@ -72,9 +71,9 @@ class CompanyApplicationService
         return $companyModule ? (bool) $companyModule->is_enabled : true;
     }
 
-    public function assertEnabled(Company $organization, PlatformCompany $company, string $module): void
+    public function assertEnabled(Company $tenant, PlatformCompany $company, string $module): void
     {
-        if (! $this->isEnabled($organization, $company, $module)) {
+        if (! $this->isEnabled($tenant, $company, $module)) {
             abort(403, "Module '{$module}' is not enabled for this company.");
         }
     }

@@ -19,13 +19,13 @@ class FiscalYearService
 
     public function create(string $tenantId, string $companyId, array $data): object
     {
-        $organization = Company::query()->find($tenantId);
+        $tenant = Company::query()->find($tenantId);
         $company = PlatformCompany::query()
             ->where('id', $companyId)
             ->where('company_id', $tenantId)
             ->first();
 
-        if (! $organization || ! $company) {
+        if (! $tenant || ! $company) {
             abort(422, 'Company does not belong to this tenant.');
         }
 
@@ -34,7 +34,7 @@ class FiscalYearService
             ->where('is_active', true)
             ->first();
 
-        return $this->withCompanyDatabase($organization, $connection, function () use ($tenantId, $companyId, $connection, $data) {
+        return $this->withCompanyDatabase($tenant, $connection, function () use ($tenantId, $companyId, $connection, $data) {
             $id = (string) Str::uuid7();
             $startDate = (string) $data['start_date'];
             $endDate = (string) $data['end_date'];
@@ -90,7 +90,7 @@ class FiscalYearService
         });
     }
 
-    private function withCompanyDatabase(Company $organization, ?CompanyDatabaseConnection $connection, callable $callback): mixed
+    private function withCompanyDatabase(Company $tenant, ?CompanyDatabaseConnection $connection, callable $callback): mixed
     {
         $previousTenantConfig = (array) config('database.connections.tenant');
         $previousDefault = (string) config('database.default');
@@ -99,7 +99,7 @@ class FiscalYearService
         if ($driver === 'pgsql') {
             $config = $previousTenantConfig;
             $config['database'] = $connection?->database_name
-                ?: ($organization->tenant_database ?: 'tenant_'.$organization->slug);
+                ?: ($tenant->tenant_database ?: 'tenant_'.$tenant->slug);
             $config['search_path'] = 'public';
 
             if ($connection?->host) {

@@ -12,7 +12,7 @@ return new class extends Migration
     {
         Schema::connection('central')->create('tenant_users', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->uuid('company_id');
+            $table->uuid('tenant_id');
             $table->string('name');
             $table->string('email')->unique();
             $table->string('password');
@@ -20,7 +20,7 @@ return new class extends Migration
             $table->rememberToken();
             $table->timestamps();
 
-            $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
+            $table->foreign('tenant_id')->references('id')->on('companies')->onDelete('cascade');
         });
     }
 

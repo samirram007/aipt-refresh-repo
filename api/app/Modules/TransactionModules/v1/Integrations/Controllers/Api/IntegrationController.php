@@ -55,7 +55,6 @@ class IntegrationController extends Controller
             'phone' => 'nullable|string|max:50',
             'tax_number' => 'nullable|string|max:100',
             'credit_limit' => 'nullable|numeric|min:0',
-            'crm_contact_id' => 'nullable|uuid',
         ]);
 
         $customer = $this->customers->createOrIdentify($ctx->tenantId, $data['company_id'], $data, $request->header('Idempotency-Key'));
@@ -114,8 +113,6 @@ class IntegrationController extends Controller
             'order_number' => 'nullable|string|max:100',
             'currency' => 'nullable|string|size:3',
             'notes' => 'nullable|string',
-            'crm_opportunity_id' => 'nullable|uuid',
-            'crm_quotation_id' => 'nullable|uuid',
             'items' => 'required|array|min:1',
             'items.*.product_id' => 'required|uuid',
             'items.*.quantity' => 'required|numeric|min:0.001',
@@ -294,7 +291,7 @@ class IntegrationController extends Controller
 
     public function webhook(Request $request)
     {
-        $secret = config('crm_erp.webhooks.secret');
+        $secret = config('erp.webhooks.secret');
         $signature = (string) $request->header('X-Signature', '');
         $expected = hash_hmac('sha256', $request->getContent(), (string) $secret);
 

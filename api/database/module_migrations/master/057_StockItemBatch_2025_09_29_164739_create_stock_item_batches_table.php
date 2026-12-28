@@ -21,7 +21,7 @@ return new class extends Migration
             $table->enum('status', ['active', 'inactive'])->default('active');
 
             $table->foreign('stock_item_id')->references('id')->on('stock_items')->onDelete('cascade');
-            $table->foreign('storage_unit_id')->references('id')->on('storage_units')->onDelete('restrict');
+            // $table->foreign('storage_unit_id')->references('id')->on('storage_units')->onDelete('restrict');
             $table->timestamps();
         });
     }

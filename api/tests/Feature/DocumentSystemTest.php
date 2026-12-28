@@ -44,12 +44,12 @@ class DocumentSystemTest extends TestCase
             $table->softDeletes();
         });
 
-        Schema::connection('central')->create('users', function (Blueprint $table) {
+        Schema::connection('central')->create('tenant_users', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->string('name');
             $table->string('email')->unique();
             $table->string('password')->nullable();
-            $table->uuid('company_id')->nullable();
+            $table->uuid('tenant_id')->nullable();
             $table->string('role')->default('admin');
             $table->rememberToken();
             $table->timestamps();
@@ -114,13 +114,13 @@ class DocumentSystemTest extends TestCase
     }
 
     /**
-     * @return array{0: Organization, 1: User, 2: User}
+     * @return array{0: Tenant, 1: User, 2: User}
      */
     private function makeTenant(string $role = 'admin'): array
     {
         $slug = 'acme-'.Str::lower(Str::random(5));
 
-        $organization = Company::query()->create([
+        $tenant = Company::query()->create([
             'name' => 'Acme Ltd',
             'slug' => $slug,
             'subdomain' => $slug,
@@ -134,7 +134,7 @@ class DocumentSystemTest extends TestCase
             'name' => 'Admin User',
             'email' => Str::lower(Str::random(6)).'@example.test',
             'password' => bcrypt('password'),
-            'company_id' => $organization->id,
+            'tenant_id' => $tenant->id,
             'role' => $role,
         ]);
 
@@ -142,16 +142,16 @@ class DocumentSystemTest extends TestCase
             'name' => 'Sales User',
             'email' => Str::lower(Str::random(6)).'@example.test',
             'password' => bcrypt('password'),
-            'company_id' => $organization->id,
+            'tenant_id' => $tenant->id,
             'role' => 'sales_rep',
         ]);
 
-        return [$organization, $admin, $other];
+        return [$tenant, $admin, $other];
     }
 
     public function test_can_create_list_update_and_delete_document_with_camel_case(): void
     {
-        [$organization, $admin] = $this->makeTenant();
+        [$tenant, $admin] = $this->makeTenant();
         $this->actingAs($admin, 'jwt');
 
         $create = $this->postJson('/api/v1/documents', [
@@ -191,7 +191,7 @@ class DocumentSystemTest extends TestCase
 
         $this->getJson('/api/v1/documents/'.$data['id'])->assertStatus(404);
 
-        $this->assertSame(1, DB::connection('tenant')->table('documents')->where('id', $data['id'])->where('tenant_id', $organization->id)->count());
+        $this->assertSame(1, DB::connection('tenant')->table('documents')->where('id', $data['id'])->where('tenant_id', $tenant->id)->count());
     }
 
     public function test_validation_errors_use_camel_case_keys(): void
@@ -266,7 +266,7 @@ class DocumentSystemTest extends TestCase
 
     public function test_sharing_controls_visibility_and_edit_access(): void
     {
-        [$organization, $admin, $sales] = $this->makeTenant();
+        [$tenant, $admin, $sales] = $this->makeTenant();
         $this->actingAs($admin, 'jwt');
 
         $id = $this->postJson('/api/v1/documents', ['title' => 'Shared Doc'])->json('data.id');
@@ -314,7 +314,7 @@ class DocumentSystemTest extends TestCase
         $this->actingAs($sales, 'jwt');
         $this->getJson('/api/v1/documents/'.$id)->assertStatus(404);
 
-        $this->assertSame(0, DB::connection('tenant')->table('document_users')->where('document_id', $id)->where('user_id', $sales->id)->where('tenant_id', $organization->id)->count());
+        $this->assertSame(0, DB::connection('tenant')->table('document_users')->where('document_id', $id)->where('user_id', $sales->id)->where('tenant_id', $tenant->id)->count());
     }
 
     public function test_tenant_isolation(): void

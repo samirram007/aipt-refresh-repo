@@ -21,25 +21,25 @@ class CompanyProfileController extends Controller
     public function show(Request $request): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $organization = Company::query()->find($context->tenantId);
+        $tenant = Company::query()->find($context->tenantId);
 
-        if (! $organization) {
+        if (! $tenant) {
             abort(404, 'Company not found.');
         }
 
-        $organization->loadMissing(['domains', 'companies']);
+        $tenant->loadMissing(['domains', 'companies']);
 
-        $primary = $organization->domains->firstWhere('is_primary', true)
-            ?? $organization->domains->first();
+        $primary = $tenant->domains->firstWhere('is_primary', true)
+            ?? $tenant->domains->first();
 
-        $payload = $this->service->companySummary($organization);
+        $payload = $this->service->companySummary($tenant);
         $payload['domain'] = $primary?->domain;
         $payload['domainUrl'] = $primary ? $this->domainUrl($primary->domain) : null;
-        $payload['domains'] = $organization->domains
+        $payload['domains'] = $tenant->domains
             ->map(fn (TenantDomain $domain) => $this->domains->toArray($domain))
             ->values()
             ->all();
-        $payload['companies'] = $organization->companies
+        $payload['companies'] = $tenant->companies
             ->map(fn ($company) => $this->service->companyPayload($company))
             ->values()
             ->all();

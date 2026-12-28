@@ -5,13 +5,16 @@ namespace App\Modules\BaseModules\v1\StockCategory\Database\Seeders;
 use App\Modules\BaseModules\v1\StockCategory\Models\StockCategory;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class StockCategorySeeder extends Seeder
 {
     public function run(): void
     {
         // StockCategory::create(['name' => 'Sample StockCategory']);
-        DB::table('stock_categories')->insert([
+        DB::connection('tenant')->table('stock_categories')->truncate();
+
+        $rows = [
             [
                 'id' => 1,
                 'name' => 'Electronics',
@@ -78,6 +81,17 @@ class StockCategorySeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-        ]);
+        ];
+
+        $idMap = [];
+        foreach ($rows as &$row) {
+            $idMap[$row['id']] = (string) Str::uuid();
+            $row['id'] = $idMap[$row['id']];
+        }
+        foreach ($rows as &$row) {
+            $row['parent_id'] = $row['parent_id'] !== null ? ($idMap[$row['parent_id']] ?? null) : null;
+        }
+
+        DB::connection('tenant')->table('stock_categories')->insert($rows);
     }
 }

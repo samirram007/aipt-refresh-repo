@@ -106,9 +106,9 @@ HTML;
         $spec = [
             'openapi' => '3.0.3',
             'info' => [
-                'title' => 'AIPT CRM–ERP API',
+                'title' => 'AIPT ERP API',
                 'version' => '1.0.0',
-                'description' => 'API documentation for the AIPT CRM–ERP platform. All routes are versioned under /api/v1.',
+                'description' => 'API documentation for the AIPT ERP platform. All routes are versioned under /api/v1.',
             ],
             'servers' => [
                 ['url' => rtrim(url('/'), '/')],
@@ -124,7 +124,6 @@ HTML;
             ],
             'tags' => [
                 ['name' => 'Auth', 'description' => 'Authentication'],
-                ['name' => 'CRM', 'description' => 'Customer relationship management'],
                 ['name' => 'Integrations', 'description' => 'ERP integration contracts and webhooks'],
                 ['name' => 'Platform', 'description' => 'Tenant, company and platform services'],
                 ['name' => 'Accounting', 'description' => 'Accounting and invoicing'],
@@ -143,7 +142,6 @@ HTML;
 
         return match ($afterVersion) {
             'auth' => ['Auth'],
-            'crm' => ['CRM'],
             'integrations' => ['Integrations'],
             'platform' => ['Platform'],
             'accounting' => ['Accounting'],

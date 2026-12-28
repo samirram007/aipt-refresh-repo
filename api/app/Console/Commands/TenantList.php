@@ -9,15 +9,15 @@ class TenantList extends Command
 {
     protected $signature = 'tenant:list';
 
-    protected $description = 'List all tenant organizations';
+    protected $description = 'List all tenant tenants';
 
     public function handle(): int
     {
-        $organizations = Company::all();
+        $tenants = Company::all();
 
         $this->table(
             ['ID', 'Name', 'Slug', 'Schema', 'Plan', 'Status', 'Created'],
-            $organizations->map(fn ($org) => [
+            $tenants->map(fn ($org) => [
                 $org->id,
                 $org->name,
                 $org->slug,

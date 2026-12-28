@@ -17,11 +17,9 @@ return [
 
     'company_database_prefix' => env('COMPANY_DATABASE_PREFIX', 'company_'),
 
-    'default_modules' => ['crm', 'erp', 'documents'],
-
+    'default_modules' => ['accounting', 'documents'],
     'module_labels' => [
-        'crm' => 'CRM',
-        'erp' => 'ERP',
+        'accounting' => 'Accounting',
         'documents' => 'Documents',
     ],
 

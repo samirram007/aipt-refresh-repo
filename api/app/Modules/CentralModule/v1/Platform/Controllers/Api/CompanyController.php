@@ -23,10 +23,10 @@ class CompanyController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $organization = $this->organization($request);
+        $tenant = $this->tenant($request);
         $userId = $request->user()?->getKey() ? (string) $request->user()->getKey() : '';
 
-        $companies = $this->access->companiesForUser($organization, $userId)
+        $companies = $this->access->companiesForUser($tenant, $userId)
             ->sortBy('name')
             ->map(fn (PlatformCompany $company) => $this->service->companyPayload($company))
             ->values()
@@ -42,7 +42,7 @@ class CompanyController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $organization = $this->organization($request);
+        $tenant = $this->tenant($request);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -51,13 +51,13 @@ class CompanyController extends Controller
                 'string',
                 'max:20',
                 Rule::unique('central.platform_companies', 'code')
-                    ->where(fn ($query) => $query->where('company_id', $organization->id)),
+                    ->where(fn ($query) => $query->where('company_id', $tenant->id)),
             ],
             'currency' => ['nullable', 'string', 'size:3'],
             'isActive' => ['nullable', 'boolean'],
         ]);
 
-        $company = $this->companies->create($organization, $data);
+        $company = $this->companies->create($tenant, $data);
 
         return response()->json([
             'status' => true,
@@ -67,15 +67,15 @@ class CompanyController extends Controller
         ], 201);
     }
 
-    private function organization(Request $request): Company
+    private function tenant(Request $request): Company
     {
         $context = TenantContext::fromRequest($request);
-        $organization = Company::query()->find($context->tenantId);
+        $tenant = Company::query()->find($context->tenantId);
 
-        if (! $organization) {
+        if (! $tenant) {
             abort(404, 'Company not found.');
         }
 
-        return $organization;
+        return $tenant;
     }
 }

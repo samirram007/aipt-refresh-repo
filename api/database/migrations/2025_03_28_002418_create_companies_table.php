@@ -16,6 +16,7 @@ return new class extends Migration
     {
         Schema::connection('central')->create('companies', function (Blueprint $table) {
             $table->uuid('id')->primary();
+            $table->uuid('tenant_id')->nullable();
             $table->string('name')->unique();
             $table->string('code')->nullable()->unique();
             $table->string('mailing_name')->nullable();

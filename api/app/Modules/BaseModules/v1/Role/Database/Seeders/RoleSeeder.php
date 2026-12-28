@@ -11,43 +11,36 @@ class RoleSeeder extends Seeder
     {
         $roles = [
             [
-                'id' => 10000,
                 'name' => 'Super Admin',
                 'code' => 'SUPER_ADMIN',
                 'status' => 'active',
             ],
             [
-                'id' => 10001,
                 'name' => 'Admin',
                 'code' => 'ADMIN',
                 'status' => 'active',
             ],
             [
-                'id' => 10002,
                 'name' => 'Developer',
                 'code' => 'DEVELOPER',
                 'status' => 'active',
             ],
             [
-                'id' => 10003,
                 'name' => 'Manager',
                 'code' => 'MANAGER',
                 'status' => 'active',
             ],
             [
-                'id' => 10004,
                 'name' => 'Employee',
                 'code' => 'EMPLOYEE',
                 'status' => 'active',
             ],
             [
-                'id' => 10005,
                 'name' => 'Supplier',
                 'code' => 'SUPPLIER',
                 'status' => 'active',
             ],
             [
-                'id' => 10006,
                 'name' => 'Agent',
                 'code' => 'AGENT',
                 'status' => 'active',
@@ -56,7 +49,7 @@ class RoleSeeder extends Seeder
 
         foreach ($roles as $role) {
             Role::updateOrCreate(
-                ['id' => $role['id']],
+                ['code' => $role['code']],
                 $role
             );
         }

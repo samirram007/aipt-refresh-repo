@@ -15,6 +15,7 @@ return new class extends Migration
             $table->uuid('company_id')->index();
             $table->string('name');
             $table->string('code');
+            $table->string('subdomain')->nullable()->unique();
             $table->string('currency', 3)->default('USD');
             $table->boolean('is_active')->default(true);
             $table->timestamps();

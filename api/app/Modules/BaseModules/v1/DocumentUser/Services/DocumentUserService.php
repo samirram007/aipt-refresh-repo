@@ -8,6 +8,7 @@ use App\Modules\BaseModules\v1\DocumentUser\Models\DocumentUser;
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Support\TenantContext;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class DocumentUserService implements DocumentUserServiceInterface
 {
@@ -127,9 +128,13 @@ class DocumentUserService implements DocumentUserServiceInterface
 
     private function assertTenantUser(string $tenantId, string $userId): void
     {
+        if (! Str::isUuid($userId)) {
+            abort(422, 'The selected user does not belong to this tenant.');
+        }
+
         $exists = User::query()
             ->where('id', $userId)
-            ->where('company_id', $tenantId)
+            ->where('tenant_id', $tenantId)
             ->exists();
 
         if (! $exists) {
@@ -142,7 +147,7 @@ class DocumentUserService implements DocumentUserServiceInterface
      */
     private function attachUserInfo(Collection $shares): void
     {
-        $userIds = $shares->pluck('user_id')->filter()->unique()->values();
+        $userIds = $shares->pluck('user_id')->filter()->unique()->values()->filter(fn ($id) => Str::isUuid((string) $id))->values();
 
         if ($userIds->isEmpty()) {
             return;

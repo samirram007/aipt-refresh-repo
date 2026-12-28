@@ -8,11 +8,10 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Company-level application activation. A tenant can enable CRM and ERP, and
+ * Company-level application activation. A tenant can enable ERP and other modules, and
  * each company can then turn a module on or off for itself.
  */
 #[Fillable([
-    'tenant_id',
     'company_id',
     'module',
     'is_enabled',
@@ -30,11 +29,6 @@ class CompanyModule extends CentralBaseModel
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
-    }
-
-    public function organization(): BelongsTo
-    {
-        return $this->belongsTo(Company::class, 'tenant_id');
     }
 
     public function company(): BelongsTo

@@ -25,6 +25,9 @@ interface SelectSheetProps {
   /** Show a button in the sheet that clears the current value. */
   clearable?: boolean;
   clearLabel?: string;
+  /** When provided, show a + button beside search to create a new option. */
+  onCreate?: (query: string) => void;
+  createLabel?: string;
 }
 
 /**
@@ -44,6 +47,8 @@ export function SelectSheet({
   emptyText = 'No options found',
   clearable = false,
   clearLabel = 'Clear selection',
+  onCreate,
+  createLabel = 'Add new',
 }: SelectSheetProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -118,13 +123,32 @@ export function SelectSheet({
       </button>
 
       <Sheet open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery(''); }} title={title} description={description}>
-        <input
-          autoFocus
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search…"
-          style={{ padding: '0.55rem 0.65rem', border: '1px solid #d1d5db', borderRadius: '6px', width: '100%' }}
-        />
+        <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search…"
+            style={{ padding: '0.55rem 0.65rem', border: '1px solid #d1d5db', borderRadius: '6px', flex: 1, minWidth: 0 }}
+          />
+          {onCreate && (
+            <button
+              type="button"
+              onClick={() => onCreate(query)}
+              title={createLabel}
+              style={{
+                padding: '0.55rem 0.75rem',
+                border: '1px solid #d1d5db',
+                borderRadius: '6px',
+                background: '#fff',
+                cursor: 'pointer',
+                fontWeight: 700,
+              }}
+            >
+              +
+            </button>
+          )}
+        </div>
         {loading && <div style={{ color: '#6b7280', fontSize: '0.85rem' }}>Searching…</div>}
         {clearable && value && (
           <button

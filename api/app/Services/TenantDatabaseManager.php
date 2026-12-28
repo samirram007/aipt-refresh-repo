@@ -35,26 +35,26 @@ class TenantDatabaseManager
         $this->captureOriginalConfig();
     }
 
-    public function configure(Company $organization, Request $request, ?string $fiscalYearId = null): TenantContext
+    public function configure(Company $tenant, Request $request, ?string $fiscalYearId = null): TenantContext
     {
         $user = $request->user();
 
         $context = $this->configureFor(
-            organization: $organization,
+            tenant: $tenant,
             companyId: $request->header('X-Company-Id') ?: null,
             fiscalYearId: $fiscalYearId,
             userId: (string) ($user?->getKey() ?? $request->header('X-User-Id', '')),
             role: (string) ($user?->role ?? 'admin'),
         );
 
-        $request->attributes->set('tenant', $organization);
+        $request->attributes->set('tenant', $tenant);
         $request->attributes->set('tenant_schema', $context->schema);
 
         return $context;
     }
 
     public function configureFor(
-        Company $organization,
+        Company $tenant,
         ?string $companyId = null,
         ?string $fiscalYearId = null,
         string $userId = '',
@@ -62,13 +62,13 @@ class TenantDatabaseManager
     ): TenantContext {
         $this->captureOriginalConfig();
 
-        $company = $this->resolveCompany($organization, $companyId, $userId);
+        $company = $this->resolveCompany($tenant, $companyId, $userId);
         $databaseConnection = $company
             ? CompanyDatabaseConnection::query()->where('company_id', $company->id)->where('is_active', true)->first()
             : null;
 
         $database = $databaseConnection?->database_name
-            ?: ($organization->tenant_database ?: 'tenant_'.$organization->slug);
+            ?: ($tenant->tenant_database ?: 'tenant_'.$tenant->slug);
 
         if (! $company && $fiscalYearId) {
             abort(403, 'Company is required to select a fiscal year.');
@@ -124,10 +124,10 @@ class TenantDatabaseManager
 
         $this->applyConnection($database, $schema, $databaseConnection);
 
-        TenantStorage::configure((string) $organization->id);
+        TenantStorage::configure((string) $tenant->id);
 
         $context = new TenantContext(
-            tenantId: (string) $organization->id,
+            tenantId: (string) $tenant->id,
             companyId: $company?->id ? (string) $company->id : null,
             userId: $userId,
             role: $role,
@@ -154,7 +154,7 @@ class TenantDatabaseManager
      * @return T
      */
     public function runInContext(
-        Company $organization,
+        Company $tenant,
         ?string $companyId,
         ?string $fiscalYearId,
         callable $callback,
@@ -162,7 +162,7 @@ class TenantDatabaseManager
         string $role = 'admin',
     ): mixed {
         try {
-            $context = $this->configureFor($organization, $companyId, $fiscalYearId, $userId, $role);
+            $context = $this->configureFor($tenant, $companyId, $fiscalYearId, $userId, $role);
 
             return $callback($context);
         } finally {
@@ -217,10 +217,10 @@ class TenantDatabaseManager
         $this->hasOriginalConfig = true;
     }
 
-    private function resolveCompany(Company $organization, ?string $companyId, string $userId = ''): ?PlatformCompany
+    private function resolveCompany(Company $tenant, ?string $companyId, string $userId = ''): ?PlatformCompany
     {
         return app(CompanyAccessService::class)
-            ->resolveCompany($organization, $companyId, $userId);
+            ->resolveCompany($tenant, $companyId, $userId);
     }
 
     private function applyConnection(string $database, string $schema, ?CompanyDatabaseConnection $connection): void
@@ -256,29 +256,6 @@ class TenantDatabaseManager
 
             $this->ensureSchemaExists($schema);
 
-            // Configure the separate CRM schema connection (same database).
-            $crmConfig = (array) config('database.connections.crm');
-            $crmConfig['database'] = $database;
-            $crmConfig['search_path'] = 'crm, public';
-            if ($connection?->host) {
-                $crmConfig['host'] = $connection->host;
-            }
-            if ($connection?->port) {
-                $crmConfig['port'] = $connection->port;
-            }
-            if ($connection?->username) {
-                $crmConfig['username'] = $connection->username;
-            }
-            if ($connection?->password !== null && $connection->password !== '') {
-                $crmConfig['password'] = $connection->password;
-            }
-            Config::set('database.connections.crm', $crmConfig);
-            DB::purge('crm');
-            try {
-                DB::connection('tenant')->statement('CREATE SCHEMA IF NOT EXISTS "crm"');
-            } catch (\Throwable $e) {
-            }
-
             // Tenant models without an explicit connection use the tenant database.
             Config::set('database.default', 'tenant');
 
@@ -295,8 +272,6 @@ class TenantDatabaseManager
                     Config::set('database.connections.tenant.database', $path);
                     DB::purge('tenant');
                 }
-                Config::set('database.connections.crm.database', $path);
-                DB::purge('crm');
             }
         }
 

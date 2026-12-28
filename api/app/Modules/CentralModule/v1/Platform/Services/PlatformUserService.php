@@ -31,7 +31,7 @@ class PlatformUserService
             ->orderByDesc('created_at')
             ->limit(5)
             ->get()
-            ->map(fn (Company $organization) => $this->companySummary($organization))
+            ->map(fn (Company $tenant) => $this->companySummary($tenant))
             ->values()
             ->all();
 
@@ -89,7 +89,7 @@ class PlatformUserService
         $paginator = $query->orderBy($sortBy, $sortDir)->paginate($perPage, ['*'], 'page', $page);
 
         $data = collect($paginator->items())
-            ->map(fn (Company $organization) => $this->companySummary($organization))
+            ->map(fn (Company $tenant) => $this->companySummary($tenant))
             ->values()
             ->all();
 
@@ -107,23 +107,23 @@ class PlatformUserService
     /**
      * @return array<string, mixed>
      */
-    public function companyDetail(Company $organization): array
+    public function companyDetail(Company $tenant): array
     {
-        $organization->loadMissing(['domains', 'companies', 'modules', 'users']);
+        $tenant->loadMissing(['domains', 'companies', 'modules', 'users']);
 
-        $domains = $organization->domains
+        $domains = $tenant->domains
             ->sortByDesc('is_primary')
             ->map(fn (TenantDomain $domain) => $this->domains->toArray($domain))
             ->values()
             ->all();
 
-        $companies = $organization->companies
+        $companies = $tenant->companies
             ->sortBy('name')
             ->map(fn (PlatformCompany $company) => $this->companyPayload($company))
             ->values()
             ->all();
 
-        $tenantUsers = $organization->users
+        $tenantUsers = $tenant->users
             ->map(fn ($user) => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -134,10 +134,10 @@ class PlatformUserService
             ->values()
             ->all();
 
-        return array_merge($this->companySummary($organization), [
+        return array_merge($this->companySummary($tenant), [
             'domains' => $domains,
             'companies' => $companies,
-            'modules' => $this->modulePayloads($organization),
+            'modules' => $this->modulePayloads($tenant),
             'tenantUsers' => $tenantUsers,
         ]);
     }
@@ -162,7 +162,7 @@ class PlatformUserService
 
         $fiscalYear = (int) ($data['fiscalYear'] ?? date('Y'));
 
-        $organization = Company::query()->create([
+        $tenant = Company::query()->create([
             'name' => (string) $data['name'],
             'slug' => $slug,
             'subdomain' => $slug,
@@ -177,50 +177,52 @@ class PlatformUserService
         ]);
 
         $owner = User::query()->create([
-            'company_id' => $organization->id,
+            'tenant_id' => $tenant->id,
             'name' => (string) $data['ownerName'],
             'email' => (string) $data['ownerEmail'],
             'password' => (string) ($data['ownerPassword'] ?? Str::random(16)),
             'role' => 'admin',
         ]);
 
+        $tenant->update(['tenant_id' => $owner->id]);
+
         try {
-            $this->provisioner->provision($organization, $owner, [
+            $this->provisioner->provision($tenant, $owner, [
                 'fiscalYear' => $fiscalYear,
                 'domain' => $data['domain'] ?? null,
             ]);
         } catch (\Throwable $exception) {
             try {
-                $this->provisioner->deprovision($organization);
+                $this->provisioner->deprovision($tenant);
             } catch (\Throwable) {
                 // Best-effort cleanup; report the provisioning error below.
             }
 
             $owner->delete();
-            $organization->forceDelete();
+            $tenant->forceDelete();
 
             abort(422, 'Tenant provisioning failed: '.$exception->getMessage());
         }
 
-        return $this->companyDetail($organization->fresh());
+        return $this->companyDetail($tenant->fresh());
     }
 
     /**
      * Remove a tenant, its databases and its tenant users.
      */
-    public function deleteTenant(Company $organization): void
+    public function deleteTenant(Company $tenant): void
     {
-        $this->provisioner->deprovision($organization);
+        $this->provisioner->deprovision($tenant);
 
-        User::query()->where('company_id', $organization->id)->delete();
+        User::query()->where('tenant_id', $tenant->id)->delete();
 
-        $organization->forceDelete();
+        $tenant->forceDelete();
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function createFiscalYear(Company $organization, PlatformCompany $company, int $year): array
+    public function createFiscalYear(Company $tenant, PlatformCompany $company, int $year): array
     {
         $exists = FiscalYearRegistry::query()
             ->where('company_id', $company->id)
@@ -231,7 +233,7 @@ class PlatformUserService
             abort(422, 'This fiscal year already exists for the company.');
         }
 
-        $registry = $this->provisioner->provisionFiscalYear($organization, $company, $year, 'open', true);
+        $registry = $this->provisioner->provisionFiscalYear($tenant, $company, $year, 'open', true);
 
         return $this->fiscalYearPayload($registry);
     }
@@ -282,7 +284,7 @@ class PlatformUserService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function updateCompany(Company $organization, array $data): array
+    public function updateCompany(Company $tenant, array $data): array
     {
         $map = [
             'name' => 'name',
@@ -295,17 +297,17 @@ class PlatformUserService
 
         foreach ($map as $input => $column) {
             if (array_key_exists($input, $data)) {
-                $organization->{$column} = $data[$input];
+                $tenant->{$column} = $data[$input];
             }
         }
 
         if (array_key_exists('settings', $data)) {
-            $organization->settings = array_merge((array) ($organization->settings ?? []), (array) $data['settings']);
+            $tenant->settings = array_merge((array) ($tenant->settings ?? []), (array) $data['settings']);
         }
 
-        $organization->save();
+        $tenant->save();
 
-        return $this->companyDetail($organization->fresh());
+        return $this->companyDetail($tenant->fresh());
     }
 
     /**
@@ -320,22 +322,21 @@ class PlatformUserService
     /**
      * @return array<string, mixed>
      */
-    public function updateModule(Company $organization, string $module, bool $enabled): array
+    public function updateModule(Company $tenant, string $module, bool $enabled): array
     {
-        foreach ($organization->companies as $company) {
+        foreach ($tenant->companies as $company) {
             CompanyModule::query()->updateOrCreate(
                 [
                     'company_id' => $company->id,
                     'module' => $module,
                 ],
                 [
-                    'tenant_id' => $organization->id,
                     'is_enabled' => $enabled,
                 ],
             );
         }
 
-        return $this->modulePayload($module, $organization);
+        return $this->modulePayload($module, $tenant);
     }
 
     /**
@@ -353,12 +354,12 @@ class PlatformUserService
 
         return [
             'id' => $company->id,
-            'organizationId' => $company->company_id,
+            'tenantId' => $company->company_id,
             'name' => $company->name,
             'code' => $company->code,
             'currency' => $company->currency,
             'isActive' => (bool) $company->is_active,
-            'subdomain' => $primaryDomain ? explode('.', $primaryDomain)[0] : null,
+            'subdomain' => $company->subdomain ?? ($primaryDomain ? explode('.', $primaryDomain)[0] : null),
             'domain' => $primaryDomain,
             'domains' => $domains
                 ->map(fn (TenantDomain $domain) => $this->domains->toArray($domain))
@@ -394,51 +395,52 @@ class PlatformUserService
     /**
      * @return array<string, mixed>
      */
-    public function companySummary(Company $organization): array
+    public function companySummary(Company $tenant): array
     {
-        $domains = $organization->relationLoaded('domains')
-            ? $organization->domains
-            : $organization->domains()->get();
+        $domains = $tenant->relationLoaded('domains')
+            ? $tenant->domains
+            : $tenant->domains()->get();
 
         $primary = $domains->firstWhere('is_primary', true);
 
-        $companiesCount = $organization->relationLoaded('companies')
-            ? $organization->companies->count()
-            : $organization->companies()->count();
+        $companiesCount = $tenant->relationLoaded('companies')
+            ? $tenant->companies->count()
+            : $tenant->companies()->count();
 
-        $enabledModulesCount = $organization->relationLoaded('modules')
-            ? $organization->modules->where('is_enabled', true)->count()
-            : $organization->modules()->where('is_enabled', true)->count();
+        $enabledModulesCount = $tenant->relationLoaded('modules')
+            ? $tenant->modules->where('is_enabled', true)->count()
+            : $tenant->modules()->where('is_enabled', true)->count();
 
         return [
-            'id' => $organization->id,
-            'name' => $organization->name,
-            'slug' => $organization->slug,
-            'subdomain' => $organization->subdomain,
-            'tenantDatabase' => $organization->tenant_database,
-            'schemaName' => $organization->schema_name,
-            'plan' => $organization->plan,
-            'status' => $organization->status,
-            'fiscalYear' => $organization->fiscal_year,
-            'settings' => (array) ($organization->settings ?? []),
-            'ownerName' => $organization->owner_name,
-            'ownerEmail' => $organization->owner_email,
+            'id' => $tenant->id,
+            'name' => $tenant->name,
+            'slug' => $tenant->slug,
+            'subdomain' => $tenant->subdomain,
+            'tenantDatabase' => $tenant->tenant_database,
+            'schemaName' => $tenant->schema_name,
+            'plan' => $tenant->plan,
+            'status' => $tenant->status,
+            'fiscalYear' => $tenant->fiscal_year,
+            'settings' => (array) ($tenant->settings ?? []),
+            'ownerName' => $tenant->owner_name,
+            'ownerEmail' => $tenant->owner_email,
             'primaryDomain' => $primary?->domain,
             'domainsCount' => $domains->count(),
             'companiesCount' => $companiesCount,
             'enabledModulesCount' => $enabledModulesCount,
-            'createdAt' => $organization->created_at?->toISOString(),
-            'updatedAt' => $organization->updated_at?->toISOString(),
+            'createdAt' => $tenant->created_at?->toISOString(),
+            'updatedAt' => $tenant->updated_at?->toISOString(),
         ];
     }
 
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function modulePayloads(Company $organization): array
+    private function modulePayloads(Company $tenant): array
     {
+        $companyIds = $tenant->companies->pluck('id');
         $modules = CompanyModule::query()
-            ->where('tenant_id', $organization->id)
+            ->whereIn('company_id', $companyIds)
             ->get()
             ->keyBy('module');
 
@@ -449,7 +451,7 @@ class PlatformUserService
             ->values();
 
         return $keys
-            ->map(fn (string $module) => $this->modulePayload($module, $organization, $modules))
+            ->map(fn (string $module) => $this->modulePayload($module, $tenant, $modules))
             ->values()
             ->all();
     }
@@ -457,11 +459,11 @@ class PlatformUserService
     /**
      * @return array<string, mixed>
      */
-    private function modulePayload(string $module, Company $organization, $modules = null): array
+    private function modulePayload(string $module, Company $tenant, $modules = null): array
     {
         $records = $modules instanceof Collection
             ? $modules
-            : $organization->modules->keyBy('module');
+            : $tenant->modules->keyBy('module');
 
         /** @var CompanyModule|null $record */
         $record = $records->get($module);

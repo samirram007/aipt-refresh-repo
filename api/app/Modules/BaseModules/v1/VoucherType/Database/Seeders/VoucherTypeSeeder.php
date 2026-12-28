@@ -4,6 +4,8 @@ namespace App\Modules\BaseModules\v1\VoucherType\Database\Seeders;
 
 use App\Modules\BaseModules\v1\VoucherType\Models\VoucherType;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class VoucherTypeSeeder extends Seeder
 {
@@ -584,9 +586,37 @@ class VoucherTypeSeeder extends Seeder
             ],
         ];
 
+        $categoryCodeMap = [
+            1 => 'ACC', 2 => 'INV', 3 => 'STAT', 4 => 'PAY', 5 => 'ORD',
+            6 => 'AST', 7 => 'LIAB', 8 => 'EXP', 9 => 'TAX',
+        ];
+
+        $categories = DB::connection('tenant')->table('voucher_categories')->get(['id', 'code']);
+        $categoryUuidByCode = [];
+        foreach ($categories as $category) {
+            $categoryUuidByCode[$category->code] = $category->id;
+        }
+
+        $idMap = [];
+        foreach ($voucherTypes as $type) {
+            $idMap[$type['id']] = (string) Str::uuid();
+        }
+
+        foreach ($voucherTypes as &$type) {
+            $parentId = $type['parent_id'] ?? null;
+            $type['parent_id'] = $parentId !== null ? ($idMap[$parentId] ?? null) : null;
+
+            $categoryCode = $categoryCodeMap[$type['voucher_category_id']] ?? null;
+            $type['voucher_category_id'] = $categoryCode !== null
+                ? ($categoryUuidByCode[$categoryCode] ?? null)
+                : null;
+
+            unset($type['id']);
+        }
+
         foreach ($voucherTypes as $type) {
             VoucherType::updateOrCreate(
-                ['id' => $type['id']],
+                ['code' => $type['code']],
                 $type
             );
         }

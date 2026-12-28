@@ -65,7 +65,7 @@ class DocumentController extends Controller
         $search = (string) $request->query('search', '');
 
         $users = User::query()
-            ->where('tenant_id', $context->tenantId)
+            ->where('company_id', $context->tenantId)
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($where) use ($search) {
                     $where->where('name', 'like', '%'.$search.'%')

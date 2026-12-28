@@ -8,14 +8,13 @@ use App\Modules\TransactionModules\v1\Integrations\Contracts\InventoryIntegratio
 use App\Modules\TransactionModules\v1\Integrations\Contracts\InvoiceIntegrationInterface;
 use App\Modules\TransactionModules\v1\Integrations\Contracts\PaymentIntegrationInterface;
 use App\Modules\TransactionModules\v1\Integrations\Contracts\SalesOrderIntegrationInterface;
-use App\Modules\TransactionModules\v1\Integrations\CRMERP\CustomerIntegration;
-use App\Modules\TransactionModules\v1\Integrations\CRMERP\DeliveryIntegration;
-use App\Modules\TransactionModules\v1\Integrations\CRMERP\InventoryIntegration;
-use App\Modules\TransactionModules\v1\Integrations\CRMERP\InvoiceIntegration;
-use App\Modules\TransactionModules\v1\Integrations\CRMERP\PaymentIntegration;
-use App\Modules\TransactionModules\v1\Integrations\CRMERP\SalesOrderIntegration;
-use App\Modules\TransactionModules\v1\Integrations\Events\CrmEventConsumer;
 use App\Modules\TransactionModules\v1\Integrations\Events\EventBus;
+use App\Modules\TransactionModules\v1\Integrations\External\CustomerIntegration;
+use App\Modules\TransactionModules\v1\Integrations\External\DeliveryIntegration;
+use App\Modules\TransactionModules\v1\Integrations\External\InventoryIntegration;
+use App\Modules\TransactionModules\v1\Integrations\External\InvoiceIntegration;
+use App\Modules\TransactionModules\v1\Integrations\External\PaymentIntegration;
+use App\Modules\TransactionModules\v1\Integrations\External\SalesOrderIntegration;
 use Illuminate\Support\ServiceProvider;
 
 class IntegrationServiceProvider extends ServiceProvider
@@ -30,22 +29,12 @@ class IntegrationServiceProvider extends ServiceProvider
         $this->app->bind(DeliveryIntegrationInterface::class, DeliveryIntegration::class);
 
         $this->app->singleton(EventBus::class, function () {
-            $bus = new EventBus;
-            $consumer = new CrmEventConsumer;
-            $bus->listen('customer.*', $consumer);
-            $bus->listen('sales_order.*', $consumer);
-            $bus->listen('invoice.*', $consumer);
-            $bus->listen('payment.*', $consumer);
-            $bus->listen('inventory.*', $consumer);
-            $bus->listen('delivery.*', $consumer);
-
-            return $bus;
+            return new EventBus;
         });
     }
 
     public function boot(): void
     {
         $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
-        $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
     }
 }

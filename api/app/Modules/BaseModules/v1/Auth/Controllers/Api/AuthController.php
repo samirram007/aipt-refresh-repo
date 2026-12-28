@@ -68,6 +68,16 @@ class AuthController extends Controller
         return $this->jsonResult($this->service->me());
     }
 
+    public function changePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => 'required|string',
+            'new_password' => 'required|string|min:6|confirmed',
+        ]);
+
+        return $this->jsonResult($this->service->changePassword($data['current_password'], $data['new_password']));
+    }
+
     private function jsonResult(array $result): JsonResponse
     {
         $status = (int) ($result['status'] ?? 200);

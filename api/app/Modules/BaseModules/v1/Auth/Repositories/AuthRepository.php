@@ -50,12 +50,12 @@ class AuthRepository implements AuthInterface
         }
 
         $user = User::query()
-            ->with('organization.domains')
+            ->with('tenant.domains')
             ->find(JWTAuth::user()->getKey());
 
         return [
             'user' => $this->userPayload($user),
-            'organization' => $this->organizationPayload($user?->organization),
+            'tenant' => $this->tenantPayload($user?->tenant),
             'token' => $token,
             ...$this->authContextPayload($user),
             'status' => 200,
@@ -76,8 +76,8 @@ class AuthRepository implements AuthInterface
             ],
             'password' => ['required', 'string', 'min:6', 'same:passwordConfirmation'],
             'passwordConfirmation' => ['required', 'string'],
-            'organizationName' => 'required|string|max:255',
-            'organizationSlug' => [
+            'tenantName' => 'required|string|max:255',
+            'tenantSlug' => [
                 'required', 'string', 'max:63', 'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/',
                 function (string $attribute, mixed $value, \Closure $fail) {
                     $slug = strtolower((string) $value);
@@ -89,7 +89,7 @@ class AuthRepository implements AuthInterface
                     }
 
                     if (Company::query()->where('slug', $slug)->orWhere('subdomain', $slug)->exists()) {
-                        $fail('The organization slug has already been taken.');
+                        $fail('The tenant slug has already been taken.');
                     }
                 },
             ],
@@ -116,12 +116,12 @@ class AuthRepository implements AuthInterface
             return ['error' => $validator->errors()->toArray(), 'status' => 422];
         }
 
-        $slug = strtolower($registerDTO->organizationSlug);
+        $slug = strtolower($registerDTO->tenantSlug);
         $fiscalYear = $registerDTO->fiscalYear ?: (int) date('Y');
         $database = $this->provisioner->databaseNameFor($slug);
 
-        $organization = Company::query()->create([
-            'name' => $registerDTO->organizationName,
+        $tenant = Company::query()->create([
+            'name' => $registerDTO->tenantName,
             'slug' => $slug,
             'subdomain' => $slug,
             'schema_name' => 'public',
@@ -137,19 +137,19 @@ class AuthRepository implements AuthInterface
             'name' => $registerDTO->name,
             'email' => $registerDTO->email,
             'password' => Hash::make($registerDTO->password),
-            'company_id' => $organization->id,
+            'tenant_id' => $tenant->id,
             'role' => 'admin',
         ]);
 
         try {
-            $result = $this->provisioner->provision($organization, $user, [
+            $result = $this->provisioner->provision($tenant, $user, [
                 'fiscalYear' => $fiscalYear,
                 'domain' => $registerDTO->domain,
             ]);
         } catch (\Throwable $exception) {
             $user->delete();
-            $this->provisioner->deprovision($organization);
-            $organization->delete();
+            $this->provisioner->deprovision($tenant);
+            $tenant->delete();
 
             return [
                 'error' => ['provisioning' => ['Unable to provision tenant: '.$exception->getMessage()]],
@@ -157,14 +157,14 @@ class AuthRepository implements AuthInterface
             ];
         }
 
-        $organization = $result['organization'];
+        $tenant = $result['tenant'];
         $domain = $result['domain'];
         $token = JWTAuth::fromUser($user);
 
         return [
             'token' => $token,
             'user' => $this->userPayload($user),
-            'organization' => $this->organizationPayload($organization, $domain->domain, $result['domainUrl'], $result['database']),
+            'tenant' => $this->tenantPayload($tenant, $domain->domain, $result['domainUrl'], $result['database']),
             'domain' => $domain->domain,
             'domainUrl' => $result['domainUrl'],
             'database' => $result['database'],
@@ -192,6 +192,24 @@ class AuthRepository implements AuthInterface
         }
     }
 
+    public function changePassword(string $currentPassword, string $newPassword): array
+    {
+        $user = JWTAuth::user();
+
+        if (! $user) {
+            return ['error' => ['message' => 'Unauthenticated'], 'status' => 401];
+        }
+
+        if (! Hash::check($currentPassword, $user->password)) {
+            return ['error' => ['current_password' => ['Current password is incorrect']], 'status' => 422];
+        }
+
+        $user->password = Hash::make($newPassword);
+        $user->save();
+
+        return ['status' => 200, 'message' => 'Password changed successfully'];
+    }
+
     public function me(): array
     {
         $authUser = auth('jwt')->user();
@@ -201,7 +219,7 @@ class AuthRepository implements AuthInterface
         }
 
         $user = User::query()
-            ->with('organization.domains')
+            ->with('tenant.domains')
             ->find($authUser->getKey());
 
         if (! $user) {
@@ -210,7 +228,7 @@ class AuthRepository implements AuthInterface
 
         return [
             'user' => $this->userPayload($user),
-            'organization' => $this->organizationPayload($user->organization),
+            'tenant' => $this->tenantPayload($user->tenant),
             ...$this->authContextPayload($user),
             'status' => 200,
         ];
@@ -235,7 +253,7 @@ class AuthRepository implements AuthInterface
      */
     private function authContextPayload(?User $user): array
     {
-        if (! $user?->organization) {
+        if (! $user?->tenant) {
             return ['company' => null, 'userFiscalYear' => null];
         }
 
@@ -245,7 +263,7 @@ class AuthRepository implements AuthInterface
 
         try {
             $this->tenants->configureFor(
-                $user->organization,
+                $user->tenant,
                 $domainCompany?->id,
                 null,
                 (string) $user->getKey(),
@@ -293,7 +311,7 @@ class AuthRepository implements AuthInterface
         return [
             'company' => $company ? [
                 'id' => $company->id,
-                'organizationId' => $company->company_id,
+                'tenantId' => $company->company_id,
                 'name' => $company->name,
                 'code' => $company->code,
                 'currency' => $company->currency,
@@ -316,7 +334,7 @@ class AuthRepository implements AuthInterface
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role,
-            'organizationId' => $user->company_id,
+            'tenantId' => $user->tenant_id,
             'createdAt' => $user->created_at?->toISOString(),
         ];
     }
@@ -324,35 +342,35 @@ class AuthRepository implements AuthInterface
     /**
      * @return array<string, mixed>|null
      */
-    private function organizationPayload(?Company $organization, ?string $domain = null, ?string $domainUrl = null, ?string $database = null): ?array
+    private function tenantPayload(?Company $tenant, ?string $domain = null, ?string $domainUrl = null, ?string $database = null): ?array
     {
-        if (! $organization) {
+        if (! $tenant) {
             return null;
         }
 
         $primaryDomain = $domain;
 
-        if (! $primaryDomain && $organization->relationLoaded('domains')) {
-            $primaryDomain = $organization->domains->firstWhere('is_primary', true)?->domain;
+        if (! $primaryDomain && $tenant->relationLoaded('domains')) {
+            $primaryDomain = $tenant->domains->firstWhere('is_primary', true)?->domain;
         }
 
-        $database ??= $organization->tenant_database;
+        $database ??= $tenant->tenant_database;
 
         return [
-            'id' => $organization->id,
-            'name' => $organization->name,
-            'slug' => $organization->slug,
-            'subdomain' => $organization->subdomain,
+            'id' => $tenant->id,
+            'name' => $tenant->name,
+            'slug' => $tenant->slug,
+            'subdomain' => $tenant->subdomain,
             'tenantDatabase' => $database,
-            'schemaName' => $organization->schema_name,
-            'plan' => $organization->plan,
-            'status' => $organization->status,
-            'fiscalYear' => $organization->fiscal_year,
-            'ownerName' => $organization->owner_name,
-            'ownerEmail' => $organization->owner_email,
+            'schemaName' => $tenant->schema_name,
+            'plan' => $tenant->plan,
+            'status' => $tenant->status,
+            'fiscalYear' => $tenant->fiscal_year,
+            'ownerName' => $tenant->owner_name,
+            'ownerEmail' => $tenant->owner_email,
             'domain' => $primaryDomain,
             'domainUrl' => $domainUrl ?: ($primaryDomain ? $this->provisioner->domainUrl($primaryDomain) : null),
-            'createdAt' => $organization->created_at?->toISOString(),
+            'createdAt' => $tenant->created_at?->toISOString(),
         ];
     }
 }

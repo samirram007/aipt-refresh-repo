@@ -4,12 +4,15 @@ namespace App\Modules\BaseModules\v1\StockGroup\Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class StockGroupSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('stock_groups')->insert([
+        DB::connection('tenant')->table('stock_groups')->truncate();
+
+        $rows = [
             [
                 'id' => 1,
                 'name' => 'Primary',
@@ -94,6 +97,17 @@ class StockGroupSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-        ]);
+        ];
+
+        $idMap = [];
+        foreach ($rows as &$row) {
+            $idMap[$row['id']] = (string) Str::uuid();
+            $row['id'] = $idMap[$row['id']];
+        }
+        foreach ($rows as &$row) {
+            $row['parent_id'] = $row['parent_id'] !== null ? ($idMap[$row['parent_id']] ?? null) : null;
+        }
+
+        DB::connection('tenant')->table('stock_groups')->insert($rows);
     }
 }

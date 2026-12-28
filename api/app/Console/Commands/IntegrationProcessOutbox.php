@@ -12,7 +12,7 @@ class IntegrationProcessOutbox extends Command
 {
     protected $signature = 'integration:process-outbox
         {--limit=100}
-        {--organization-id=}
+        {--tenant-id=}
         {--company-id=}
         {--fiscal-year-id=}';
 
@@ -31,15 +31,15 @@ class IntegrationProcessOutbox extends Command
         $processed = 0;
         $failed = 0;
 
-        $organizationsQuery = Company::query()->where('status', 'active');
+        $tenantsQuery = Company::query()->where('status', 'active');
 
-        if ($this->option('organization-id')) {
-            $organizationsQuery->where('id', $this->option('organization-id'));
+        if ($this->option('tenant-id')) {
+            $tenantsQuery->where('id', $this->option('tenant-id'));
         }
 
-        foreach ($organizationsQuery->get() as $organization) {
+        foreach ($tenantsQuery->get() as $tenant) {
             $companiesQuery = PlatformCompany::query()
-                ->where('company_id', $organization->id)
+                ->where('company_id', $tenant->id)
                 ->where('is_active', true);
 
             if ($this->option('company-id')) {
@@ -48,7 +48,7 @@ class IntegrationProcessOutbox extends Command
 
             foreach ($companiesQuery->get() as $company) {
                 $result = $this->tenants->runInContext(
-                    $organization,
+                    $tenant,
                     (string) $company->id,
                     $this->option('fiscal-year-id') ?: null,
                     fn () => $this->processor->process($limit),

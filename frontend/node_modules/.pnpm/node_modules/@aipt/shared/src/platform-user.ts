@@ -39,7 +39,7 @@ export const PlatformUserMeResponseSchema = z.object({
 
 export const PlatformDomainSchema = z.object({
   id: z.string(),
-  organizationId: z.string(),
+  tenantId: z.string(),
   domain: z.string(),
   isPrimary: z.boolean(),
   status: z.string(),
@@ -62,7 +62,7 @@ export type PlatformFiscalYear = z.infer<typeof PlatformFiscalYearSchema>;
 
 export const PlatformCompanySchema = z.object({
   id: z.string(),
-  organizationId: z.string(),
+  tenantId: z.string(),
   name: z.string(),
   code: z.string(),
   currency: z.string(),
@@ -102,7 +102,7 @@ export const PlatformTenantSettingsSchema = z
   .optional();
 export type PlatformTenantSettings = z.infer<typeof PlatformTenantSettingsSchema>;
 
-export const PlatformOrganizationSummarySchema = z.object({
+export const PlatformTenantSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
@@ -122,40 +122,40 @@ export const PlatformOrganizationSummarySchema = z.object({
   createdAt: z.string().nullable().optional(),
   updatedAt: z.string().nullable().optional(),
 });
-export type PlatformOrganizationSummary = z.infer<typeof PlatformOrganizationSummarySchema>;
+export type PlatformTenantSummary = z.infer<typeof PlatformTenantSummarySchema>;
 
-export const PlatformOrganizationDetailSchema = PlatformOrganizationSummarySchema.extend({
+export const PlatformTenantDetailSchema = PlatformTenantSummarySchema.extend({
   domains: z.array(PlatformDomainSchema),
   companies: z.array(PlatformCompanySchema),
   modules: z.array(PlatformModuleSchema),
   tenantUsers: z.array(PlatformTenantUserSchema),
 });
-export type PlatformOrganizationDetail = z.infer<typeof PlatformOrganizationDetailSchema>;
+export type PlatformTenantDetail = z.infer<typeof PlatformTenantDetailSchema>;
 
-export const PlatformOrganizationListMetaSchema = z.object({
+export const PlatformTenantListMetaSchema = z.object({
   currentPage: z.number(),
   lastPage: z.number(),
   perPage: z.number(),
   total: z.number(),
 });
-export type PlatformOrganizationListMeta = z.infer<typeof PlatformOrganizationListMetaSchema>;
+export type PlatformTenantListMeta = z.infer<typeof PlatformTenantListMetaSchema>;
 
-export const PlatformOrganizationListResponseSchema = z.object({
+export const PlatformTenantListResponseSchema = z.object({
   status: z.boolean().optional(),
   code: z.number().optional(),
   message: z.string().optional(),
-  data: z.array(PlatformOrganizationSummarySchema),
-  meta: PlatformOrganizationListMetaSchema,
+  data: z.array(PlatformTenantSummarySchema),
+  meta: PlatformTenantListMetaSchema,
 });
-export type PlatformOrganizationListResponse = z.infer<typeof PlatformOrganizationListResponseSchema>;
+export type PlatformTenantListResponse = z.infer<typeof PlatformTenantListResponseSchema>;
 
-export const PlatformOrganizationDetailResponseSchema = z.object({
+export const PlatformTenantDetailResponseSchema = z.object({
   status: z.boolean().optional(),
   code: z.number().optional(),
   message: z.string().optional(),
-  data: PlatformOrganizationDetailSchema,
+  data: PlatformTenantDetailSchema,
 });
-export type PlatformOrganizationDetailResponse = z.infer<typeof PlatformOrganizationDetailResponseSchema>;
+export type PlatformTenantDetailResponse = z.infer<typeof PlatformTenantDetailResponseSchema>;
 
 export const PlatformDashboardSchema = z.object({
   stats: z.object({
@@ -170,7 +170,7 @@ export const PlatformDashboardSchema = z.object({
     fiscalYearsOpen: z.number(),
     platformAdminsTotal: z.number(),
   }),
-  recentCompanies: z.array(PlatformOrganizationSummarySchema),
+  recentCompanies: z.array(PlatformTenantSummarySchema),
 });
 export type PlatformDashboard = z.infer<typeof PlatformDashboardSchema>;
 
@@ -181,7 +181,7 @@ export const PlatformDashboardResponseSchema = z.object({
   data: PlatformDashboardSchema,
 });
 
-export const PlatformOrganizationUpdateSchema = z.object({
+export const PlatformTenantUpdateSchema = z.object({
   name: z.string().trim().min(1).max(255).optional(),
   plan: z.string().trim().max(50).nullable().optional(),
   status: z.enum(['active', 'suspended']).optional(),
@@ -197,9 +197,9 @@ export const PlatformOrganizationUpdateSchema = z.object({
   ownerName: z.string().trim().max(255).nullable().optional(),
   ownerEmail: z.string().trim().email('Invalid email address').max(255).nullable().optional().or(z.literal('')),
 });
-export type PlatformOrganizationUpdateInput = z.infer<typeof PlatformOrganizationUpdateSchema>;
+export type PlatformTenantUpdateInput = z.infer<typeof PlatformTenantUpdateSchema>;
 
-export const PlatformOrganizationCreateSchema = z.object({
+export const PlatformTenantCreateSchema = z.object({
   name: z.string().trim().min(2, 'Tenant name is required').max(255),
   slug: z
     .string()
@@ -214,7 +214,7 @@ export const PlatformOrganizationCreateSchema = z.object({
   ownerPassword: z.string().min(8, 'Password must be at least 8 characters').max(100).optional().or(z.literal('')),
   domain: z.string().trim().max(253).optional().or(z.literal('')),
 });
-export type PlatformOrganizationCreateInput = z.infer<typeof PlatformOrganizationCreateSchema>;
+export type PlatformTenantCreateInput = z.infer<typeof PlatformTenantCreateSchema>;
 
 export const PlatformFiscalYearCreateSchema = z.object({
   year: z.coerce.number().int().min(2000, 'Year is too small').max(2100, 'Year is too large'),

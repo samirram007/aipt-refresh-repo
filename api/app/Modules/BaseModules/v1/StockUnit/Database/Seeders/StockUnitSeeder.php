@@ -4,12 +4,13 @@ namespace App\Modules\BaseModules\v1\StockUnit\Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class StockUnitSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('stock_units')->insert([
+        $rows = [
             ['name' => 'Centimeter', 'code' => 'CMS', 'unit_type' => 'simple', 'quantity_type' => 'length', 'description' => '0.01 meters', 'status' => 'active', 'icon' => 'FaRuler', 'unique_quantity_code_id' => 12, 'primary_stock_unit_id' => null, 'secondary_stock_unit_id' => null, 'conversion_factor' => null, 'created_at' => now(), 'updated_at' => now(), 'no_of_decimal_places' => 2],
             ['name' => 'Kilometer', 'code' => 'KME', 'unit_type' => 'simple', 'quantity_type' => 'length', 'description' => '1000 meters', 'status' => 'active', 'icon' => 'FaRuler', 'unique_quantity_code_id' => 22, 'primary_stock_unit_id' => null, 'secondary_stock_unit_id' => null, 'conversion_factor' => null, 'created_at' => now(), 'updated_at' => now(), 'no_of_decimal_places' => 2],
             ['name' => 'Meters', 'code' => 'MTR', 'unit_type' => 'simple', 'quantity_type' => 'length', 'description' => 'SI base unit of length', 'status' => 'active', 'icon' => 'FaRuler', 'unique_quantity_code_id' => 24, 'primary_stock_unit_id' => null, 'secondary_stock_unit_id' => null, 'conversion_factor' => null, 'created_at' => now(), 'updated_at' => now(), 'no_of_decimal_places' => 2],
@@ -80,6 +81,39 @@ class StockUnitSeeder extends Seeder
                 'updated_at' => now(),
                 'no_of_decimal_places' => 2,
             ],
-        ]);
+        ];
+
+        // Map old integer UQC ids to UUIDs by file order.
+        $uqcSeederPath = base_path('app/Modules/CentralModule/v1/UniqueQuantityCode/Database/Seeders/UniqueQuantityCodeSeeder.php');
+        $uqcCodes = [];
+        if (is_file($uqcSeederPath)) {
+            preg_match_all("/'name' => '([^']+)', 'code' => '([^']+)'/", file_get_contents($uqcSeederPath), $m);
+            $uqcCodes = $m[2] ?? [];
+        }
+
+        $uqcUuidByCode = DB::connection('central')->table('unique_quantity_codes')->pluck('id', 'code')->toArray();
+
+        foreach ($rows as &$row) {
+            $oldUqcId = $row['unique_quantity_code_id'] ?? null;
+            if (is_numeric($oldUqcId) && isset($uqcCodes[(int) $oldUqcId - 1])) {
+                $code = $uqcCodes[(int) $oldUqcId - 1];
+                $row['unique_quantity_code_id'] = $uqcUuidByCode[$code] ?? null;
+            }
+            // primary/secondary stock unit ids are legacy integer refs; clear them
+            if (isset($row['primary_stock_unit_id']) && is_numeric($row['primary_stock_unit_id'])) {
+                $row['primary_stock_unit_id'] = null;
+            }
+            if (isset($row['secondary_stock_unit_id']) && is_numeric($row['secondary_stock_unit_id'])) {
+                $row['secondary_stock_unit_id'] = null;
+            }
+            $row['id'] = (string) Str::uuid();
+        }
+        unset($row);
+
+        DB::connection('tenant')->table('stock_units')->delete();
+        foreach (array_chunk($rows, 100) as $chunk) {
+            DB::connection('tenant')->table('stock_units')->insert($chunk);
+        }
+
     }
 }

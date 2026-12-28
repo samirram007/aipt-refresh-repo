@@ -15,43 +15,43 @@ class ResolveTenant
     {
         $domain = $this->findDomain($request->getHost())
             ?: $this->findDomain($this->withoutLocalDomain($request->getHost()));
-        $organization = $domain ? $this->organizationForDomain($domain) : null;
+        $tenant = $domain ? $this->tenantForDomain($domain) : null;
         $company = $domain?->company_id ? PlatformCompany::query()->find($domain->company_id) : null;
 
         // Try to resolve from subdomain (e.g., acme.yourdomain.com)
-        if (! $organization) {
+        if (! $tenant) {
             $parts = explode('.', strtolower($request->getHost()));
 
             if (count($parts) > 2) {
                 $subdomain = $parts[0];
-                $organization = Company::where('subdomain', $subdomain)->where('status', 'active')->first()
+                $tenant = Company::where('subdomain', $subdomain)->where('status', 'active')->first()
                     ?: Company::where('slug', $subdomain)->where('status', 'active')->first();
             }
         }
 
         // Try to resolve from authenticated user's JWT claims
-        if (! $organization && $user = auth()->user()) {
-            $organization = $user->organization;
+        if (! $tenant && $user = auth()->user()) {
+            $tenant = $user->tenant;
         }
 
         // Try to resolve from subdomain header (X-Tenant-Slug)
-        if (! $organization && $slug = $request->header('X-Tenant-Slug')) {
-            $organization = Company::where('slug', $slug)->where('status', 'active')->first();
+        if (! $tenant && $slug = $request->header('X-Tenant-Slug')) {
+            $tenant = Company::where('slug', $slug)->where('status', 'active')->first();
         }
 
-        // Try to resolve from the X-Organization-Id header (legacy alias of the tenant company id)
-        if (! $organization && $orgId = $request->header('X-Organization-Id')) {
-            $organization = Company::where('id', $orgId)->where('status', 'active')->first();
+        // Try to resolve from the X-Tenant-Id header (legacy alias of the tenant company id)
+        if (! $tenant && $orgId = $request->header('X-Tenant-Id')) {
+            $tenant = Company::where('id', $orgId)->where('status', 'active')->first();
         }
 
         // Try to resolve from the X-Tenant-Id header (alias of the tenant company id)
-        if (! $organization && $tenantId = $request->header('X-Tenant-Id')) {
-            $organization = Company::where('id', $tenantId)->where('status', 'active')->first();
+        if (! $tenant && $tenantId = $request->header('X-Tenant-Id')) {
+            $tenant = Company::where('id', $tenantId)->where('status', 'active')->first();
         }
 
-        if ($organization) {
-            $request->attributes->set('tenant', $organization);
-            $request->attributes->set('tenant_schema', $organization->schema_name ?: 'public');
+        if ($tenant) {
+            $request->attributes->set('tenant', $tenant);
+            $request->attributes->set('tenant_schema', $tenant->schema_name ?: 'public');
         }
 
         if ($company) {
@@ -83,7 +83,7 @@ class ResolveTenant
         return (string) preg_replace('/\.localhost$/i', '', strtolower($host));
     }
 
-    private function organizationForDomain(TenantDomain $domain): ?Company
+    private function tenantForDomain(TenantDomain $domain): ?Company
     {
         return Company::query()
             ->where('id', $domain->tenant_id)

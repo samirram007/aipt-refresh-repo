@@ -5,7 +5,7 @@ namespace App\Modules\BaseModules\v1\Auth\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Resources\Json\JsonResource;
 
-class OrganizationResource extends JsonResource
+class TenantResource extends JsonResource
 {
     public function toArray(Request $request): array
     {

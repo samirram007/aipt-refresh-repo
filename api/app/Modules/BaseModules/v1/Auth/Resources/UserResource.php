@@ -14,8 +14,8 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
-            'organizationId' => $this->company_id,
-            'organization' => $this->whenLoaded('organization'),
+            'tenantId' => $this->company_id,
+            'tenant' => $this->whenLoaded('tenant'),
             'createdAt' => $this->created_at,
         ];
     }

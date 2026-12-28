@@ -11,21 +11,21 @@ class ResolveTenantJobContext
 {
     public function handle(object $job, Closure $next): mixed
     {
-        if (empty($job->organizationId)) {
+        if (empty($job->tenantId)) {
             return $next($job);
         }
 
-        $organization = Company::query()->find($job->organizationId);
+        $tenant = Company::query()->find($job->tenantId);
 
-        if (! $organization) {
-            throw new RuntimeException('Tenant organization not found for queued job.');
+        if (! $tenant) {
+            throw new RuntimeException('Tenant tenant not found for queued job.');
         }
 
         $manager = app(TenantDatabaseManager::class);
 
         try {
             $manager->configureFor(
-                organization: $organization,
+                tenant: $tenant,
                 companyId: $job->companyId ?? null,
                 fiscalYearId: $job->fiscalYearId ?? null,
                 userId: (string) ($job->userId ?? ''),

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -28,14 +27,12 @@ class MigrationConstraintTest extends TestCase
     {
         $this->assertForeignKeysValid('central', [
             'tenant_domains',
-            'company_users',
             'company_modules',
             'tenant_modules',
             'tenant_users',
             'platform_companies',
             'company_database_connections',
             'fiscal_year_registry',
-            'users',
         ]);
     }
 
@@ -55,7 +52,6 @@ class MigrationConstraintTest extends TestCase
 
     public function test_required_unique_constraints_exist(): void
     {
-        $this->assertUniqueIndex('central', 'company_users', ['tenant_id', 'company_id', 'user_id']);
         $this->assertUniqueIndex('central', 'company_modules', ['company_id', 'module']);
         $this->assertUniqueIndex('central', 'tenant_modules', ['company_id', 'module']);
         $this->assertUniqueIndex('central', 'platform_companies', ['company_id', 'code']);
@@ -67,34 +63,7 @@ class MigrationConstraintTest extends TestCase
         $this->assertUniqueIndex('tenant', 'voucher_number_allocations', ['series_id', 'scope_key', 'allocated_number']);
     }
 
-    public function test_company_access_unique_constraint_is_enforced_by_the_database(): void
-    {
-        $organizationId = $this->insertOrganization();
-        $companyId = $this->insertPlatformCompany($organizationId);
-        $userId = $this->insertUser($organizationId);
-
-        $row = [
-            'id' => (string) Str::uuid7(),
-            'tenant_id' => $organizationId,
-            'company_id' => $companyId,
-            'user_id' => $userId,
-            'role' => 'member',
-            'is_default' => false,
-            'status' => 'active',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ];
-
-        DB::connection('central')->table('company_users')->insert($row);
-
-        $this->expectException(QueryException::class);
-
-        DB::connection('central')->table('company_users')->insert(array_merge($row, [
-            'id' => (string) Str::uuid7(),
-        ]));
-    }
-
-    public function test_no_foreign_key_references_the_removed_organizations_table(): void
+    public function test_no_foreign_key_references_the_removed_tenants_table(): void
     {
         $isSqlite = DB::connection('central')->getDriverName() === 'sqlite';
 
@@ -102,7 +71,7 @@ class MigrationConstraintTest extends TestCase
             ? 'SELECT "table" FROM pragma_foreign_key_list(?)'
             : 'SELECT ccu.table_name AS "table" FROM information_schema.table_constraints tc JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name = tc.constraint_name WHERE tc.constraint_schema = current_schema() AND tc.constraint_type = \'FOREIGN KEY\'';
 
-        $tables = ['tenant_domains', 'company_users', 'company_modules', 'tenant_modules', 'tenant_users', 'platform_companies'];
+        $tables = ['tenant_domains', 'company_modules', 'tenant_modules', 'tenant_users', 'platform_companies'];
 
         foreach ($tables as $table) {
             if (! Schema::connection('central')->hasTable($table)) {
@@ -113,7 +82,7 @@ class MigrationConstraintTest extends TestCase
                 ? array_column(DB::connection('central')->select($referenceTable, [$table]), 'table')
                 : array_column(DB::connection('central')->select($referenceTable), 'table');
 
-            $this->assertNotContains('organizations', $targets, "Foreign key on {$table} still points to organizations.");
+            $this->assertNotContains('tenants', $targets, "Foreign key on {$table} still points to tenants.");
         }
     }
 
@@ -160,7 +129,7 @@ class MigrationConstraintTest extends TestCase
         $this->assertTrue($found, "Missing unique index on {$table} (".implode(', ', $columns).').');
     }
 
-    private function insertOrganization(): string
+    private function insertTenant(): string
     {
         $id = (string) Str::uuid7();
 
@@ -182,13 +151,13 @@ class MigrationConstraintTest extends TestCase
         return $id;
     }
 
-    private function insertPlatformCompany(string $organizationId): string
+    private function insertPlatformCompany(string $tenantId): string
     {
         $id = (string) Str::uuid7();
 
         DB::connection('central')->table('platform_companies')->insert([
             'id' => $id,
-            'company_id' => $organizationId,
+            'company_id' => $tenantId,
             'name' => 'Constraint Company',
             'code' => 'CONST',
             'currency' => 'USD',
@@ -200,13 +169,13 @@ class MigrationConstraintTest extends TestCase
         return $id;
     }
 
-    private function insertUser(string $organizationId): string
+    private function insertUser(string $tenantId): string
     {
         $id = (string) Str::uuid7();
 
-        DB::connection('central')->table('users')->insert([
+        DB::connection('central')->table('tenant_users')->insert([
             'id' => $id,
-            'company_id' => $organizationId,
+            'tenant_id' => $tenantId,
             'name' => 'Constraint User',
             'email' => 'constraint-'.substr($id, -8).'@example.test',
             'password' => bcrypt('secret123'),

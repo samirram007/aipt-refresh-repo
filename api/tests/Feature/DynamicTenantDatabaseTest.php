@@ -33,7 +33,7 @@ class DynamicTenantDatabaseTest extends TestCase
     }
 
     /**
-     * @return array{organization: Organization, company: PlatformCompany, user_id: string, connection: CompanyDatabaseConnection, registry: FiscalYearRegistry}
+     * @return array{tenant: Tenant, company: PlatformCompany, user_id: string, connection: CompanyDatabaseConnection, registry: FiscalYearRegistry}
      */
     private function registerTenant(string $slug = 'acme-corp'): array
     {
@@ -42,18 +42,18 @@ class DynamicTenantDatabaseTest extends TestCase
             'email' => Str::lower($slug).'@example.test',
             'password' => 'secret123',
             'passwordConfirmation' => 'secret123',
-            'organizationName' => 'Acme Corp',
-            'organizationSlug' => $slug,
+            'tenantName' => 'Acme Corp',
+            'tenantSlug' => $slug,
             'fiscalYear' => 2026,
         ])->assertStatus(201);
 
-        $organization = Company::query()->where('slug', $slug)->firstOrFail();
-        $company = PlatformCompany::query()->where('company_id', $organization->id)->firstOrFail();
+        $tenant = Company::query()->where('slug', $slug)->firstOrFail();
+        $company = PlatformCompany::query()->where('company_id', $tenant->id)->firstOrFail();
         $connection = CompanyDatabaseConnection::query()->where('company_id', $company->id)->firstOrFail();
         $registry = FiscalYearRegistry::query()->where('company_id', $company->id)->firstOrFail();
 
         return [
-            'organization' => $organization,
+            'tenant' => $tenant,
             'company' => $company,
             'user_id' => (string) $response->json('user.id'),
             'connection' => $connection,
@@ -63,7 +63,7 @@ class DynamicTenantDatabaseTest extends TestCase
 
     public function test_registration_registers_company_database_and_fiscal_schema(): void
     {
-        ['organization' => $organization, 'company' => $company, 'connection' => $connection, 'registry' => $registry] = $this->registerTenant();
+        ['tenant' => $tenant, 'company' => $company, 'connection' => $connection, 'registry' => $registry] = $this->registerTenant();
 
         $this->assertSame('tenant_acme_corp', $connection->database_name);
         $this->assertTrue($connection->is_primary);
@@ -75,14 +75,14 @@ class DynamicTenantDatabaseTest extends TestCase
         $this->assertMatchesRegularExpression('/^fy_2026_\d{2}$/', $registry->schema_name);
         $this->assertTrue($registry->is_active);
         $this->assertSame($this->fiscalYearId($company), $registry->fiscal_year_id);
-        $this->assertSame('tenant_acme_corp', $organization->tenant_database);
+        $this->assertSame('tenant_acme_corp', $tenant->tenant_database);
     }
 
     public function test_user_fiscal_year_selection_resolves_schema_for_context(): void
     {
-        ['organization' => $organization, 'company' => $company, 'user_id' => $userId, 'registry' => $first] = $this->registerTenant();
+        ['tenant' => $tenant, 'company' => $company, 'user_id' => $userId, 'registry' => $first] = $this->registerTenant();
 
-        $second = app(FiscalYearService::class)->create($organization->id, $company->id, [
+        $second = app(FiscalYearService::class)->create($tenant->id, $company->id, [
             'name' => 'FY 2027',
             'start_date' => '2027-01-01',
             'end_date' => '2027-12-31',
@@ -105,7 +105,7 @@ class DynamicTenantDatabaseTest extends TestCase
         ]);
 
         $context = app(TenantDatabaseManager::class)->configureFor(
-            organization: $organization,
+            tenant: $tenant,
             companyId: $company->id,
             fiscalYearId: null,
             userId: $userId,
@@ -120,17 +120,17 @@ class DynamicTenantDatabaseTest extends TestCase
 
     public function test_adding_a_company_provisions_a_separate_database_and_schema(): void
     {
-        ['organization' => $organization, 'company' => $company] = $this->registerTenant();
+        ['tenant' => $tenant, 'company' => $company] = $this->registerTenant();
 
         $secondCompany = PlatformCompany::query()->create([
-            'company_id' => $organization->id,
+            'company_id' => $tenant->id,
             'name' => 'Acme West',
             'code' => 'WEST',
             'currency' => 'USD',
             'is_active' => true,
         ]);
 
-        $connection = app(TenantProvisioner::class)->provisionCompany($organization, $secondCompany, 2026);
+        $connection = app(TenantProvisioner::class)->provisionCompany($tenant, $secondCompany, 2026);
 
         $this->assertNotSame('tenant_acme_corp', $connection->database_name);
         $this->assertStringStartsWith('company_', $connection->database_name);
@@ -144,14 +144,14 @@ class DynamicTenantDatabaseTest extends TestCase
 
     public function test_queued_job_middleware_sets_and_resets_tenant_context(): void
     {
-        ['organization' => $organization, 'company' => $company, 'registry' => $registry] = $this->registerTenant();
+        ['tenant' => $tenant, 'company' => $company, 'registry' => $registry] = $this->registerTenant();
 
         $job = new class
         {
             use RunsInTenantContext;
         };
 
-        $job->forTenant($organization->id, $company->id, $registry->fiscal_year_id, 'user-1');
+        $job->forTenant($tenant->id, $company->id, $registry->fiscal_year_id, 'user-1');
 
         $seen = app(ResolveTenantJobContext::class)->handle($job, function () {
             return app(TenantContext::class)->schema;
@@ -163,15 +163,15 @@ class DynamicTenantDatabaseTest extends TestCase
 
     public function test_tenant_storage_is_isolated_per_tenant(): void
     {
-        ['organization' => $organization] = $this->registerTenant();
+        ['tenant' => $tenant] = $this->registerTenant();
 
-        TenantStorage::configure($organization->id);
+        TenantStorage::configure($tenant->id);
         TenantStorage::disk()->put('documents/sample.txt', 'tenant private file');
 
-        $path = storage_path('app/tenants/'.$organization->id.'/documents/sample.txt');
+        $path = storage_path('app/tenants/'.$tenant->id.'/documents/sample.txt');
         $this->assertTrue(File::exists($path));
 
-        File::deleteDirectory(storage_path('app/tenants/'.$organization->id));
+        File::deleteDirectory(storage_path('app/tenants/'.$tenant->id));
     }
 
     private function fiscalYearId(PlatformCompany $company): string

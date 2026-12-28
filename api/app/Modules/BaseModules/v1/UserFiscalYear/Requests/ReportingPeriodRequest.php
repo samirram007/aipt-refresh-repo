@@ -15,7 +15,12 @@ class ReportingPeriodRequest extends FormRequest
     {
         $rules = [
             'start_date' => ['required', 'date'],
-            'end_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', function (string $attribute, mixed $value, \Closure $fail): void {
+                $start = $this->input('start_date');
+                if (is_string($start) && is_string($value) && strtotime($value) < strtotime($start)) {
+                    $fail('The end date must be on or after the start date.');
+                }
+            }],
         ];
 
         // For update requests, make validation more flexible

@@ -6,10 +6,10 @@ import {
   PlatformCompanyUpdateSchema,
   PlatformCompanyUserCreateSchema,
   PlatformDomainCreateSchema,
-  PlatformOrganizationUpdateSchema,
+  PlatformTenantUpdateSchema,
   type PlatformCompany,
   type PlatformCompanyUser,
-  type PlatformOrganizationDetail,
+  type PlatformTenantDetail,
 } from '@aipt/shared'
 import { apiErrorMessage, platformApi } from '../lib/api'
 import {
@@ -82,7 +82,7 @@ function useRefreshCompany() {
   return () => queryClient.invalidateQueries({ queryKey: platformKeys.all })
 }
 
-function CompanySettings({ company }: { company: PlatformOrganizationDetail }) {
+function CompanySettings({ company }: { company: PlatformTenantDetail }) {
   const refresh = useRefreshCompany()
   const navigate = useNavigate()
   const [name, setName] = useState(company.name)
@@ -139,7 +139,7 @@ function CompanySettings({ company }: { company: PlatformOrganizationDetail }) {
     event.preventDefault()
     setMessage('')
 
-    const parsed = PlatformOrganizationUpdateSchema.safeParse({
+    const parsed = PlatformTenantUpdateSchema.safeParse({
       name,
       plan: plan.trim() || null,
       status: status || undefined,
@@ -253,7 +253,7 @@ function CompanySettings({ company }: { company: PlatformOrganizationDetail }) {
   )
 }
 
-function DomainsSection({ company }: { company: PlatformOrganizationDetail }) {
+function DomainsSection({ company }: { company: PlatformTenantDetail }) {
   const refresh = useRefreshCompany()
   const [domain, setDomain] = useState('')
   const [error, setError] = useState('')
@@ -338,7 +338,7 @@ function DomainsSection({ company }: { company: PlatformOrganizationDetail }) {
   )
 }
 
-function ModulesSection({ company }: { company: PlatformOrganizationDetail }) {
+function ModulesSection({ company }: { company: PlatformTenantDetail }) {
   const refresh = useRefreshCompany()
   const [error, setError] = useState('')
 
@@ -377,7 +377,7 @@ function ModulesSection({ company }: { company: PlatformOrganizationDetail }) {
   )
 }
 
-function CompaniesSection({ company }: { company: PlatformOrganizationDetail }) {
+function CompaniesSection({ company }: { company: PlatformTenantDetail }) {
   const refresh = useRefreshCompany()
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
@@ -645,7 +645,7 @@ function CompanyRow({ companyId, company }: { companyId: string; company: Platfo
   )
 }
 
-function CompanyAccessSection({ company }: { company: PlatformOrganizationDetail }) {
+function CompanyAccessSection({ company }: { company: PlatformTenantDetail }) {
   const [subCompanyId, setSubCompanyId] = useState(company.companies[0]?.id ?? '')
 
   useEffect(() => {
@@ -686,7 +686,7 @@ function CompanyAccessSection({ company }: { company: PlatformOrganizationDetail
   )
 }
 
-function CompanyUsersPanel({ company, subCompanyId }: { company: PlatformOrganizationDetail; subCompanyId: string }) {
+function CompanyUsersPanel({ company, subCompanyId }: { company: PlatformTenantDetail; subCompanyId: string }) {
   const queryClient = useQueryClient()
   const { data, isPending, isError, error } = useQuery(companyUsersQueryOptions(company.id, subCompanyId))
   const [userId, setUserId] = useState('')

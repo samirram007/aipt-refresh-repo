@@ -11,7 +11,7 @@ class TenantCreate extends Command
 {
     protected $signature = 'tenant:create {name} {slug} {--owner-email=} {--owner-name=}';
 
-    protected $description = 'Create a new tenant organization with its own schema';
+    protected $description = 'Create a new tenant tenant with its own schema';
 
     public function handle(): int
     {
@@ -26,7 +26,7 @@ class TenantCreate extends Command
             return 1;
         }
 
-        $organization = Company::create([
+        $tenant = Company::create([
             'name' => $name,
             'slug' => $slug,
             'subdomain' => Str::lower($slug),
@@ -38,7 +38,7 @@ class TenantCreate extends Command
         ]);
 
         $this->info("Tenant '{$name}' created with database '{$database}' (public schema).");
-        $this->info("Company ID: {$organization->id}");
+        $this->info("Company ID: {$tenant->id}");
         $this->info('Run the registration flow or tenant:migrate to provision company databases and fiscal schemas.');
 
         return 0;

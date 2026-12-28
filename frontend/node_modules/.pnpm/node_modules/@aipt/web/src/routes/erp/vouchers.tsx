@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react'
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Modal, SelectSheet } from '@aipt/shared'
 import { VoucherCreateSchema, type Voucher } from '@aipt/erp'
-import { SelectSheet } from '@aipt/shared'
 import { erpApi } from '../../features/erp/client'
 
 export const Route = createFileRoute('/erp/vouchers')({
@@ -16,6 +16,7 @@ function VouchersPage() {
   const queryClient = useQueryClient()
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [modalOpen, setModalOpen] = useState(false)
   const [error, setError] = useState('')
 
   const enabled = !!localStorage.getItem('token')
@@ -29,6 +30,7 @@ function VouchersPage() {
       setForm(emptyForm)
       setEditingId(null)
       setError('')
+      setModalOpen(false)
       queryClient.invalidateQueries({ queryKey: ['erp', 'vouchers'] })
     },
     onError: (err) => setError(err instanceof Error ? err.message : 'Could not save the voucher.'),
@@ -41,6 +43,7 @@ function VouchersPage() {
       setForm(emptyForm)
       setEditingId(null)
       setError('')
+      setModalOpen(false)
       queryClient.invalidateQueries({ queryKey: ['erp', 'vouchers'] })
     },
     onError: (err) => setError(err instanceof Error ? err.message : 'Could not save the voucher.'),
@@ -56,6 +59,13 @@ function VouchersPage() {
     return (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [field]: event.target.value })
   }
 
+  function openCreate() {
+    setEditingId(null)
+    setForm(emptyForm)
+    setError('')
+    setModalOpen(true)
+  }
+
   function startEdit(voucher: Voucher) {
     setEditingId(String(voucher.id))
     setForm({
@@ -67,9 +77,11 @@ function VouchersPage() {
       remarks: voucher.remarks ?? '',
     })
     setError('')
+    setModalOpen(true)
   }
 
-  function cancelEdit() {
+  function closeModal() {
+    setModalOpen(false)
     setEditingId(null)
     setForm(emptyForm)
     setError('')
@@ -95,42 +107,12 @@ function VouchersPage() {
 
   return (
     <div>
-      <h2 style={{ fontSize: '1.125rem' }}>Vouchers</h2>
-
-      <form onSubmit={handleSubmit} style={formStyle}>
-        <input style={fieldStyle} type="date" value={form.voucher_date} onChange={update('voucher_date')} required />
-        <input style={fieldStyle} placeholder="Voucher type id" inputMode="numeric" value={form.voucher_type_id} onChange={update('voucher_type_id')} required />
-        <SelectSheet
-          value={form.status}
-          onChange={(value) => setForm({ ...form, status: value })}
-          title="Voucher status"
-          description="Search voucher statuses."
-          placeholder="Voucher status"
-          options={['draft', 'posted', 'cancelled'].map((value) => ({ value, label: value }))}
-        />
-        <SelectSheet
-          value={form.fiscal_year_id}
-          onChange={(value) => setForm({ ...form, fiscal_year_id: value })}
-          title="Fiscal year"
-          description="Search fiscal years."
-          placeholder={fiscalYears.isLoading ? 'Loading fiscal years…' : 'Fiscal year'}
-          disabled={fiscalYears.isLoading}
-          options={(fiscalYears.data ?? []).map((fiscalYear) => ({
-            value: String(fiscalYear.id),
-            label: String(fiscalYear.name ?? fiscalYear.id),
-          }))}
-        />
-        <input style={fieldStyle} placeholder="Company id" inputMode="numeric" value={form.company_id} onChange={update('company_id')} required />
-        <input style={fieldStyle} placeholder="Remarks" value={form.remarks} onChange={update('remarks')} />
-        <button type="submit" style={buttonStyle} disabled={saving}>
-          {saving ? 'Saving…' : editingId ? 'Update voucher' : 'Add voucher'}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+        <h2 style={{ fontSize: '1.125rem', margin: 0 }}>Vouchers</h2>
+        <button type="button" style={buttonStyle} onClick={openCreate}>
+          + Add voucher
         </button>
-        {editingId && (
-          <button type="button" style={dangerStyle} onClick={cancelEdit}>
-            Cancel
-          </button>
-        )}
-      </form>
+      </div>
 
       {error && <p style={{ color: '#b91c1c' }}>{error}</p>}
       {vouchers.error && <p style={{ color: '#b91c1c' }}>{vouchers.error instanceof Error ? vouchers.error.message : 'Could not load vouchers.'}</p>}
@@ -170,6 +152,41 @@ function VouchersPage() {
           )}
         </tbody>
       </table>
+
+      <Modal isOpen={modalOpen} onClose={closeModal} title={editingId ? 'Edit voucher' : 'Add voucher'}>
+        <form onSubmit={handleSubmit} style={formStyle}>
+          <input style={fieldStyle} type="date" value={form.voucher_date} onChange={update('voucher_date')} required />
+          <input style={fieldStyle} placeholder="Voucher type id" inputMode="numeric" value={form.voucher_type_id} onChange={update('voucher_type_id')} required />
+          <SelectSheet
+            value={form.status}
+            onChange={(value) => setForm({ ...form, status: value })}
+            title="Voucher status"
+            description="Search voucher statuses."
+            placeholder="Voucher status"
+            options={['draft', 'posted', 'cancelled'].map((value) => ({ value, label: value }))}
+          />
+          <SelectSheet
+            value={form.fiscal_year_id}
+            onChange={(value) => setForm({ ...form, fiscal_year_id: value })}
+            title="Fiscal year"
+            description="Search fiscal years."
+            placeholder={fiscalYears.isLoading ? 'Loading fiscal years…' : 'Fiscal year'}
+            disabled={fiscalYears.isLoading}
+            options={(fiscalYears.data ?? []).map((fiscalYear) => ({
+              value: String(fiscalYear.id),
+              label: String(fiscalYear.name ?? fiscalYear.id),
+            }))}
+          />
+          <input style={fieldStyle} placeholder="Company id" inputMode="numeric" value={form.company_id} onChange={update('company_id')} required />
+          <input style={fieldStyle} placeholder="Remarks" value={form.remarks} onChange={update('remarks')} />
+          <button type="submit" style={buttonStyle} disabled={saving}>
+            {saving ? 'Saving…' : editingId ? 'Update voucher' : 'Add voucher'}
+          </button>
+          <button type="button" style={dangerStyle} onClick={closeModal}>
+            Cancel
+          </button>
+        </form>
+      </Modal>
     </div>
   )
 }

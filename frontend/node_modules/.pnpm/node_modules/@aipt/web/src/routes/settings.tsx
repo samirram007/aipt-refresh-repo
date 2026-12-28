@@ -33,14 +33,14 @@ function SettingsPage() {
   }
 
   const user = data?.user ?? null
-  const org = data?.organization ?? null
+  const org = data?.tenant ?? null
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Account and organization settings</p>
+          <p className="mt-1 text-sm text-muted-foreground">Account and tenant settings</p>
         </div>
         <Link
           to="/erp"
@@ -52,7 +52,7 @@ function SettingsPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-xl border border-border bg-card p-5">
-          <h3 className="text-sm font-semibold text-primary">Organization</h3>
+          <h3 className="text-sm font-semibold text-primary">Tenant</h3>
           <div className="mt-3 space-y-1 text-sm text-muted-foreground">
             <div><strong className="text-foreground">Name:</strong> {org?.name ?? '—'}</div>
             <div><strong className="text-foreground">Slug:</strong> {org?.slug ?? '—'}</div>
@@ -66,10 +66,10 @@ function SettingsPage() {
             <div><strong className="text-foreground">Name:</strong> {user?.name ?? '—'}</div>
             <div><strong className="text-foreground">Email:</strong> {user?.email ?? '—'}</div>
             <div><strong className="text-foreground">Role:</strong> {user?.role ?? '—'}</div>
-            <div><strong className="text-foreground">Organization ID:</strong> {user?.organizationId ?? '—'}</div>
+            <div><strong className="text-foreground">Tenant ID:</strong> {user?.tenantId ?? '—'}</div>
           </div>
           <p className="mt-4 text-xs text-muted-foreground">
-            Profile updates can be made through your organization admin.
+            Profile updates can be made through your tenant admin.
           </p>
         </section>
       </div>

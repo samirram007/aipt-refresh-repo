@@ -4,12 +4,15 @@ namespace App\Modules\BaseModules\v1\AccountLedger\Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class AccountLedgerSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('account_ledgers')->truncate();
+        DB::connection('tenant')->table('account_ledgers')->truncate();
+
+        $now = now();
 
         $ledgers = [
 
@@ -298,6 +301,36 @@ class AccountLedgerSeeder extends Seeder
             ],
         ];
 
-        DB::table('account_ledgers')->insert($ledgers);
+        $groupCodeMap = [
+            10001 => 'AS', 10002 => 'FA', 10003 => 'CA', 10004 => 'BA', 10005 => 'CH',
+            10006 => 'DA', 10007 => 'LAA', 10008 => 'SD', 10009 => 'SIH', 10010 => 'MEA',
+            20001 => 'LB', 20002 => 'CL', 20003 => 'SC', 20004 => 'DT', 20005 => 'PR',
+            20006 => 'LL', 20007 => 'SL', 20008 => 'UL', 20009 => 'SUS',
+            50001 => 'CAP', 50002 => 'RS', 50003 => 'DR',
+            30001 => 'INC', 30002 => 'DI', 30003 => 'II', 30004 => 'SA', 30005 => 'OI',
+            40001 => 'EXP', 40002 => 'DE', 40003 => 'IE', 40004 => 'PA', 40005 => 'COGS',
+        ];
+
+        $groups = DB::connection('tenant')->table('account_groups')->get(['id', 'code']);
+        $groupUuidByCode = [];
+        foreach ($groups as $group) {
+            $groupUuidByCode[$group->code] = $group->id;
+        }
+
+        foreach ($ledgers as &$ledger) {
+            $ledger['id'] = (string) Str::uuid();
+            $oldGroupId = $ledger['account_group_id'] ?? null;
+            $code = $oldGroupId !== null ? ($groupCodeMap[$oldGroupId] ?? null) : null;
+            $ledger['account_group_id'] = $code !== null ? ($groupUuidByCode[$code] ?? null) : null;
+            $ledger['status'] = $ledger['status'] ?? 'active';
+            $ledger['icon'] = $ledger['icon'] ?? null;
+            $ledger['description'] = $ledger['description'] ?? null;
+            $ledger['ledgerable_id'] = null;
+            $ledger['ledgerable_type'] = null;
+            $ledger['created_at'] = $now;
+            $ledger['updated_at'] = $now;
+        }
+
+        DB::connection('tenant')->table('account_ledgers')->insert($ledgers);
     }
 }

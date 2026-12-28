@@ -2,11 +2,11 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { API } from '@aipt/shared';
-import type { AuthCompany, AuthUserFiscalYear, User, Organization } from '@aipt/shared';
+import type { AuthCompany, AuthUserFiscalYear, User, Tenant } from '@aipt/shared';
 
 interface AuthContextType {
   user: User | null;
-  organization: Organization | null;
+  tenant: Tenant | null;
   company: AuthCompany | null;
   userFiscalYear: AuthUserFiscalYear | null | undefined;
   isAuthenticated: boolean;
@@ -27,7 +27,7 @@ export function useAuth() {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [organization, setOrganization] = useState<Organization | null>(null);
+  const [tenant, setTenant] = useState<Tenant | null>(null);
   const [company, setCompany] = useState<AuthCompany | null>(null);
   const [userFiscalYear, setUserFiscalYear] = useState<AuthUserFiscalYear | null | undefined>(undefined);
   const navigate = useNavigate();
@@ -37,9 +37,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Hydrate org from localStorage on mount
   useEffect(() => {
-    const raw = localStorage.getItem('organization');
+    const raw = localStorage.getItem('tenant');
     if (raw) {
-      try { setOrganization(JSON.parse(raw) as Organization); } catch {}
+      try { setTenant(JSON.parse(raw) as Tenant); } catch {}
     }
   }, []);
 
@@ -55,9 +55,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(meData.user);
       setCompany(meData.company ?? null);
       setUserFiscalYear(meData.userFiscalYear ?? null);
-      if (meData.organization) {
-        setOrganization(meData.organization);
-        localStorage.setItem('organization', JSON.stringify(meData.organization));
+      if (meData.tenant) {
+        setTenant(meData.tenant);
+        localStorage.setItem('tenant', JSON.stringify(meData.tenant));
       }
     }
   }, [meData]);
@@ -69,10 +69,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const token = data?.token ?? (data as any)?.accessToken;
       if (token) {
         localStorage.setItem('token', token);
-        const org = data?.organization ?? (data?.user as any)?.organization;
+        const org = data?.tenant ?? (data?.user as any)?.tenant;
         if (org) {
-          localStorage.setItem('organization', JSON.stringify(org));
-          setOrganization(org as Organization);
+          localStorage.setItem('tenant', JSON.stringify(org));
+          setTenant(org as Tenant);
         }
         setUser(data?.user ?? null);
         setCompany(data?.company ?? null);
@@ -88,16 +88,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    localStorage.removeItem('organization');
+    localStorage.removeItem('tenant');
     setUser(null);
-    setOrganization(null);
+    setTenant(null);
     setCompany(null);
     setUserFiscalYear(undefined);
     navigate({ to: '/login' });
   };
 
   return (
-    <AuthContext.Provider value={{ user, organization, company, userFiscalYear, isAuthenticated, isAuthLoading: isAuthenticated && isMeLoading, login: handleLogin, isLoggingIn: loginMutation.isPending, logout: handleLogout, refreshMe: refetchMe }}>
+    <AuthContext.Provider value={{ user, tenant, company, userFiscalYear, isAuthenticated, isAuthLoading: isAuthenticated && isMeLoading, login: handleLogin, isLoggingIn: loginMutation.isPending, logout: handleLogout, refreshMe: refetchMe }}>
       {children}
     </AuthContext.Provider>
   );

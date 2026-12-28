@@ -11,13 +11,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * A company inside a tenant organization. Each company has its own database
+ * A company inside a tenant tenant. Each company has its own database
  * connection and its own fiscal-year schemas.
  */
 #[Fillable([
     'company_id',
     'name',
     'code',
+    'subdomain',
     'currency',
     'is_active',
 ])]
@@ -36,7 +37,7 @@ class PlatformCompany extends CentralBaseModel
         ];
     }
 
-    public function organization(): BelongsTo
+    public function tenant(): BelongsTo
     {
         return $this->belongsTo(Company::class, 'company_id');
     }

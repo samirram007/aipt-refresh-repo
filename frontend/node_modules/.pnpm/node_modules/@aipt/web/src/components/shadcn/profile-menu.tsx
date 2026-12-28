@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { toast } from '@aipt/shared'
+import { API, Modal, toast } from '@aipt/shared'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,9 +23,42 @@ function initials(name?: string | null) {
 export function ProfileMenu() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const [passwordOpen, setPasswordOpen] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   const unavailable = (title: string) => {
     toast.info(title, 'This option is not available yet.')
+  }
+
+  async function handleChangePassword(event: React.FormEvent) {
+    event.preventDefault()
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
+    setError('')
+    setSaving(true)
+    try {
+      await API.auth.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+        new_password_confirmation: confirmPassword,
+      })
+      toast.success('Password changed successfully.')
+      setPasswordOpen(false)
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+    } catch (err: any) {
+      const data = err?.response?.data
+      setError(String(data?.message ?? data?.errors?.current_password?.[0] ?? err?.message ?? 'Could not change password.'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   useEffect(() => {
@@ -61,6 +94,7 @@ export function ProfileMenu() {
   }, [logout, navigate])
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger
         className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary/80 focus-visible:ring-2 focus-visible:ring-ring"
@@ -98,7 +132,7 @@ export function ProfileMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem
           className="px-2.5 py-2"
-          onClick={() => unavailable('Change password')}
+          onClick={() => setPasswordOpen(true)}
         >
           Change Password
           <DropdownMenuShortcut>⇧⌘D</DropdownMenuShortcut>
@@ -139,5 +173,50 @@ export function ProfileMenu() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+
+    <Modal isOpen={passwordOpen} onClose={() => setPasswordOpen(false)} title="Change password">
+      <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.875rem' }}>
+          Current password
+          <input
+            type="password"
+            style={{ padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '6px' }}
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            required
+          />
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.875rem' }}>
+          New password
+          <input
+            type="password"
+            style={{ padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '6px' }}
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            required
+          />
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.875rem' }}>
+          Confirm new password
+          <input
+            type="password"
+            style={{ padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '6px' }}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+          />
+        </label>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+          <button type="button" className="rounded border border-border px-3 py-1.5 text-sm" onClick={() => setPasswordOpen(false)}>
+            Cancel
+          </button>
+          <button type="submit" className="rounded bg-primary px-3 py-1.5 text-sm text-primary-foreground" disabled={saving}>
+            {saving ? 'Saving…' : 'Change password'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+    </>
   )
 }

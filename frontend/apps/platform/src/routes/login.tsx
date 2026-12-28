@@ -20,8 +20,8 @@ function LoginPage() {
     try {
       const data: any = await API.auth.login({ email, password })
       localStorage.setItem('token', data.token ?? data.accessToken ?? '')
-      if (data.organization) {
-        localStorage.setItem('organization', JSON.stringify(data.organization))
+      if (data.tenant) {
+        localStorage.setItem('tenant', JSON.stringify(data.tenant))
       }
       navigate({ to: '/' })
     } catch (err: any) {

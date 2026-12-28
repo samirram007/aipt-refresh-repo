@@ -19,8 +19,8 @@ class OutboxProcessor
     public function process(int $limit = 100): array
     {
         $connection = DB::connection('tenant');
-        $maxAttempts = (int) config('crm_erp.outbox.max_attempts', 5);
-        $retryBase = (int) config('crm_erp.outbox.retry_base_seconds', 30);
+        $maxAttempts = (int) config('erp.outbox.max_attempts', 5);
+        $retryBase = (int) config('erp.outbox.retry_base_seconds', 30);
 
         $rows = $connection->table('integration_outbox')
             ->where('status', 'pending')

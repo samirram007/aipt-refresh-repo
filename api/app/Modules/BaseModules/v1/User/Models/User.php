@@ -14,7 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
-#[Fillable(['name', 'email', 'password', 'company_id', 'role'])]
+#[Fillable(['name', 'email', 'password', 'tenant_id', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements JWTSubject
 {
@@ -23,18 +23,20 @@ class User extends Authenticatable implements JWTSubject
 
     protected $connection = 'central';
 
+    protected $table = 'tenant_users';
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'company_id' => 'string',
+            'tenant_id' => 'string',
         ];
     }
 
-    public function organization(): BelongsTo
+    public function tenant(): BelongsTo
     {
-        return $this->belongsTo(Company::class, 'company_id');
+        return $this->belongsTo(Company::class, 'tenant_id');
     }
 
     public function getJWTIdentifier()
@@ -45,7 +47,7 @@ class User extends Authenticatable implements JWTSubject
     public function getJWTCustomClaims(): array
     {
         return [
-            'org_id' => $this->company_id,
+            'org_id' => $this->tenant_id,
             'role' => $this->role,
         ];
     }

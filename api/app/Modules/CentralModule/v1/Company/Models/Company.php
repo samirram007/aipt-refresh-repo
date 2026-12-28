@@ -9,13 +9,15 @@ use App\Support\CentralBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A tenant organization. Its records live in the central `companies` table,
+ * A tenant tenant. Its records live in the central `companies` table,
  * which stores the tenant root (database name, schema and plan).
  */
 #[Fillable([
+    'tenant_id',
     'name',
     'code',
     'slug',
@@ -68,18 +70,18 @@ class Company extends CentralBaseModel
         return $this->hasMany(PlatformCompany::class, 'company_id');
     }
 
-    public function modules(): HasMany
+    public function modules(): HasManyThrough
     {
-        return $this->hasMany(CompanyModule::class, 'tenant_id');
+        return $this->hasManyThrough(CompanyModule::class, PlatformCompany::class, 'company_id', 'company_id', 'id', 'id');
     }
 
     public function users(): HasMany
     {
-        return $this->hasMany(User::class, 'company_id');
+        return $this->hasMany(User::class, 'tenant_id');
     }
 
     public function tenantUsers(): HasMany
     {
-        return $this->hasMany(TenantUser::class, 'company_id');
+        return $this->hasMany(TenantUser::class, 'tenant_id');
     }
 }

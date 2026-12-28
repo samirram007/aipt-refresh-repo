@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
     'description',
     'status',
     'icon',
+    'is_primary',
     'ledgerable_id',
     'ledgerable_type',
 ])]

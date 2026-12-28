@@ -6,7 +6,7 @@ export const Route = createFileRoute('/dashboard')({
   component: DashboardPage,
 })
 
-interface OrganizationInfo {
+interface TenantInfo {
   id: string
   name: string
   slug: string
@@ -28,18 +28,18 @@ function errorMessage(err: any): string {
 
 function DashboardPage() {
   const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null
-  const [organization, setOrganization] = useState<OrganizationInfo | null>(null)
+  const [tenant, setTenant] = useState<TenantInfo | null>(null)
   const [loading, setLoading] = useState(!!token)
   const [error, setError] = useState('')
   const [newDomain, setNewDomain] = useState('')
   const [domainError, setDomainError] = useState('')
   const [message, setMessage] = useState('')
 
-  const loadOrganization = useCallback(async () => {
+  const loadTenant = useCallback(async () => {
     if (!token) return
     try {
       const response: any = await API.platform.company()
-      setOrganization(response.data)
+      setTenant(response.data)
       setError('')
     } catch (err: any) {
       setError(errorMessage(err))
@@ -49,8 +49,8 @@ function DashboardPage() {
   }, [token])
 
   useEffect(() => {
-    loadOrganization()
-  }, [loadOrganization])
+    loadTenant()
+  }, [loadTenant])
 
   async function handleAddDomain(e: React.FormEvent) {
     e.preventDefault()
@@ -60,7 +60,7 @@ function DashboardPage() {
       await API.platform.domains.create({ domain: newDomain.trim().toLowerCase() })
       setNewDomain('')
       setMessage('Domain created.')
-      await loadOrganization()
+      await loadTenant()
     } catch (err: any) {
       setDomainError(errorMessage(err))
     }
@@ -73,7 +73,7 @@ function DashboardPage() {
     try {
       await API.platform.domains.remove(domainId)
       setMessage('Domain removed.')
-      await loadOrganization()
+      await loadTenant()
     } catch (err: any) {
       setDomainError(errorMessage(err))
     }
@@ -91,24 +91,24 @@ function DashboardPage() {
           {!loading && error && (
             <div>
               <p style={{ color: '#b91c1c' }}>{error}</p>
-              <button type="button" onClick={loadOrganization} style={buttonStyle}>Retry</button>
+              <button type="button" onClick={loadTenant} style={buttonStyle}>Retry</button>
             </div>
           )}
-          {!loading && organization && (
+          {!loading && tenant && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
-                <div><strong>Organization:</strong> {organization.name}</div>
-                <div><strong>Status:</strong> {organization.status}</div>
-                <div><strong>Fiscal Year:</strong> {organization.fiscalYear ?? '—'}</div>
-                <div><strong>Database:</strong> {organization.tenantDatabase ?? '—'}</div>
-                <div><strong>Primary Domain:</strong> {organization.domain ?? '—'}</div>
-                <div><strong>Plan:</strong> {organization.plan}</div>
+                <div><strong>Tenant:</strong> {tenant.name}</div>
+                <div><strong>Status:</strong> {tenant.status}</div>
+                <div><strong>Fiscal Year:</strong> {tenant.fiscalYear ?? '—'}</div>
+                <div><strong>Database:</strong> {tenant.tenantDatabase ?? '—'}</div>
+                <div><strong>Primary Domain:</strong> {tenant.domain ?? '—'}</div>
+                <div><strong>Plan:</strong> {tenant.plan}</div>
               </div>
 
               <div>
                 <h3 style={{ marginBottom: '0.5rem' }}>Domains</h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  {organization.domains.map((domain) => (
+                  {tenant.domains.map((domain) => (
                     <div
                       key={domain.id}
                       style={{
@@ -147,11 +147,11 @@ function DashboardPage() {
                 {message && <p style={{ color: '#166534', fontSize: '0.875rem' }}>{message}</p>}
               </div>
 
-              {organization.companies.length > 0 && (
+              {tenant.companies.length > 0 && (
                 <div>
                   <h3 style={{ marginBottom: '0.5rem' }}>Companies</h3>
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    {organization.companies.map((company) => (
+                    {tenant.companies.map((company) => (
                       <span key={company.id} style={{ padding: '0.35rem 0.65rem', background: '#fff', borderRadius: '9999px', fontSize: '0.85rem' }}>
                         {company.name} ({company.code}) · {company.currency}
                       </span>

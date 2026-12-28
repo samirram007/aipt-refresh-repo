@@ -7,7 +7,7 @@ export const Route = createFileRoute('/register')({
 })
 
 interface RegistrationResult {
-  organizationName: string
+  tenantName: string
   domain: string
   domainUrl: string
   database?: string
@@ -25,7 +25,7 @@ function formatApiError(err: any): string {
 function RegisterPage() {
   const [form, setForm] = useState({
     name: '', email: '', password: '', passwordConfirmation: '',
-    organizationName: '', organizationSlug: '',
+    tenantName: '', tenantSlug: '',
     fiscalYear: new Date().getFullYear(),
     domain: '',
   })
@@ -44,14 +44,14 @@ function RegisterPage() {
         domain: form.domain.trim() || null,
       })
       localStorage.setItem('token', data.token ?? data.accessToken ?? '')
-      if (data.organization) {
-        localStorage.setItem('organization', JSON.stringify(data.organization))
+      if (data.tenant) {
+        localStorage.setItem('tenant', JSON.stringify(data.tenant))
       }
       setResult({
-        organizationName: data.organization?.name ?? form.organizationName,
-        domain: data.domain ?? data.organization?.domain ?? '',
-        domainUrl: data.domainUrl ?? data.organization?.domainUrl ?? '',
-        database: data.database ?? data.organization?.tenantDatabase,
+        tenantName: data.tenant?.name ?? form.tenantName,
+        domain: data.domain ?? data.tenant?.domain ?? '',
+        domainUrl: data.domainUrl ?? data.tenant?.domainUrl ?? '',
+        database: data.database ?? data.tenant?.tenantDatabase,
       })
     } catch (err: any) {
       setError(formatApiError(err))
@@ -68,7 +68,7 @@ function RegisterPage() {
       <div style={{ maxWidth: '550px', margin: '2rem auto', padding: '2rem' }}>
         <h1>Tenant Created</h1>
         <p style={{ color: '#555' }}>
-          Your dedicated database and domain are ready for <strong>{result.organizationName}</strong>.
+          Your dedicated database and domain are ready for <strong>{result.tenantName}</strong>.
         </p>
         <div style={{ padding: '1rem', background: '#f5f5f5', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <div>
@@ -114,13 +114,13 @@ function RegisterPage() {
         <input type="password" placeholder="Password" value={form.password} onChange={update('password')} required minLength={6} style={inputStyle} />
         <input type="password" placeholder="Confirm password" value={form.passwordConfirmation} onChange={update('passwordConfirmation')} required style={inputStyle} />
         <hr style={{ margin: '0.5rem 0', border: 'none', borderTop: '1px solid #ddd' }} />
-        <input placeholder="Company name" value={form.organizationName} onChange={update('organizationName')} required style={inputStyle} />
-        <input placeholder="Your app subdomain (e.g. acme)" value={form.organizationSlug} onChange={update('organizationSlug')} required pattern="[a-z0-9-]+" style={inputStyle} />
+        <input placeholder="Company name" value={form.tenantName} onChange={update('tenantName')} required style={inputStyle} />
+        <input placeholder="Your app subdomain (e.g. acme)" value={form.tenantSlug} onChange={update('tenantSlug')} required pattern="[a-z0-9-]+" style={inputStyle} />
         <input type="number" placeholder="Fiscal year (e.g. 2026)" value={form.fiscalYear} onChange={update('fiscalYear')} required min={2000} max={2100} style={inputStyle} />
         <input placeholder="Custom domain (optional, e.g. erp.mycompany.com)" value={form.domain} onChange={update('domain')} style={inputStyle} />
-        {form.organizationSlug && (
+        {form.tenantSlug && (
           <p style={{ margin: 0, color: '#555', fontSize: '0.85rem' }}>
-            Default domain: <strong>{form.organizationSlug.toLowerCase()}.{import.meta.env.VITE_PLATFORM_DOMAIN ?? 'yourdomain.com'}</strong>
+            Default domain: <strong>{form.tenantSlug.toLowerCase()}.{import.meta.env.VITE_PLATFORM_DOMAIN ?? 'yourdomain.com'}</strong>
           </p>
         )}
         {error && <div style={{ color: 'red', fontSize: '0.875rem' }}>{error}</div>}

@@ -67,7 +67,7 @@ export declare const PlatformUserMeResponseSchema: z.ZodObject<{
 }, z.core.$strip>;
 export declare const PlatformDomainSchema: z.ZodObject<{
     id: z.ZodString;
-    organizationId: z.ZodString;
+    tenantId: z.ZodString;
     domain: z.ZodString;
     isPrimary: z.ZodBoolean;
     status: z.ZodString;
@@ -88,7 +88,7 @@ export declare const PlatformFiscalYearSchema: z.ZodObject<{
 export type PlatformFiscalYear = z.infer<typeof PlatformFiscalYearSchema>;
 export declare const PlatformCompanySchema: z.ZodObject<{
     id: z.ZodString;
-    organizationId: z.ZodString;
+    tenantId: z.ZodString;
     name: z.ZodString;
     code: z.ZodString;
     currency: z.ZodString;
@@ -128,7 +128,7 @@ export declare const PlatformTenantSettingsSchema: z.ZodOptional<z.ZodNullable<z
     currency: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, z.core.$loose>>>;
 export type PlatformTenantSettings = z.infer<typeof PlatformTenantSettingsSchema>;
-export declare const PlatformOrganizationSummarySchema: z.ZodObject<{
+export declare const PlatformTenantSummarySchema: z.ZodObject<{
     id: z.ZodString;
     name: z.ZodString;
     slug: z.ZodString;
@@ -153,8 +153,8 @@ export declare const PlatformOrganizationSummarySchema: z.ZodObject<{
     createdAt: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     updatedAt: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, z.core.$strip>;
-export type PlatformOrganizationSummary = z.infer<typeof PlatformOrganizationSummarySchema>;
-export declare const PlatformOrganizationDetailSchema: z.ZodObject<{
+export type PlatformTenantSummary = z.infer<typeof PlatformTenantSummarySchema>;
+export declare const PlatformTenantDetailSchema: z.ZodObject<{
     id: z.ZodString;
     name: z.ZodString;
     slug: z.ZodString;
@@ -180,7 +180,7 @@ export declare const PlatformOrganizationDetailSchema: z.ZodObject<{
     updatedAt: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     domains: z.ZodArray<z.ZodObject<{
         id: z.ZodString;
-        organizationId: z.ZodString;
+        tenantId: z.ZodString;
         domain: z.ZodString;
         isPrimary: z.ZodBoolean;
         status: z.ZodString;
@@ -190,7 +190,7 @@ export declare const PlatformOrganizationDetailSchema: z.ZodObject<{
     }, z.core.$strip>>;
     companies: z.ZodArray<z.ZodObject<{
         id: z.ZodString;
-        organizationId: z.ZodString;
+        tenantId: z.ZodString;
         name: z.ZodString;
         code: z.ZodString;
         currency: z.ZodString;
@@ -221,15 +221,15 @@ export declare const PlatformOrganizationDetailSchema: z.ZodObject<{
         createdAt: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     }, z.core.$strip>>;
 }, z.core.$strip>;
-export type PlatformOrganizationDetail = z.infer<typeof PlatformOrganizationDetailSchema>;
-export declare const PlatformOrganizationListMetaSchema: z.ZodObject<{
+export type PlatformTenantDetail = z.infer<typeof PlatformTenantDetailSchema>;
+export declare const PlatformTenantListMetaSchema: z.ZodObject<{
     currentPage: z.ZodNumber;
     lastPage: z.ZodNumber;
     perPage: z.ZodNumber;
     total: z.ZodNumber;
 }, z.core.$strip>;
-export type PlatformOrganizationListMeta = z.infer<typeof PlatformOrganizationListMetaSchema>;
-export declare const PlatformOrganizationListResponseSchema: z.ZodObject<{
+export type PlatformTenantListMeta = z.infer<typeof PlatformTenantListMetaSchema>;
+export declare const PlatformTenantListResponseSchema: z.ZodObject<{
     status: z.ZodOptional<z.ZodBoolean>;
     code: z.ZodOptional<z.ZodNumber>;
     message: z.ZodOptional<z.ZodString>;
@@ -265,8 +265,8 @@ export declare const PlatformOrganizationListResponseSchema: z.ZodObject<{
         total: z.ZodNumber;
     }, z.core.$strip>;
 }, z.core.$strip>;
-export type PlatformOrganizationListResponse = z.infer<typeof PlatformOrganizationListResponseSchema>;
-export declare const PlatformOrganizationDetailResponseSchema: z.ZodObject<{
+export type PlatformTenantListResponse = z.infer<typeof PlatformTenantListResponseSchema>;
+export declare const PlatformTenantDetailResponseSchema: z.ZodObject<{
     status: z.ZodOptional<z.ZodBoolean>;
     code: z.ZodOptional<z.ZodNumber>;
     message: z.ZodOptional<z.ZodString>;
@@ -296,7 +296,7 @@ export declare const PlatformOrganizationDetailResponseSchema: z.ZodObject<{
         updatedAt: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         domains: z.ZodArray<z.ZodObject<{
             id: z.ZodString;
-            organizationId: z.ZodString;
+            tenantId: z.ZodString;
             domain: z.ZodString;
             isPrimary: z.ZodBoolean;
             status: z.ZodString;
@@ -306,7 +306,7 @@ export declare const PlatformOrganizationDetailResponseSchema: z.ZodObject<{
         }, z.core.$strip>>;
         companies: z.ZodArray<z.ZodObject<{
             id: z.ZodString;
-            organizationId: z.ZodString;
+            tenantId: z.ZodString;
             name: z.ZodString;
             code: z.ZodString;
             currency: z.ZodString;
@@ -338,7 +338,7 @@ export declare const PlatformOrganizationDetailResponseSchema: z.ZodObject<{
         }, z.core.$strip>>;
     }, z.core.$strip>;
 }, z.core.$strip>;
-export type PlatformOrganizationDetailResponse = z.infer<typeof PlatformOrganizationDetailResponseSchema>;
+export type PlatformTenantDetailResponse = z.infer<typeof PlatformTenantDetailResponseSchema>;
 export declare const PlatformDashboardSchema: z.ZodObject<{
     stats: z.ZodObject<{
         companiesTotal: z.ZodNumber;
@@ -423,7 +423,7 @@ export declare const PlatformDashboardResponseSchema: z.ZodObject<{
         }, z.core.$strip>>;
     }, z.core.$strip>;
 }, z.core.$strip>;
-export declare const PlatformOrganizationUpdateSchema: z.ZodObject<{
+export declare const PlatformTenantUpdateSchema: z.ZodObject<{
     name: z.ZodOptional<z.ZodString>;
     plan: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     status: z.ZodOptional<z.ZodEnum<{
@@ -440,8 +440,8 @@ export declare const PlatformOrganizationUpdateSchema: z.ZodObject<{
     ownerName: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     ownerEmail: z.ZodUnion<[z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodLiteral<"">]>;
 }, z.core.$strip>;
-export type PlatformOrganizationUpdateInput = z.infer<typeof PlatformOrganizationUpdateSchema>;
-export declare const PlatformOrganizationCreateSchema: z.ZodObject<{
+export type PlatformTenantUpdateInput = z.infer<typeof PlatformTenantUpdateSchema>;
+export declare const PlatformTenantCreateSchema: z.ZodObject<{
     name: z.ZodString;
     slug: z.ZodString;
     plan: z.ZodOptional<z.ZodString>;
@@ -451,7 +451,7 @@ export declare const PlatformOrganizationCreateSchema: z.ZodObject<{
     ownerPassword: z.ZodUnion<[z.ZodOptional<z.ZodString>, z.ZodLiteral<"">]>;
     domain: z.ZodUnion<[z.ZodOptional<z.ZodString>, z.ZodLiteral<"">]>;
 }, z.core.$strip>;
-export type PlatformOrganizationCreateInput = z.infer<typeof PlatformOrganizationCreateSchema>;
+export type PlatformTenantCreateInput = z.infer<typeof PlatformTenantCreateSchema>;
 export declare const PlatformFiscalYearCreateSchema: z.ZodObject<{
     year: z.ZodCoercedNumber<unknown>;
 }, z.core.$strip>;
@@ -526,7 +526,7 @@ export declare const PlatformDomainItemResponseSchema: z.ZodObject<{
     message: z.ZodOptional<z.ZodString>;
     data: z.ZodObject<{
         id: z.ZodString;
-        organizationId: z.ZodString;
+        tenantId: z.ZodString;
         domain: z.ZodString;
         isPrimary: z.ZodBoolean;
         status: z.ZodString;
@@ -541,7 +541,7 @@ export declare const PlatformCompanyItemResponseSchema: z.ZodObject<{
     message: z.ZodOptional<z.ZodString>;
     data: z.ZodObject<{
         id: z.ZodString;
-        organizationId: z.ZodString;
+        tenantId: z.ZodString;
         name: z.ZodString;
         code: z.ZodString;
         currency: z.ZodString;

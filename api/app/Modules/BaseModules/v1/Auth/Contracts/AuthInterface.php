@@ -17,6 +17,8 @@ interface AuthInterface
 
     public function me(): array;
 
+    public function changePassword(string $currentPassword, string $newPassword): array;
+
     public function resetPassword(string $email): bool;
 
     public function updatePassword(string $token, string $password): bool;

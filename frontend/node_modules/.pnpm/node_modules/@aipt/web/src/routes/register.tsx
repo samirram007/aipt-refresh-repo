@@ -9,7 +9,7 @@ export const Route = createFileRoute('/register')({
 function RegisterPage() {
   const [form, setForm] = useState({
     name: '', email: '', password: '', passwordConfirmation: '',
-    organizationName: '', organizationSlug: '',
+    tenantName: '', tenantSlug: '',
     fiscalYear: new Date().getFullYear(),
   })
   const [error, setError] = useState('')
@@ -23,8 +23,8 @@ function RegisterPage() {
     try {
       const data = await API.auth.register(form)
       localStorage.setItem('token', data.token ?? '')
-      if (data.organization) {
-        localStorage.setItem('organization', JSON.stringify(data.organization))
+      if (data.tenant) {
+        localStorage.setItem('tenant', JSON.stringify(data.tenant))
       }
       navigate({ to: '/' })
     } catch (err: any) {
@@ -48,8 +48,8 @@ function RegisterPage() {
         <input type="password" placeholder="Password" value={form.password} onChange={update('password')} required minLength={6} style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }} />
         <input type="password" placeholder="Confirm password" value={form.passwordConfirmation} onChange={update('passwordConfirmation')} required style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }} />
         <hr style={{ margin: '0.5rem 0', border: 'none', borderTop: '1px solid #ddd' }} />
-        <input placeholder="Organization name" value={form.organizationName} onChange={update('organizationName')} required style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }} />
-        <input placeholder="Organization slug (e.g. my-company)" value={form.organizationSlug} onChange={update('organizationSlug')} required style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }} />
+        <input placeholder="Tenant name" value={form.tenantName} onChange={update('tenantName')} required style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }} />
+        <input placeholder="Tenant slug (e.g. my-company)" value={form.tenantSlug} onChange={update('tenantSlug')} required style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }} />
         <input type="number" placeholder="Fiscal year" value={form.fiscalYear} onChange={update('fiscalYear')} required min={2000} max={2100} style={{ padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px' }} />
         {error && <div style={{ color: 'red', fontSize: '0.875rem' }}>{error}</div>}
         <button type="submit" disabled={loading} style={{ padding: '0.5rem', background: '#1a237e', color: 'white', border: 'none', borderRadius: '4px', cursor: loading ? 'not-allowed' : 'pointer' }}>

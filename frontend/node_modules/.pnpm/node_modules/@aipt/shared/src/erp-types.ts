@@ -37,7 +37,7 @@ export interface Invoice {
   notes: string | null;
 }
 
-export interface Organization {
+export interface Tenant {
   id: number | string;
   name: string;
   slug: string | null;
@@ -59,13 +59,13 @@ export interface User {
   name: string | null;
   email: string;
   role: string | null;
-  organizationId?: number | string | null;
+  tenantId?: number | string | null;
   createdAt?: string;
 }
 
 export interface AuthCompany {
   id: string;
-  organizationId?: string;
+  tenantId?: string;
   name: string;
   code?: string | null;
   currency?: string | null;
@@ -159,7 +159,7 @@ export interface ShareableUser {
 
 export interface TenantDomain {
   id: string;
-  organizationId: string;
+  tenantId: string;
   domain: string;
   isPrimary: boolean;
   status: string;

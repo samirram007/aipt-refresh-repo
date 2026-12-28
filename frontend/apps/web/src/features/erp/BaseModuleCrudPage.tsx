@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import * as LucideIcons from 'lucide-react';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal, SelectSheet, toast } from '@aipt/shared';
 import {
@@ -13,6 +14,7 @@ import {
   type BaseModuleRecord,
 } from '@aipt/erp';
 import { DataTable } from '../../components/DataTable';
+import { Switch } from '../../components/shadcn/ui/switch';
 import { StatusBadge } from '../../components/StatusBadge';
 import { erpApi } from './client';
 import { erpErrorMessage } from './errors';
@@ -68,14 +70,27 @@ export function BaseModuleCrudPage({ moduleKey }: { moduleKey: string }) {
 
 function BaseModuleCrud({ definition }: { definition: BaseModuleDefinition }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const search = useSearch({ strict: false }) as { form?: string; id?: string };
   const listQuery = useQuery(baseModuleListQueryOptions(definition.key));
   const records = listQuery.data ?? [];
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<BaseModuleRecord | null>(null);
+  const formMode = search.form === 'create' ? 'create' : search.form === 'edit' ? 'edit' : null;
+  const editing = formMode === 'edit' ? records.find((r) => String(r.id) === String(search.id)) ?? null : null;
+
   const [values, setValues] = useState<BaseModuleFormValues>(() => buildBaseModuleFormValues(definition));
   const [initialValues, setInitialValues] = useState<BaseModuleFormValues>(() => buildBaseModuleFormValues(definition));
   const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    if (!formMode) return;
+    const nextValues = editing
+      ? buildBaseModuleFormValues(definition, editing)
+      : buildBaseModuleFormValues(definition);
+    setValues(nextValues);
+    setInitialValues(nextValues);
+    setFormError('');
+  }, [formMode, editing?.id]);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['erp'] });
 
@@ -84,7 +99,7 @@ function BaseModuleCrud({ definition }: { definition: BaseModuleDefinition }) {
     onSuccess: async () => {
       await invalidate();
       toast.success(`${definition.label} record created.`);
-      closeModal();
+      closeForm();
     },
     onError: (error) => setFormError(erpErrorMessage(error, `Could not create ${singularLabel(definition.label).toLowerCase()}.`)),
   });
@@ -95,7 +110,7 @@ function BaseModuleCrud({ definition }: { definition: BaseModuleDefinition }) {
     onSuccess: async () => {
       await invalidate();
       toast.success(`${definition.label} record updated.`);
-      closeModal();
+      closeForm();
     },
     onError: (error) => setFormError(erpErrorMessage(error, `Could not update ${singularLabel(definition.label).toLowerCase()}.`)),
   });
@@ -111,31 +126,29 @@ function BaseModuleCrud({ definition }: { definition: BaseModuleDefinition }) {
   });
 
   function openCreate() {
-    const nextValues = buildBaseModuleFormValues(definition);
-    setEditing(null);
-    setValues(nextValues);
-    setInitialValues(nextValues);
-    setFormError('');
-    setModalOpen(true);
+    navigate({ to: '/erp/base/$module', params: { module: definition.key }, search: { form: 'create' } });
   }
 
   function openEdit(record: BaseModuleRecord) {
-    const nextValues = buildBaseModuleFormValues(definition, record);
-    setEditing(record);
-    setValues(nextValues);
-    setInitialValues(nextValues);
-    setFormError('');
-    setModalOpen(true);
+    navigate({ to: '/erp/base/$module', params: { module: definition.key }, search: { form: 'edit', id: String(record.id) } });
   }
 
-  function closeModal() {
-    setModalOpen(false);
-    setEditing(null);
-    setFormError('');
+  function closeForm() {
+    navigate({ to: '/erp/base/$module', params: { module: definition.key }, search: {} });
   }
 
   function handleChange(key: string, value: string | boolean) {
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) => {
+      const next = { ...current, [key]: value };
+      if (definition.key === 'account_groups' && key === 'parent_id') {
+        const parent = records.find((record: any) => String(record.id) === String(value));
+        if (parent) {
+          next.account_nature_id =
+            (parent.accountNatureId ?? parent.account_nature_id ?? current.account_nature_id ?? '') as string | boolean;
+        }
+      }
+      return next;
+    });
   }
 
   function handleSubmit(event: React.FormEvent) {
@@ -194,6 +207,54 @@ function BaseModuleCrud({ definition }: { definition: BaseModuleDefinition }) {
     },
   ];
 
+  if (formMode) {
+    return (
+      <div>
+        <div style={headerStyle}>
+          <div>
+            <button type="button" style={linkStyle} onClick={closeForm}>
+              ← Back to {definition.label.toLowerCase()}
+            </button>
+            <h2 style={{ margin: '0.25rem 0 0', fontSize: '1.25rem' }}>
+              {formMode === 'edit' ? `Edit ${singularLabel(definition.label).toLowerCase()}` : `Add ${singularLabel(definition.label).toLowerCase()}`}
+            </h2>
+          </div>
+        </div>
+
+        <div style={{ marginTop: '1rem', maxWidth: '960px' }}>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1.25rem', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff' }}>
+          <div style={formGridStyle}>
+            {definition.fields.map((field) => (
+              <FieldInput
+                key={field.key}
+                field={field}
+                value={values[field.key] ?? (field.type === 'boolean' ? false : '')}
+                onChange={(value) => handleChange(field.key, value)}
+                disabled={field.key === 'account_nature_id' && !!values['parent_id']}
+              />
+            ))}
+          </div>
+
+          {formError && (
+            <div role="alert" style={{ color: '#b91c1c', fontSize: '0.875rem' }}>
+              {formError}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <button type="button" style={secondaryButton} onClick={closeForm}>
+              Cancel
+            </button>
+            <button type="submit" style={primaryButton} disabled={saving}>
+              {saving ? 'Saving…' : formMode === 'edit' ? 'Save changes' : 'Create'}
+            </button>
+          </div>
+        </form>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div style={headerStyle}>
@@ -222,37 +283,6 @@ function BaseModuleCrud({ definition }: { definition: BaseModuleDefinition }) {
           pageSize={10}
         />
       </div>
-
-      <Modal
-        isOpen={modalOpen}
-        onClose={closeModal}
-        title={editing ? `Edit ${singularLabel(definition.label).toLowerCase()}` : `Add ${singularLabel(definition.label).toLowerCase()}`}
-      >
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <div style={formGridStyle}>
-            {definition.fields.map((field) => (
-              <FieldInput
-                key={field.key}
-                field={field}
-                value={values[field.key] ?? (field.type === 'boolean' ? false : '')}
-                onChange={(value) => handleChange(field.key, value)}
-              />
-            ))}
-          </div>
-
-          {formError && (
-            <div role="alert" style={{ color: '#b91c1c', fontSize: '0.875rem' }}>
-              {formError}
-            </div>
-          )}
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-            <button type="submit" style={primaryButton} disabled={saving}>
-              {saving ? 'Saving…' : editing ? 'Save changes' : 'Create'}
-            </button>
-          </div>
-        </form>
-      </Modal>
     </div>
   );
 }
@@ -261,10 +291,12 @@ function FieldInput({
   field,
   value,
   onChange,
+  disabled = false,
 }: {
   field: BaseModuleField;
   value: string | boolean;
   onChange: (value: string | boolean) => void;
+  disabled?: boolean;
 }) {
   if (field.type === 'hidden') {
     return null;
@@ -277,12 +309,105 @@ function FieldInput({
     </span>
   );
 
-  if (field.type === 'boolean') {
+  if (field.key === 'status') {
+    const isOn = value === 'active' || value === true || value === '1';
     return (
-      <label style={checkboxStyle}>
-        <input type="checkbox" checked={value === true} onChange={(event) => onChange(event.target.checked)} />
-        <span>{field.label}</span>
-      </label>
+      <div style={fieldStyle}>
+        {label}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Switch checked={isOn} onCheckedChange={(checked) => onChange(checked ? 'active' : 'inactive')} disabled={disabled} />
+          <span style={{ fontSize: '0.85rem' }}>{isOn ? 'Active' : 'Inactive'}</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (field.key === 'icon') {
+    const [iconQuery, setIconQuery] = useState('');
+    const [iconPickerOpen, setIconPickerOpen] = useState(false);
+    const iconNames = Object.keys(LucideIcons)
+      .filter((name) => /^[A-Z]/.test(name) && !name.endsWith('Icon'))
+      .filter((name) => name.toLowerCase().includes(iconQuery.trim().toLowerCase()))
+      .slice(0, 96);
+    const SelectedIcon = (LucideIcons as any)[String(value)] as React.ComponentType<{ size?: number }> | undefined;
+    return (
+      <div style={fieldStyle}>
+        {label}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          {SelectedIcon ? <SelectedIcon size={20} /> : null}
+          <span style={{ fontSize: '0.85rem', color: '#6b7280', flex: 1 }}>
+            {value ? String(value) : 'No icon selected'}
+          </span>
+          <button type="button" style={smallButton} onClick={() => setIconPickerOpen(true)}>
+            Choose icon
+          </button>
+        </div>
+
+        <Modal isOpen={iconPickerOpen} onClose={() => setIconPickerOpen(false)} title="Select icon">
+          <input
+            autoFocus
+            style={inputStyle}
+            value={iconQuery}
+            onChange={(event) => setIconQuery(event.target.value)}
+            placeholder="Search icons…"
+          />
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(72px, 1fr))',
+              gap: '0.35rem',
+              maxHeight: '320px',
+              overflow: 'auto',
+              marginTop: '0.75rem',
+            }}
+          >
+            {iconNames.map((name) => {
+              const IconComp = (LucideIcons as any)[name] as React.ComponentType<{ size?: number }>;
+              const isSelected = name === value;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => {
+                    onChange(name);
+                    setIconPickerOpen(false);
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '0.25rem',
+                    padding: '0.4rem',
+                    border: isSelected ? '1px solid #1a237e' : '1px solid #e5e7eb',
+                    borderRadius: '6px',
+                    background: isSelected ? '#eef2ff' : '#fff',
+                    cursor: 'pointer',
+                    fontSize: '0.7rem',
+                  }}
+                >
+                  <IconComp size={18} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%', textAlign: 'center' }}>
+                    {name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </Modal>
+      </div>
+    );
+  }
+
+  if (field.type === 'boolean') {
+    const isOn = value === true || value === 'true' || value === '1';
+    return (
+      <div style={fieldStyle}>
+        {label}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Switch checked={isOn} onCheckedChange={(checked) => onChange(checked)} disabled={disabled} />
+          <span style={{ fontSize: '0.85rem' }}>{isOn ? 'On' : 'Off'}</span>
+        </div>
+      </div>
     );
   }
 
@@ -294,6 +419,7 @@ function FieldInput({
           value={typeof value === 'string' ? value : ''}
           onChange={onChange}
           label={label}
+          disabled={disabled}
         />
       );
     }
@@ -310,6 +436,7 @@ function FieldInput({
         <SelectSheet
           value={currentValue}
           onChange={onChange}
+          disabled={disabled}
           title={`Select ${field.label.toLowerCase()}`}
           description={`Search ${field.label.toLowerCase()} options.`}
           placeholder="Select…"
@@ -329,6 +456,7 @@ function FieldInput({
           value={typeof value === 'string' ? value : ''}
           onChange={(event) => onChange(event.target.value)}
           placeholder={field.placeholder}
+          disabled={disabled}
         />
       </label>
     );
@@ -358,14 +486,67 @@ function RemoteSelectInput({
   value,
   onChange,
   label,
+  disabled = false,
 }: {
   field: BaseModuleField;
   value: string;
   onChange: (value: string) => void;
   label: ReactNode;
+  disabled?: boolean;
 }) {
   const endpoint = field.optionsFrom ?? '';
+  const relatedDefinition = getBaseModule(endpoint);
   const optionsQuery = useQuery(baseModuleOptionsQueryOptions(endpoint));
+  const groupsQuery = useQuery(baseModuleListQueryOptions('account_groups'));
+  const naturesQuery = useQuery(baseModuleListQueryOptions('account_natures'));
+  const queryClient = useQueryClient();
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createValues, setCreateValues] = useState<BaseModuleFormValues>(() =>
+    relatedDefinition ? buildBaseModuleFormValues(relatedDefinition) : {}
+  );
+  const [createInitialValues, setCreateInitialValues] = useState<BaseModuleFormValues>(() =>
+    relatedDefinition ? buildBaseModuleFormValues(relatedDefinition) : {}
+  );
+  const [createError, setCreateError] = useState('');
+
+  const openCreateOption = (query: string) => {
+    if (!relatedDefinition) return;
+    const nextValues = buildBaseModuleFormValues(relatedDefinition);
+    if (query.trim() && relatedDefinition.fields.some((f) => f.key === 'name')) {
+      nextValues.name = query.trim();
+    }
+    setCreateValues(nextValues);
+    setCreateInitialValues(nextValues);
+    setCreateError('');
+    setCreateOpen(true);
+  };
+
+  const createOptionMutation = useMutation({
+    mutationFn: (payload: Record<string, unknown>) => erpApi.baseModules.create(endpoint, payload),
+    onSuccess: async (created) => {
+      await queryClient.invalidateQueries({ queryKey: ['erp', 'base-module-options', endpoint] });
+      onChange(String(created.id));
+      setCreateOpen(false);
+      toast.success(`${relatedDefinition?.label ?? field.label} created.`);
+    },
+    onError: (error) => setCreateError(erpErrorMessage(error, 'Could not create option')),
+  });
+
+  function handleCreateSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!relatedDefinition) return;
+    const result = parseBaseModuleForm(relatedDefinition, createValues, {
+      editing: false,
+      initialValues: createInitialValues,
+    });
+    if (!result.success) {
+      setCreateError(result.error);
+      return;
+    }
+    setCreateError('');
+    createOptionMutation.mutate(result.payload);
+  }
 
   const clearable = field.nullable === true || (!field.required && !field.requiredOnCreate);
 
@@ -379,7 +560,7 @@ function RemoteSelectInput({
           title={`Select ${field.label.toLowerCase()}`}
           placeholder="Loading options…"
           options={[]}
-          disabled
+          disabled={true}
         />
       </div>
     );
@@ -417,7 +598,59 @@ function RemoteSelectInput({
         placeholder="Select…"
         options={optionList}
         clearable={clearable}
+        onCreate={openCreateOption}
+        createLabel={`Add ${field.label.toLowerCase()}`}
+        disabled={disabled}
       />
+      {endpoint === 'account_groups' && value && (() => {
+        const group = (groupsQuery.data ?? []).find((g: any) => String(g.id) === String(value)) as any;
+        if (!group) return null;
+        const parentId = group.parentId ?? group.parent_id;
+        const parent = parentId ? (groupsQuery.data ?? []).find((g: any) => String(g.id) === String(parentId)) : null;
+        const natureId = group.accountNatureId ?? group.account_nature_id;
+        const nature = natureId ? (naturesQuery.data ?? []).find((n: any) => String(n.id) === String(natureId)) : null;
+        return (
+          <div style={{ fontSize: '0.8rem', color: '#6b7280', marginTop: '0.25rem' }}>
+            {parent ? (
+              <span>Parent: {parent.name ?? parentId} · </span>
+            ) : null}
+            <span>Nature: {nature?.name ?? natureId ?? '—'}</span>
+          </div>
+        );
+      })()}
+      {relatedDefinition && (
+        <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${singularLabel(relatedDefinition.label).toLowerCase()}`}>
+          <form onSubmit={handleCreateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={formGridStyle}>
+              {relatedDefinition.fields.map((f) => (
+                <FieldInput
+                  key={f.key}
+                  field={f}
+                  value={createValues[f.key] ?? (f.type === 'boolean' ? false : '')}
+                  onChange={(val) => setCreateValues((cur) => {
+                    const next = { ...cur, [f.key]: val };
+                    return next;
+                  })}
+                  disabled={f.key === 'account_nature_id' && !!createValues['parent_id']}
+                />
+              ))}
+            </div>
+            {createError && (
+              <div role="alert" style={{ color: '#b91c1c', fontSize: '0.875rem' }}>
+                {createError}
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+              <button type="button" style={secondaryButton} onClick={() => setCreateOpen(false)}>
+                Cancel
+              </button>
+              <button type="submit" style={primaryButton} disabled={createOptionMutation.isPending}>
+                {createOptionMutation.isPending ? 'Saving…' : 'Create'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -447,13 +680,15 @@ const inputStyle: CSSProperties = {
   width: '100%',
   boxSizing: 'border-box',
 };
-const checkboxStyle: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '0.5rem',
-  fontSize: '0.875rem',
+const secondaryButton: CSSProperties = {
+  padding: '0.5rem 1rem',
+  background: '#fff',
   color: '#374151',
-  paddingTop: '1.1rem',
+  border: '1px solid #d1d5db',
+  borderRadius: '4px',
+  cursor: 'pointer',
+  fontSize: '0.875rem',
+  whiteSpace: 'nowrap',
 };
 const primaryButton: CSSProperties = {
   padding: '0.5rem 1rem',

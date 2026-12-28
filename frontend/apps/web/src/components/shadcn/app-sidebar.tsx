@@ -39,7 +39,7 @@ function initials(name?: string | null) {
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const { organization, user, logout } = useAuth()
+  const { tenant, user, logout } = useAuth()
 
   const activeGroup = NAV_GROUPS.find((group) =>
     group.items.some((item) => isNavItemActive(pathname, item.to)),
@@ -68,7 +68,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <div className="flex min-w-0 flex-col gap-0.5 leading-none">
                 <span className="font-medium">AIPT ERP</span>
                 <span className="truncate text-xs text-sidebar-foreground/70">
-                  {organization?.name || organization?.slug || 'Admin Console'}
+                  {tenant?.name || tenant?.slug || 'Admin Console'}
                 </span>
               </div>
             </SidebarMenuButton>

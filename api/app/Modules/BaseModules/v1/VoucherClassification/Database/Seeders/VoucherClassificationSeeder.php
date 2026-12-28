@@ -2,74 +2,83 @@
 
 namespace App\Modules\BaseModules\v1\VoucherClassification\Database\Seeders;
 
-use App\Modules\BaseModules\v1\VoucherClassification\Models\VoucherClassification;
-use DB;
+use App\Modules\BaseModules\v1\VoucherType\Models\VoucherType;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class VoucherClassificationSeeder extends Seeder
 {
     public function run(): void
     {
-        // VoucherClassification::create(['name' => 'Sample VoucherClassification']);
+        DB::connection('tenant')->table('voucher_classifications')->delete();
 
-        DB::table('voucher_classifications')->insert([
-            // For Payment Voucher
+        $typeUuidByCode = VoucherType::query()
+            ->whereIn('code', ['PAYM', 'PURC', 'DLNT'])
+            ->pluck('id', 'code');
+
+        $rows = [
             [
                 'name' => 'Simple',
                 'code' => 'SIM',
-                'voucher_type_id' => 1, // Payment Voucher
-                'rules' => json_encode(['default_ledger' => 'Cash/Bank']),
+                'voucher_type_code' => 'PAYM',
+                'rules' => ['default_ledger' => 'Cash/Bank'],
                 'description' => 'Single debit, single credit',
-                'created_at' => now(),
-                'updated_at' => now(),
             ],
             [
                 'name' => 'Compound',
                 'code' => 'COM',
-                'voucher_type_id' => 1, // Payment Voucher
-                'rules' => json_encode(['multiple_credits' => true]),
+                'voucher_type_code' => 'PAYM',
+                'rules' => ['multiple_credits' => true],
                 'description' => 'Multiple debits or credits',
-                'created_at' => now(),
-                'updated_at' => now(),
             ],
-            // For Purchase Voucher
             [
                 'name' => 'Primary',
                 'code' => 'PRI',
-                'voucher_type_id' => 3, // Purchase Voucher
-                'rules' => json_encode(['tax_rate' => 18]), // GST example
+                'voucher_type_code' => 'PURC',
+                'rules' => ['tax_rate' => 18],
                 'description' => 'Main document (e.g., challan)',
-                'created_at' => now(),
-                'updated_at' => now(),
             ],
             [
                 'name' => 'Collateral',
                 'code' => 'COL',
-                'voucher_type_id' => 3, // Purchase Voucher
-                'rules' => json_encode(['supporting_doc' => true]),
+                'voucher_type_code' => 'PURC',
+                'rules' => ['supporting_doc' => true],
                 'description' => 'Supporting document (e.g., RAKE-LOADING SLIP)',
-                'created_at' => now(),
-                'updated_at' => now(),
             ],
-            // For Delivery Voucher
             [
                 'name' => 'Simple Delivery',
                 'code' => 'SID',
-                'voucher_type_id' => 4, // Delivery Voucher
-                'rules' => json_encode(['default_ledger' => 'Accounts Receivable']),
+                'voucher_type_code' => 'DLNT',
+                'rules' => ['default_ledger' => 'Accounts Receivable'],
                 'description' => 'Single debit, single credit',
-                'created_at' => now(),
-                'updated_at' => now(),
             ],
             [
                 'name' => 'GST Class',
                 'code' => 'GST',
-                'voucher_type_id' => 4, // Delivery Voucher
-                'rules' => json_encode(['tax_rate' => 18]),
+                'voucher_type_code' => 'DLNT',
+                'rules' => ['tax_rate' => 18],
                 'description' => 'With GST application',
+            ],
+        ];
+
+        foreach ($rows as $row) {
+            $voucherTypeId = $typeUuidByCode[$row['voucher_type_code']] ?? null;
+            if ($voucherTypeId === null) {
+                continue;
+            }
+
+            DB::connection('tenant')->table('voucher_classifications')->insert([
+                'id' => (string) Str::uuid(),
+                'name' => $row['name'],
+                'code' => $row['code'],
+                'description' => $row['description'],
+                'status' => 'active',
+                'voucher_type_id' => $voucherTypeId,
+                'rules' => json_encode($row['rules']),
                 'created_at' => now(),
                 'updated_at' => now(),
-            ],
-        ]);
+            ]);
+        }
     }
 }

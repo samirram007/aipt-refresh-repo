@@ -17,7 +17,6 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
     'stock_journal_id',
@@ -47,10 +46,6 @@ class StockJournalEntry extends TenantTransactionBaseModel
 
     protected $table = 'stock_journal_entries';
 
-    protected $appends = [
-        'is_purged',
-    ];
-
     protected function casts(): array
     {
         return [
@@ -64,25 +59,12 @@ class StockJournalEntry extends TenantTransactionBaseModel
     {
         parent::boot();
 
-        static::addGlobalScope('not_purged', function (Builder $builder) {
-            $builder->whereDoesntHave('stock_journal_entry_purge');
-        });
         //  static::addGlobalScope('hide_purged', function (Builder $builder) {
         //             $builder->where('is_purged', 0);
         //         });
         static::addGlobalScope('default_order', function (Builder $builder) {
             $builder->orderBy('entry_order', 'asc');
         });
-    }
-
-    public function stock_journal_entry_purge(): HasOne
-    {
-        return $this->hasOne(StockJournalEntryPurge::class, 'stock_journal_entry_id', 'id');
-    }
-
-    public function getIsPurgedAttribute(): bool
-    {
-        return $this->stock_journal_entry_purge()->exists();
     }
 
     public function stock_journal(): BelongsTo

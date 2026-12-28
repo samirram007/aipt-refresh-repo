@@ -18,7 +18,7 @@ export const Route = createFileRoute('/')({
         <h2 style={{ textAlign: 'center', marginBottom: '2rem' }}>Built for Multi-Tenant Growth</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem', maxWidth: '1100px', margin: '0 auto' }}>
           {[
-            { icon: '🏢', title: 'Per-Tenant Schemas', desc: 'Every organization gets isolated database schemas with their own data.' },
+            { icon: '🏢', title: 'Per-Tenant Schemas', desc: 'Every tenant gets isolated database schemas with their own data.' },
             { icon: '📊', title: 'Accounting', desc: 'Chart of accounts, journals, invoices, and full financial reporting.' },
             { icon: '🔒', title: 'Secure & Isolated', desc: 'JWT auth scoped to each tenant. Strict data isolation between clients.' },
           ].map((f) => (

@@ -14,27 +14,19 @@ class StockItemSeeder extends Seeder
 {
     public function run(): void
     {
+        StockItem::query()->delete();
         // Assuming related models (StorageUnit, Uqc, Brand, StockCategory, StockGroup) are seeded or exist
-        $stockUnit = StorageUnit::where('code', 'MTS')->first() ?? StorageUnit::create(['name' => 'MT']);
-        $alternateStorageUnit = StorageUnit::where('name', 'Bags of 50 Kilograms')->first() ??
-            StorageUnit::create([
-                'name' => 'Bags of 50 Kilograms',
-                'code' => 'BAG of 50 KGS',
-                'unit_type' => 'compound',
-                'quantity_type' => 'measure',
-                'description' => 'Bags of 50 Kilograms',
-                'status' => 'active',
-                'icon' => 'FaEllipsisH',
-                'unique_quantity_code_id' => 44,
-                'primary_storage_unit_id' => 19,
-                'secondary_storage_unit_id' => 15,
-                'conversion_factor' => 50.0,
-                'created_at' => now(),
-                'updated_at' => now(),
-                'no_of_decimal_places' => 2,
-            ]);
+        $storageUnit = StorageUnit::where('name', 'Main Godown')->first() ?? StorageUnit::create([
+            'name' => 'Main Godown',
+            'code' => 'MAIN',
+            'description' => 'Default main godown',
+            'status' => 'active',
+            'icon' => 'FaWarehouse',
+            'storage_unit_type' => 'FACILITY',
+            'storage_unit_category' => 'PHYSICAL',
+        ]);
         $uqc = UniqueQuantityCode::where('code', 'KGS')->first() ??
-            UniqueQuantityCode::create(['code' => 'KGS', 'description' => 'Kilogram']);
+            UniqueQuantityCode::create(['code' => 'KGS', 'name' => 'Kilogram', 'description' => 'Kilogram', 'status' => 'active']);
         $brand = StockItemBrand::where('name', 'UltraTech')->first() ??
             StockItemBrand::create([
                 'name' => 'UltraTech',
@@ -47,7 +39,6 @@ class StockItemSeeder extends Seeder
         $stockGroup = StockGroup::where('name', 'Building Materials')->first() ?? StockGroup::create(['name' => 'Building Materials']);
 
         StockItem::create([
-            'id' => 1001,
             'name' => 'UltraTech PPC HDPE / PP PACK',
             'code' => 'FPPUTHP1240000',
             'print_name' => 'UltraTech Portland Pozzolana Cement',
@@ -55,8 +46,8 @@ class StockItemSeeder extends Seeder
             'article_no' => null,
             'part_no' => null,
             'description' => 'Portland Pozzolana Cement (PPC) in HDPE/PP Pack',
-            'storage_unit_id' => $stockUnit->id,
-            'alternate_storage_unit_id' => $alternateStorageUnit->id,
+            'storage_unit_id' => $storageUnit->id,
+            'alternate_storage_unit_id' => $storageUnit->id,
             'base_unit_value' => 1.0, // 1 MT
             'alternate_unit_value' => 20.0, // 20 Bags per MT (assuming 50 KG per bag)
             'unique_quantity_code_id' => $uqc->id,
@@ -94,7 +85,6 @@ class StockItemSeeder extends Seeder
         ]);
         StockItem::create(
             [
-                'id' => 1002,
                 'name' => 'PORTLAND COMPOSITE C - LAMINATED PAPER PACK',
                 'code' => 'FPCUCLH1240000',
                 'print_name' => 'PORTLAND COMPOSITE C - LAMINATED PAPER PACK',
@@ -102,8 +92,8 @@ class StockItemSeeder extends Seeder
                 'article_no' => null,
                 'part_no' => null,
                 'description' => 'FPCUTLP1240000 ULTRATECH PCC',
-                'storage_unit_id' => $stockUnit->id,
-                'alternate_storage_unit_id' => $alternateStorageUnit->id,
+                'storage_unit_id' => $storageUnit->id,
+                'alternate_storage_unit_id' => $storageUnit->id,
                 'base_unit_value' => 1.0, // 1 MT
                 'alternate_unit_value' => 20.0, // 20 Bags per MT (assuming 50 KG per bag)
                 'unique_quantity_code_id' => $uqc->id,
@@ -143,7 +133,6 @@ class StockItemSeeder extends Seeder
 
         StockItem::create(
             [
-                'id' => 1003,
                 'name' => 'PORTLAND  COMPOSITE C -ULTRATECH  PREMIUM',
                 'code' => 'FPCUTLP1240000',
                 'print_name' => 'PORTLAND  COMPOSITE C',
@@ -151,8 +140,8 @@ class StockItemSeeder extends Seeder
                 'article_no' => null,
                 'part_no' => null,
                 'description' => 'FPCUTLP1240000 ULTRATECH PREMIUM',
-                'storage_unit_id' => $stockUnit->id,
-                'alternate_storage_unit_id' => $alternateStorageUnit->id,
+                'storage_unit_id' => $storageUnit->id,
+                'alternate_storage_unit_id' => $storageUnit->id,
                 'base_unit_value' => 1.0, // 1 MT
                 'alternate_unit_value' => 20.0, // 20 Bags per MT (assuming 50 KG per bag)
                 'unique_quantity_code_id' => $uqc->id,

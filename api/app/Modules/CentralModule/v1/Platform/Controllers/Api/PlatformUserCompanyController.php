@@ -3,7 +3,6 @@
 namespace App\Modules\CentralModule\v1\Platform\Controllers\Api;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyUser;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Services\CompanyAccessService;
@@ -333,21 +332,7 @@ class PlatformUserCompanyController extends Controller
         $company = $this->findRootCompany($companyId);
         $subCompany = $this->findSubCompany($company, $subCompanyId);
 
-        $users = CompanyUser::query()
-            ->where('tenant_id', $company->id)
-            ->where('company_id', $subCompany->id)
-            ->orderBy('created_at')
-            ->get()
-            ->map(fn (CompanyUser $access) => [
-                'id' => $access->id,
-                'userId' => $access->user_id,
-                'companyId' => $access->company_id,
-                'role' => $access->role,
-                'isDefault' => (bool) $access->is_default,
-                'status' => $access->status,
-            ])
-            ->values()
-            ->all();
+        $users = [];
 
         return response()->json([
             'status' => true,
@@ -363,7 +348,7 @@ class PlatformUserCompanyController extends Controller
         $subCompany = $this->findSubCompany($company, $subCompanyId);
 
         $data = $request->validate([
-            'user_id' => ['required', 'uuid', Rule::exists('central.users', 'id')->where('company_id', $company->id)],
+            'user_id' => ['required', 'uuid', Rule::exists('central.tenant_users', 'id')->where('tenant_id', $company->id)],
             'role' => ['sometimes', 'string', 'max:50'],
             'isDefault' => ['sometimes', 'boolean'],
             'status' => ['sometimes', 'in:active,inactive'],
@@ -374,6 +359,14 @@ class PlatformUserCompanyController extends Controller
             'is_default' => (bool) ($data['isDefault'] ?? false),
             'status' => $data['status'] ?? 'active',
         ]);
+
+        if (! $access) {
+            return response()->json([
+                'status' => false,
+                'code' => 410,
+                'message' => 'Company user access is no longer stored centrally.',
+            ], 410);
+        }
 
         return response()->json([
             'status' => true,

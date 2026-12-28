@@ -12,9 +12,9 @@ class RegisterDTO
 
     public ?string $passwordConfirmation;
 
-    public string $organizationName;
+    public string $tenantName;
 
-    public string $organizationSlug;
+    public string $tenantSlug;
 
     public int $fiscalYear;
 
@@ -31,12 +31,12 @@ class RegisterDTO
             ? (string) $data['passwordConfirmation']
             : (isset($data['password_confirmation']) ? (string) $data['password_confirmation'] : null);
 
-        $organizationName = $data['organizationName'] ?? $data['organization_name'] ?? '';
-        $organizationSlug = $data['organizationSlug'] ?? $data['organization_slug'] ?? '';
+        $tenantName = $data['tenantName'] ?? $data['tenant_name'] ?? '';
+        $tenantSlug = $data['tenantSlug'] ?? $data['tenant_slug'] ?? '';
         $fiscalYear = $data['fiscalYear'] ?? $data['fiscal_year'] ?? date('Y');
 
-        $this->organizationName = (string) $organizationName;
-        $this->organizationSlug = strtolower((string) $organizationSlug);
+        $this->tenantName = (string) $tenantName;
+        $this->tenantSlug = strtolower((string) $tenantSlug);
         $this->fiscalYear = (int) $fiscalYear;
         $this->domain = isset($data['domain']) && $data['domain'] !== '' ? strtolower((string) $data['domain']) : null;
         $this->plan = isset($data['plan']) && $data['plan'] !== '' ? (string) $data['plan'] : null;
@@ -49,8 +49,8 @@ class RegisterDTO
             'email' => $this->email,
             'password' => $this->password,
             'passwordConfirmation' => $this->passwordConfirmation,
-            'organizationName' => $this->organizationName,
-            'organizationSlug' => $this->organizationSlug,
+            'tenantName' => $this->tenantName,
+            'tenantSlug' => $this->tenantSlug,
             'fiscalYear' => $this->fiscalYear,
             'domain' => $this->domain,
             'plan' => $this->plan,

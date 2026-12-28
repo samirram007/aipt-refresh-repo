@@ -11,7 +11,6 @@ class VoucherCategorySeeder extends Seeder
     {
         $voucherCategories = [
             [
-                'id' => 1,
                 'name' => 'Accounting',
                 'code' => 'ACC',
                 'description' => 'Category for financial transactions, adjustments, and cash flow management',
@@ -22,7 +21,6 @@ class VoucherCategorySeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'id' => 2,
                 'name' => 'Inventory',
                 'code' => 'INV',
                 'description' => 'Category for stock movements, manufacturing, and physical stock adjustments',
@@ -33,7 +31,6 @@ class VoucherCategorySeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'id' => 3,
                 'name' => 'Statutory',
                 'code' => 'STAT',
                 'description' => 'Category for non-tax compliance transactions (e.g., Provident Fund, ESI)',
@@ -44,7 +41,6 @@ class VoucherCategorySeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'id' => 4,
                 'name' => 'Payroll',
                 'code' => 'PAY',
                 'description' => 'Category for employee-related payments, attendance, and benefits',
@@ -55,7 +51,6 @@ class VoucherCategorySeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'id' => 5,
                 'name' => 'Order',
                 'code' => 'ORD',
                 'description' => 'Category for purchase orders, sales orders, and related pre-transaction documents',
@@ -66,7 +61,6 @@ class VoucherCategorySeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'id' => 6,
                 'name' => 'Assets',
                 'code' => 'AST',
                 'description' => 'Category for fixed asset acquisitions, disposals, and depreciation',
@@ -77,7 +71,6 @@ class VoucherCategorySeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'id' => 7,
                 'name' => 'Liabilities',
                 'code' => 'LIAB',
                 'description' => 'Category for loans, mortgages, and other liability-related transactions',
@@ -88,7 +81,6 @@ class VoucherCategorySeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'id' => 8,
                 'name' => 'Expenses',
                 'code' => 'EXP',
                 'description' => 'Category for operational expenses (e.g., rent, utilities, marketing)',
@@ -99,7 +91,6 @@ class VoucherCategorySeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'id' => 9,
                 'name' => 'Tax',
                 'code' => 'TAX',
                 'description' => 'Category for tax-related transactions (e.g., GST, TDS, TCS, Advance Tax)',
@@ -113,7 +104,7 @@ class VoucherCategorySeeder extends Seeder
 
         foreach ($voucherCategories as $category) {
             VoucherCategory::updateOrCreate(
-                ['id' => $category['id']],
+                ['code' => $category['code']],
                 $category
             );
         }

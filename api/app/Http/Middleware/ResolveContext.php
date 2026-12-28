@@ -24,9 +24,9 @@ class ResolveContext
             return $next($request);
         }
 
-        $organization = Company::find($user->company_id);
+        $tenant = Company::find($user->tenant_id);
 
-        if (! $organization) {
+        if (! $tenant) {
             abort(403, 'Tenant not found.');
         }
 
@@ -41,7 +41,7 @@ class ResolveContext
         }
 
         try {
-            $this->tenants->configure($organization, $request, $fiscalYearId);
+            $this->tenants->configure($tenant, $request, $fiscalYearId);
 
             return $next($request);
         } finally {

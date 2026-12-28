@@ -26,17 +26,17 @@ class TenantMigrate extends Command
 
     public function handle(): int
     {
-        $organization = Company::query()->where('slug', $this->argument('slug'))->first();
+        $tenant = Company::query()->where('slug', $this->argument('slug'))->first();
 
-        if (! $organization) {
+        if (! $tenant) {
             $this->error('Tenant not found.');
 
             return self::FAILURE;
         }
 
         $company = $this->option('company-id')
-            ? PlatformCompany::query()->where('company_id', $organization->id)->where('id', $this->option('company-id'))->first()
-            : PlatformCompany::query()->where('company_id', $organization->id)->where('is_active', true)->orderBy('created_at')->first();
+            ? PlatformCompany::query()->where('company_id', $tenant->id)->where('id', $this->option('company-id'))->first()
+            : PlatformCompany::query()->where('company_id', $tenant->id)->where('is_active', true)->orderBy('created_at')->first();
 
         if (! $company) {
             $this->error('Company not found for tenant.');
@@ -45,7 +45,7 @@ class TenantMigrate extends Command
         }
 
         $connection = CompanyDatabaseConnection::query()->where('company_id', $company->id)->where('is_active', true)->first();
-        $database = $connection?->database_name ?: ($organization->tenant_database ?: 'tenant_'.$organization->slug);
+        $database = $connection?->database_name ?: ($tenant->tenant_database ?: 'tenant_'.$tenant->slug);
 
         $fiscalYearId = $this->option('fiscal-year-id');
         $schema = 'public';

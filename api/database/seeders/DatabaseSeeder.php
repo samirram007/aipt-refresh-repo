@@ -10,6 +10,7 @@ use App\Modules\CentralModule\v1\HsnSacCode\Database\Seeders\HsnSacCodeSeeder;
 use App\Modules\CentralModule\v1\Language\Database\Seeders\LanguageSeeder;
 use App\Modules\CentralModule\v1\Platform\Database\Seeders\PlatformUserSeeder;
 use App\Modules\CentralModule\v1\State\Database\Seeders\StateSeeder;
+use App\Modules\CentralModule\v1\UniqueQuantityCode\Database\Seeders\UniqueQuantityCodeSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -31,6 +32,8 @@ class DatabaseSeeder extends Seeder
             CompanyTypeSeeder::class,
             GstRegistrationTypeSeeder::class,
             HsnSacCodeSeeder::class,
+            UniqueQuantityCodeSeeder::class,
+            SampleDataSeeder::class,
             DemoDataSeeder::class,
         ]);
     }

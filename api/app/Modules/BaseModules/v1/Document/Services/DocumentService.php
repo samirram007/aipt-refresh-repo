@@ -296,7 +296,7 @@ class DocumentService implements DocumentServiceInterface
     {
         $exists = User::query()
             ->where('id', $userId)
-            ->where('company_id', $tenantId)
+            ->where('tenant_id', $tenantId)
             ->exists();
 
         if (! $exists) {
@@ -355,7 +355,7 @@ class DocumentService implements DocumentServiceInterface
             }
         }
 
-        $userIds = $userIds->unique()->values();
+        $userIds = $userIds->unique()->values()->filter(fn ($id) => Str::isUuid((string) $id))->values();
 
         if ($userIds->isEmpty()) {
             return;

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 #[Fillable([
-    'name', 'code', 'account_nature_id', 'description', 'status', 'icon',
+    'name', 'code', 'account_nature_id', 'description', 'status', 'icon', 'is_primary',
 ])]
 #[Hidden([])]
 class AccountGroup extends TenantBaseModel

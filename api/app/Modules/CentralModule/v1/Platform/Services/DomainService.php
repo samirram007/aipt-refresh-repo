@@ -50,7 +50,7 @@ class DomainService
         ]);
     }
 
-    public function createForCompany(Company $organization, PlatformCompany $company, string $subdomain): TenantDomain
+    public function createForCompany(Company $tenant, PlatformCompany $company, string $subdomain): TenantDomain
     {
         $subdomain = strtolower(trim($subdomain));
 
@@ -59,12 +59,12 @@ class DomainService
         }
 
         $primary = TenantDomain::query()
-            ->where('tenant_id', $organization->id)
+            ->where('tenant_id', $tenant->id)
             ->where('is_primary', true)
             ->first();
 
         $baseDomain = $primary?->domain
-            ?: $organization->subdomain.'.'.config('platform.domain', 'localhost');
+            ?: $tenant->subdomain.'.'.config('platform.domain', 'localhost');
         $domain = $subdomain.'.'.ltrim(strtolower($baseDomain), '.');
 
         if (TenantDomain::query()->where('domain', $domain)->exists()) {
@@ -72,7 +72,7 @@ class DomainService
         }
 
         return TenantDomain::query()->create([
-            'tenant_id' => $organization->id,
+            'tenant_id' => $tenant->id,
             'company_id' => $company->id,
             'domain' => $domain,
             'is_primary' => false,
@@ -81,10 +81,10 @@ class DomainService
         ]);
     }
 
-    public function deleteForCompany(Company $organization, PlatformCompany $company, string $domainId): bool
+    public function deleteForCompany(Company $tenant, PlatformCompany $company, string $domainId): bool
     {
         $domain = TenantDomain::query()
-            ->where('tenant_id', $organization->id)
+            ->where('tenant_id', $tenant->id)
             ->where('company_id', $company->id)
             ->where('id', $domainId)
             ->first();
@@ -122,7 +122,7 @@ class DomainService
             ->first();
     }
 
-    public function organizationForDomain(string $domain): ?Company
+    public function tenantForDomain(string $domain): ?Company
     {
         $tenantDomain = $this->findByDomain($domain);
 
@@ -143,7 +143,7 @@ class DomainService
     {
         return [
             'id' => $domain->id,
-            'organizationId' => $domain->tenant_id,
+            'tenantId' => $domain->tenant_id,
             'companyId' => $domain->company_id,
             'domain' => $domain->domain,
             'isPrimary' => (bool) $domain->is_primary,

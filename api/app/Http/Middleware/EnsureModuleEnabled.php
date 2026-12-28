@@ -18,20 +18,20 @@ class EnsureModuleEnabled
         $context = TenantContext::fromRequest($request);
 
         if ($context->companyId) {
-            $organization = Company::query()->find($context->tenantId);
+            $tenant = Company::query()->find($context->tenantId);
             $company = PlatformCompany::query()
                 ->where('company_id', $context->tenantId)
                 ->where('id', $context->companyId)
                 ->first();
 
-            if ($organization && $company) {
-                app(CompanyApplicationService::class)->assertEnabled($organization, $company, $module);
+            if ($tenant && $company) {
+                app(CompanyApplicationService::class)->assertEnabled($tenant, $company, $module);
             }
 
             return $next($request);
         }
 
-        $activation = CompanyModule::where('tenant_id', $context->tenantId)
+        $activation = CompanyModule::whereHas('company', fn ($q) => $q->where('company_id', $context->tenantId))
             ->where('module', $module)
             ->first();
 

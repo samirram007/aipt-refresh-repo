@@ -8,7 +8,7 @@ use App\Modules\CentralModule\v1\Platform\Models\TenantUser;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Caches JWT-authenticated users, their tenant organization and tenant users
+ * Caches JWT-authenticated users, their tenant tenant and tenant users
  * so repeated API requests do not hit the central database for every call.
  */
 class AuthCache
@@ -73,13 +73,13 @@ class AuthCache
         return $user;
     }
 
-    public function getOrganization(string $organizationId): ?Company
+    public function getTenant(string $tenantId): ?Company
     {
-        if ($organizationId === '') {
+        if ($tenantId === '') {
             return null;
         }
 
-        $key = "auth:tenant:{$organizationId}";
+        $key = "auth:tenant:{$tenantId}";
 
         if (Cache::has($key)) {
             $id = Cache::get($key);
@@ -90,20 +90,20 @@ class AuthCache
             return Company::find($id);
         }
 
-        $organization = Company::find($organizationId);
-        if ($organization) {
-            Cache::put($key, $organization->getKey(), $this->ttl());
+        $tenant = Company::find($tenantId);
+        if ($tenant) {
+            Cache::put($key, $tenant->getKey(), $this->ttl());
         }
 
-        return $organization;
+        return $tenant;
     }
 
     /**
      * Cache tenant-user membership resolution by tenant and user id.
      */
-    public function getTenantUser(string $organizationId, string $userId): ?TenantUser
+    public function getTenantUser(string $tenantId, string $userId): ?TenantUser
     {
-        $key = "auth:tenant_user:{$organizationId}:{$userId}";
+        $key = "auth:tenant_user:{$tenantId}:{$userId}";
 
         if (Cache::has($key)) {
             $id = Cache::get($key);
@@ -111,10 +111,10 @@ class AuthCache
                 return null;
             }
 
-            return TenantUser::where('tenant_id', $organizationId)->find($id);
+            return TenantUser::where('tenant_id', $tenantId)->find($id);
         }
 
-        $tenantUser = TenantUser::where('tenant_id', $organizationId)
+        $tenantUser = TenantUser::where('tenant_id', $tenantId)
             ->where(function ($q) use ($userId) {
                 $q->where('id', $userId)->orWhere('email', $userId);
             })
@@ -128,23 +128,23 @@ class AuthCache
     public function putTenantUser(TenantUser $tenantUser): void
     {
         Cache::put(
-            "auth:tenant_user:{$tenantUser->company_id}:{$tenantUser->getKey()}",
+            "auth:tenant_user:{$tenantUser->tenant_id}:{$tenantUser->getKey()}",
             $tenantUser->getKey(),
             $this->ttl()
         );
     }
 
-    public function forgetUser(string $userId, ?string $organizationId = null): void
+    public function forgetUser(string $userId, ?string $tenantId = null): void
     {
         Cache::forget("auth:user:{$userId}");
-        if ($organizationId) {
-            Cache::forget("auth:tenant:{$organizationId}");
+        if ($tenantId) {
+            Cache::forget("auth:tenant:{$tenantId}");
         }
     }
 
-    public function forgetOrganization(string $organizationId): void
+    public function forgetTenant(string $tenantId): void
     {
-        Cache::forget("auth:tenant:{$organizationId}");
+        Cache::forget("auth:tenant:{$tenantId}");
     }
 
     private function tokenKey(string $token): string

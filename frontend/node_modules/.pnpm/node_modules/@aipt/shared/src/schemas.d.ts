@@ -8,8 +8,8 @@ export declare const RegisterSchema: z.ZodObject<{
     email: z.ZodString;
     password: z.ZodString;
     passwordConfirmation: z.ZodString;
-    organizationName: z.ZodString;
-    organizationSlug: z.ZodString;
+    tenantName: z.ZodString;
+    tenantSlug: z.ZodString;
     fiscalYear: z.ZodCoercedNumber<unknown>;
     domain: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 }, z.core.$strip>;
@@ -108,7 +108,6 @@ export declare const ContactSchema: z.ZodObject<{
         vendor: "vendor";
     }>>;
     company_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
-    crm_organization_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     address: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     city: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     state: z.ZodNullable<z.ZodOptional<z.ZodString>>;
@@ -147,7 +146,6 @@ export declare const OpportunitySchema: z.ZodObject<{
     name: z.ZodString;
     lead_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     contact_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
-    crm_organization_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     erp_customer_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     company_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     value: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
@@ -180,10 +178,6 @@ export declare const QuotationSchema: z.ZodObject<{
     contact_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     lead_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     erp_customer_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
-    origin: z.ZodOptional<z.ZodEnum<{
-        crm: "crm";
-        erp: "erp";
-    }>>;
     currency: z.ZodOptional<z.ZodString>;
     valid_until: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     terms_conditions: z.ZodNullable<z.ZodOptional<z.ZodString>>;
@@ -240,7 +234,6 @@ export declare const CustomerSchema: z.ZodObject<{
     phone: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     tax_number: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     credit_limit: z.ZodOptional<z.ZodCoercedNumber<unknown>>;
-    crm_contact_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 }, z.core.$strip>;
 export declare const ProductSchema: z.ZodObject<{
     company_id: z.ZodString;
@@ -271,7 +264,6 @@ export declare const DealSchema: z.ZodObject<{
     name: z.ZodString;
     lead_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     contact_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
-    crm_organization_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     erp_customer_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     company_id: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     value: z.ZodDefault<z.ZodCoercedNumber<unknown>>;

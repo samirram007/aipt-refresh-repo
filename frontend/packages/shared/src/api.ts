@@ -1,5 +1,5 @@
 import axios, { type AxiosResponse } from 'axios';
-import type { AuthCompany, AuthUserFiscalYear, Document, DocumentListMeta, DocumentMeta, Organization, ShareableUser, TenantDomain, User } from './erp-types';
+import type { AuthCompany, AuthUserFiscalYear, Document, DocumentListMeta, DocumentMeta, Tenant, ShareableUser, TenantDomain, User } from './erp-types';
 
 /**
  * API base URL per environment:
@@ -56,7 +56,7 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
-      localStorage.removeItem('organization');
+      localStorage.removeItem('tenant');
       localStorage.removeItem(SELECTED_COMPANY_STORAGE_KEY);
     }
     return Promise.reject(error);
@@ -82,14 +82,14 @@ export const API = {
   baseURL: API_BASE_URL,
 
   auth: {
-    login: (data: { email: string; password: string }) => unwrap(api.post<{ token?: string; accessToken?: string; user?: User; organization?: Organization; company?: AuthCompany | null; userFiscalYear?: AuthUserFiscalYear | null }>('/auth/login', data)),
+    login: (data: { email: string; password: string }) => unwrap(api.post<{ token?: string; accessToken?: string; user?: User; tenant?: Tenant; company?: AuthCompany | null; userFiscalYear?: AuthUserFiscalYear | null }>('/auth/login', data)),
     register: (data: {
       name: string;
       email: string;
       password: string;
       passwordConfirmation: string;
-      organizationName: string;
-      organizationSlug: string;
+      tenantName: string;
+      tenantSlug: string;
       fiscalYear: number;
       domain?: string | null;
       plan?: string | null;
@@ -97,13 +97,15 @@ export const API = {
       token?: string;
       accessToken?: string;
       user?: User;
-      organization?: Organization;
+      tenant?: Tenant;
       domain?: string;
       domainUrl?: string;
       database?: string;
     }>('/auth/register', data)),
     logout: () => unwrap(api.post('/auth/logout')),
-    me: () => unwrap(api.get<{ user: User; organization?: Organization; company?: AuthCompany | null; userFiscalYear?: AuthUserFiscalYear | null }>('/auth/me')),
+    me: () => unwrap(api.get<{ user: User; tenant?: Tenant; company?: AuthCompany | null; userFiscalYear?: AuthUserFiscalYear | null }>('/auth/me')),
+    changePassword: (data: { current_password: string; new_password: string; new_password_confirmation: string }) =>
+      unwrap(api.post('/auth/change-password', data)),
     refresh: () => unwrap(api.post('/auth/refresh')),
   },
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { PlatformOrganizationCreateSchema } from '@aipt/shared'
+import { PlatformTenantCreateSchema } from '@aipt/shared'
 import { apiErrorMessage, platformApi, type CompanyListFilters } from '../lib/api'
 import { companyListQueryOptions, platformKeys } from '../features/platform/queries'
 
@@ -41,7 +41,7 @@ function CreateTenantForm({ onDone }: { onDone: () => void }) {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    const parsed = PlatformOrganizationCreateSchema.safeParse({
+    const parsed = PlatformTenantCreateSchema.safeParse({
       ...form,
       ownerPassword: form.ownerPassword || undefined,
       domain: form.domain || undefined,

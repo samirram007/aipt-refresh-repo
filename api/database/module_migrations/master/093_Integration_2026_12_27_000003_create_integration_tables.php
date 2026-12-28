@@ -84,7 +84,7 @@ return new class extends Migration
             $table->uuid('company_id')->nullable();
             $table->string('entity_type');
             $table->string('local_id');
-            $table->string('external_system')->default('crm');
+            $table->string('external_system')->default('external');
             $table->string('external_id');
             $table->timestamps();
 

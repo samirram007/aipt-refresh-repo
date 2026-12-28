@@ -13,8 +13,8 @@ export const RegisterSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   passwordConfirmation: z.string(),
-  organizationName: z.string().min(2, 'Organization name must be at least 2 characters'),
-  organizationSlug: z.string().min(2, 'Slug must be at least 2 characters').regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers, and hyphens only'),
+  tenantName: z.string().min(2, 'Tenant name must be at least 2 characters'),
+  tenantSlug: z.string().min(2, 'Slug must be at least 2 characters').regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers, and hyphens only'),
   fiscalYear: z.coerce.number().int().min(2000).max(2100),
   domain: z.string().max(253).optional().nullable(),
 }).refine((data) => data.password === data.passwordConfirmation, {
@@ -86,7 +86,6 @@ export const ContactSchema = z.object({
   designation: z.string().max(100).optional().nullable(),
   type: z.enum(['customer', 'vendor', 'both']).default('customer'),
   company_id: optionalUuid,
-  crm_organization_id: optionalUuid,
   address: z.string().optional().nullable(),
   city: z.string().max(100).optional().nullable(),
   state: z.string().max(100).optional().nullable(),
@@ -121,7 +120,6 @@ export const OpportunitySchema = z.object({
   name: z.string().min(1, 'Name is required').max(255),
   lead_id: optionalUuid,
   contact_id: optionalUuid,
-  crm_organization_id: optionalUuid,
   erp_customer_id: optionalUuid,
   company_id: optionalUuid,
   value: z.coerce.number().nonnegative().default(0),
@@ -151,7 +149,6 @@ export const QuotationSchema = z.object({
   contact_id: optionalUuid,
   lead_id: optionalUuid,
   erp_customer_id: optionalUuid,
-  origin: z.enum(['crm', 'erp']).optional(),
   currency: z.string().length(3).optional(),
   valid_until: z.string().optional().nullable(),
   terms_conditions: z.string().optional().nullable(),
@@ -197,7 +194,6 @@ export const CustomerSchema = z.object({
   phone: z.string().max(50).optional().nullable(),
   tax_number: z.string().max(100).optional().nullable(),
   credit_limit: z.coerce.number().nonnegative().optional(),
-  crm_contact_id: optionalUuid,
 });
 
 export const ProductSchema = z.object({

@@ -7,7 +7,7 @@ Generated from the migration files. Run `php artisan test --filter=MigrationOrde
 | Order | Module group | Migration |
 | --- | --- | --- |
 | 1 | Framework cache | `0001_01_01_000001_create_cache_table.php` |
-| 2 | Company (tenant organization) | `2025_03_28_002418_create_companies_table.php` |
+| 2 | Company (tenant) | `2025_03_28_002418_create_companies_table.php` |
 | 3 | Tenant users | `2026_12_26_071803_create_tenant_users_table.php` |
 | 4 | Module activation | `2026_12_27_000000_module_create_tenant_modules_table.php` |
 | 5 | Platform | `2026_12_27_000050_create_platform_companies_table.php` |
@@ -17,17 +17,16 @@ Generated from the migration files. Run `php artisan test --filter=MigrationOrde
 | 9 | Company database registry | `2026_12_27_000300_companydatabase_create_company_database_connections_table.php` |
 | 10 | Fiscal year registry | `2026_12_27_000310_fiscalyear_create_fiscal_year_registry_table.php` |
 | 11 | Queue infrastructure | `2026_12_27_000320_queue_create_queue_tables.php` |
-| 12 | Company (tenant organization) | `2026_12_27_000400_company_add_profile_columns.php` |
+| 12 | Company (tenant) | `2026_12_27_000400_company_add_profile_columns.php` |
 | 13 | Company type | `2026_12_27_000410_companytype_create_company_types_table.php` |
 | 14 | Application modules | `2026_12_27_000420_appmodule_create_app_modules_table.php` |
 | 15 | Application modules | `2026_12_27_000430_appmodulefeature_create_app_module_features_table.php` |
 | 16 | Application modules | `2026_12_27_000440_appmodulefeature_add_module_foreign_key.php` |
-| 17 | Company (tenant organization) | `2026_12_27_000600_align_companies_table_with_tenants.php` |
+| 17 | Company (tenant) | `2026_12_27_000600_align_companies_table_with_tenants.php` |
 | 18 | Registry repair | `2026_12_27_000700_align_tenant_registry_columns.php` |
-| 19 | Company (tenant organization) | `2026_12_27_000800_platform_add_company_id_to_tenant_domains.php` |
-| 20 | Company (tenant organization) | `2026_12_27_000810_platform_create_company_users_table.php` |
-| 21 | Company (tenant organization) | `2026_12_27_000820_platform_create_company_modules_table.php` |
-| 22 | Company (tenant organization) | `2026_12_27_000900_company_allow_platform_statuses.php` |
+| 19 | Company (tenant) | `2026_12_27_000800_platform_add_company_id_to_tenant_domains.php` |
+| 21 | Company (tenant) | `2026_12_27_000820_platform_create_company_modules_table.php` |
+| 22 | Company (tenant) | `2026_12_27_000900_company_allow_platform_statuses.php` |
 | 23 | Platform users | `2026_12_27_001000_platform_add_role_to_platform_users.php` |
 | 24 | Central reference data | `2026_12_27_002000_reference_create_reference_tables.php` |
 
@@ -88,7 +87,6 @@ Generated from the migration files. Run `php artisan test --filter=MigrationOrde
 | 51 | 069 | StorageUnit | `069_StorageUnit_2026_01_18_041233_create_storage_units_table.php` |
 | 52 | 070 | Supplier | `070_Supplier_2025_10_03_152444_create_suppliers_table.php` |
 | 53 | 071 | Transporter | `071_Transporter_2025_10_03_152505_create_transporters_table.php` |
-| 54 | 072 | UniqueQuantityCode | `072_UniqueQuantityCode_2025_09_08_155014_create_unique_quantity_codes_table.php` |
 | 55 | 073 | User | `073_User_01_create_users_table.php` |
 | 56 | 073 | User | `073_User_02_create_cache_table.php` |
 | 57 | 073 | User | `073_User_03_create_jobs_table.php` |
@@ -100,11 +98,7 @@ Generated from the migration files. Run `php artisan test --filter=MigrationOrde
 | 63 | 077 | Vendor | `077_Vendor_2025_09_24_065247_create_vendors_table.php` |
 | 64 | 079 | VoucherCategory | `079_VoucherCategory_2025_09_03_155235_create_voucher_categories_table.php` |
 | 65 | 080 | VoucherClassification | `080_VoucherClassification_2025_09_03_173729_create_voucher_classifications_table.php` |
-| 66 | 084 | VoucherParty | `084_VoucherParty_2025_11_11_154753_create_voucher_parties_table.php` |
-| 67 | 085 | VoucherPaymentMode | `085_VoucherPaymentMode_2026_02_10_124444_create_voucher_payment_modes_table.php` |
 | 68 | 087 | VoucherType | `087_VoucherType_2025_03_28_011454_create_voucher_types_table.php` |
-| 69 | 090 | CRM | `090_CRM_2026_12_27_000001_create_crm_tables.php` |
-| 70 | 091 | ERP | `091_ERP_2026_12_27_000002_create_erp_tables.php` |
 | 71 | 092 | Accounting | `092_Accounting_2026_12_27_000004_create_accounting_tables.php` |
 | 72 | 093 | Integration | `093_Integration_2026_12_27_000003_create_integration_tables.php` |
 | 73 | 094 | VoucherConfig | `094_VoucherConfig_2026_12_27_020000_create_voucher_configuration_tables.php` |
@@ -126,12 +120,13 @@ Generated from the migration files. Run `php artisan test --filter=MigrationOrde
 | 9 | 048 | Salary | `048_Salary_2025_10_12_040603_create_salaries_table.php` |
 | 10 | 062 | StockJournal | `062_StockJournal_2025_09_29_193006_create_stock_journals_table.php` |
 | 11 | 064 | StockJournalEntry | `064_StockJournalEntry_2025_09_29_231242_create_stock_journal_entries_table.php` |
-| 12 | 065 | StockJournalSerialNoEntry | `065_StockJournalSerialNoEntry_2025_10_27_170102_create_stock_journal_serial_no_entries_table.php` |
 | 13 | 066 | StockJournalStorageUnitEntry | `066_StockJournalStorageUnitEntry_2026_01_18_064303_create_stock_journal_storage_unit_entries_table.php` |
 | 14 | 067 | StockSummary | `067_StockSummary_2025_11_27_045349_create_stock_summaries_table.php` |
 | 15 | 078 | Voucher | `078_Voucher_2025_03_28_011461_create_vouchers_table.php` |
 | 16 | 081 | VoucherDispatchDetail | `081_VoucherDispatchDetail_2025_11_18_135519_create_voucher_dispatch_details_table.php` |
 | 17 | 082 | VoucherEntry | `082_VoucherEntry_2025_09_29_231205_create_voucher_entries_table.php` |
 | 18 | 083 | VoucherNo | `083_VoucherNo_2025_11_09_033418_create_voucher_nos_table.php` |
-| 19 | 086 | VoucherReference | `086_VoucherReference_2025_09_29_224728_create_voucher_references_table.php` |
-| 20 | 096 | VoucherConfig | `096_VoucherConfig_2026_12_27_020200_add_configuration_snapshot_to_vouchers.php` |
+| 19 | 084 | VoucherParty | `084_VoucherParty_2025_11_11_154753_create_voucher_parties_table.php` |
+| 20 | 085 | VoucherPaymentMode | `085_VoucherPaymentMode_2026_02_10_124444_create_voucher_payment_modes_table.php` |
+| 21 | 086 | VoucherReference | `086_VoucherReference_2025_09_29_224728_create_voucher_references_table.php` |
+| 22 | 096 | VoucherConfig | `096_VoucherConfig_2026_12_27_020200_add_configuration_snapshot_to_vouchers.php` |

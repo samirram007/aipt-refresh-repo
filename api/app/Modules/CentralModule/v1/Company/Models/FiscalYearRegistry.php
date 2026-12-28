@@ -39,7 +39,7 @@ class FiscalYearRegistry extends CentralBaseModel
         ];
     }
 
-    public function organization(): BelongsTo
+    public function tenant(): BelongsTo
     {
         return $this->belongsTo(Company::class, 'tenant_id');
     }

@@ -19,10 +19,10 @@ import {
   PlatformFiscalYearCreateSchema,
   PlatformFiscalYearItemResponseSchema,
   PlatformFiscalYearUpdateSchema,
-  PlatformOrganizationCreateSchema,
+  PlatformTenantCreateSchema,
   PlatformModuleItemResponseSchema,
-  PlatformOrganizationDetailResponseSchema,
-  PlatformOrganizationListResponseSchema,
+  PlatformTenantDetailResponseSchema,
+  PlatformTenantListResponseSchema,
   type PlatformUser,
   type PlatformUserCreateInput,
   type PlatformUserLoginInput,
@@ -39,10 +39,10 @@ import {
   type PlatformFiscalYear,
   type PlatformFiscalYearCreateInput,
   type PlatformFiscalYearUpdateInput,
-  type PlatformOrganizationCreateInput,
-  type PlatformOrganizationDetail,
-  type PlatformOrganizationListResponse,
-  type PlatformOrganizationUpdateInput,
+  type PlatformTenantCreateInput,
+  type PlatformTenantDetail,
+  type PlatformTenantListResponse,
+  type PlatformTenantUpdateInput,
   type UniqueQuantityCode as PlatformUniqueQuantityCode,
   type UniqueQuantityCodeCreateInput as PlatformUniqueQuantityCodeCreateInput,
   type UniqueQuantityCodeUpdateInput as PlatformUniqueQuantityCodeUpdateInput,
@@ -161,26 +161,26 @@ export const platformApi = {
     http.get('/platform/admin/dashboard').then((response) => parse(PlatformDashboardResponseSchema, response.data).data),
 
   companies: {
-    list: (filters: CompanyListFilters): Promise<PlatformOrganizationListResponse> =>
+    list: (filters: CompanyListFilters): Promise<PlatformTenantListResponse> =>
       http
         .get('/platform/admin/companies', { params: filters })
-        .then((response) => parse(PlatformOrganizationListResponseSchema, response.data)),
-    get: (companyId: string): Promise<PlatformOrganizationDetail> =>
+        .then((response) => parse(PlatformTenantListResponseSchema, response.data)),
+    get: (companyId: string): Promise<PlatformTenantDetail> =>
       http
         .get(`/platform/admin/companies/${companyId}`)
-        .then((response) => parse(PlatformOrganizationDetailResponseSchema, response.data).data),
-    create: (input: PlatformOrganizationCreateInput): Promise<PlatformOrganizationDetail> => {
-      const payload = PlatformOrganizationCreateSchema.parse(input);
+        .then((response) => parse(PlatformTenantDetailResponseSchema, response.data).data),
+    create: (input: PlatformTenantCreateInput): Promise<PlatformTenantDetail> => {
+      const payload = PlatformTenantCreateSchema.parse(input);
 
       return http
         .post('/platform/admin/companies', payload)
-        .then((response) => parse(PlatformOrganizationDetailResponseSchema, response.data).data);
+        .then((response) => parse(PlatformTenantDetailResponseSchema, response.data).data);
     },
     remove: (companyId: string) => http.delete(`/platform/admin/companies/${companyId}`),
-    update: (companyId: string, input: PlatformOrganizationUpdateInput): Promise<PlatformOrganizationDetail> =>
+    update: (companyId: string, input: PlatformTenantUpdateInput): Promise<PlatformTenantDetail> =>
       http
         .patch(`/platform/admin/companies/${companyId}`, input)
-        .then((response) => parse(PlatformOrganizationDetailResponseSchema, response.data).data),
+        .then((response) => parse(PlatformTenantDetailResponseSchema, response.data).data),
     addDomain: (companyId: string, input: { domain: string }): Promise<PlatformDomain> => {
       const payload = PlatformDomainCreateSchema.parse(input);
 
@@ -312,4 +312,4 @@ export const platformApi = {
   },
 };
 
-export type { PlatformOrganizationListResponse };
+export type { PlatformTenantListResponse };

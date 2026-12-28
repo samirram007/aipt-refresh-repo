@@ -6,7 +6,6 @@ use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
-use App\Modules\CentralModule\v1\Company\Models\CompanyUser;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
@@ -75,11 +74,10 @@ class DemoDataSeeder extends Seeder
                 'owner_name' => 'Ava Patel',
                 'owner_email' => 'ava@northwind.test',
                 'settings' => ['timezone' => 'America/New_York', 'invoiceFooter' => 'Northwind Traders Inc.'],
-                'modules' => ['crm' => true, 'erp' => true, 'documents' => true, 'hr' => false],
+                'modules' => ['erp' => true, 'documents' => true, 'hr' => false],
                 'companies' => [
                     ['name' => 'Northwind East', 'code' => 'NE', 'currency' => 'USD'],
                     ['name' => 'Northwind West', 'code' => 'NW', 'currency' => 'USD'],
-                    ['name' => 'Northwind Services', 'code' => 'NS', 'currency' => 'CAD'],
                 ],
                 'fiscal_years' => [2025 => 'closed', 2026 => 'open'],
                 'domains' => [
@@ -94,14 +92,12 @@ class DemoDataSeeder extends Seeder
                     ['name' => 'Tom Becker', 'email' => 'tom@northwind.test', 'role' => 'user'],
                 ],
                 'access' => [
-                    ['email' => 'ava@northwind.test', 'companies' => ['NE', 'NW', 'NS'], 'role' => 'admin', 'default' => 'NE'],
+                    ['email' => 'ava@northwind.test', 'companies' => ['NE', 'NW'], 'role' => 'admin', 'default' => 'NE'],
                     ['email' => 'noah@northwind.test', 'companies' => ['NW'], 'role' => 'manager', 'default' => 'NW'],
                     ['email' => 'priya@northwind.test', 'companies' => ['NE', 'NW'], 'role' => 'accountant', 'default' => 'NE'],
-                    ['email' => 'tom@northwind.test', 'companies' => ['NS'], 'role' => 'user', 'default' => 'NS'],
+                    ['email' => 'tom@northwind.test', 'companies' => ['NW'], 'role' => 'user', 'default' => 'NW'],
                 ],
                 'company_modules' => [
-                    ['company' => 'NS', 'module' => 'documents', 'enabled' => false],
-                    ['company' => 'NW', 'module' => 'crm', 'enabled' => true],
                 ],
             ],
             [
@@ -114,7 +110,7 @@ class DemoDataSeeder extends Seeder
                 'owner_name' => 'Maya Chen',
                 'owner_email' => 'maya@blueharbor.test',
                 'settings' => ['timezone' => 'Europe/Amsterdam', 'invoiceFooter' => 'Blue Harbor Logistics B.V.'],
-                'modules' => ['crm' => true, 'erp' => false, 'documents' => false, 'hr' => false],
+                'modules' => ['erp' => false, 'documents' => false, 'hr' => false],
                 'companies' => [
                     ['name' => 'Blue Harbor Freight', 'code' => 'BHF', 'currency' => 'EUR'],
                     ['name' => 'Blue Harbor Warehousing', 'code' => 'BHW', 'currency' => 'EUR'],
@@ -133,7 +129,6 @@ class DemoDataSeeder extends Seeder
                     ['email' => 'ruben@blueharbor.test', 'companies' => ['BHW'], 'role' => 'manager', 'default' => 'BHW'],
                 ],
                 'company_modules' => [
-                    ['company' => 'BHW', 'module' => 'crm', 'enabled' => false],
                 ],
             ],
             [
@@ -146,17 +141,15 @@ class DemoDataSeeder extends Seeder
                 'owner_name' => 'Liam Ortiz',
                 'owner_email' => 'liam@sunrise.test',
                 'settings' => ['timezone' => 'America/Los_Angeles', 'invoiceFooter' => 'Sunrise Retail Group LLC'],
-                'modules' => ['crm' => true, 'erp' => true, 'documents' => true, 'hr' => true],
+                'modules' => ['erp' => true, 'documents' => true, 'hr' => true],
                 'companies' => [
                     ['name' => 'Sunrise Stores', 'code' => 'SRS', 'currency' => 'USD'],
                     ['name' => 'Sunrise Online', 'code' => 'SRO', 'currency' => 'USD'],
-                    ['name' => 'Sunrise Wholesale', 'code' => 'SRW', 'currency' => 'MXN'],
                 ],
                 'fiscal_years' => [2024 => 'closed', 2025 => 'closed'],
                 'domains' => [
                     ['domain' => 'sunrise.demo', 'primary' => true, 'company' => null],
                     ['domain' => 'online.sunrise.demo', 'primary' => false, 'company' => 'SRO'],
-                    ['domain' => 'wholesale.sunrise.demo', 'primary' => false, 'company' => 'SRW'],
                 ],
                 'users' => [
                     ['name' => 'Liam Ortiz', 'email' => 'liam@sunrise.test', 'role' => 'admin'],
@@ -164,12 +157,11 @@ class DemoDataSeeder extends Seeder
                     ['name' => 'Omar Haddad', 'email' => 'omar@sunrise.test', 'role' => 'user'],
                 ],
                 'access' => [
-                    ['email' => 'liam@sunrise.test', 'companies' => ['SRS', 'SRO', 'SRW'], 'role' => 'admin', 'default' => 'SRS'],
+                    ['email' => 'liam@sunrise.test', 'companies' => ['SRS', 'SRO'], 'role' => 'admin', 'default' => 'SRS'],
                     ['email' => 'grace@sunrise.test', 'companies' => ['SRO'], 'role' => 'manager', 'default' => 'SRO'],
-                    ['email' => 'omar@sunrise.test', 'companies' => ['SRW'], 'role' => 'user', 'default' => 'SRW'],
+                    ['email' => 'omar@sunrise.test', 'companies' => ['SRO'], 'role' => 'user', 'default' => 'SRO'],
                 ],
                 'company_modules' => [
-                    ['company' => 'SRW', 'module' => 'hr', 'enabled' => false],
                 ],
             ],
         ];
@@ -180,7 +172,7 @@ class DemoDataSeeder extends Seeder
      */
     private function seedTenant(array $data): void
     {
-        $organization = Company::query()->updateOrCreate(
+        $tenant = Company::query()->updateOrCreate(
             ['slug' => $data['slug']],
             [
                 'name' => $data['name'],
@@ -201,9 +193,10 @@ class DemoDataSeeder extends Seeder
 
         foreach ($data['companies'] as $companyData) {
             $companies[$companyData['code']] = PlatformCompany::query()->updateOrCreate(
-                ['company_id' => $organization->id, 'code' => $companyData['code']],
+                ['company_id' => $tenant->id, 'code' => $companyData['code']],
                 [
                     'name' => $companyData['name'],
+                    'subdomain' => strtolower($companyData['code']),
                     'currency' => $companyData['currency'],
                     'is_active' => true,
                 ],
@@ -212,13 +205,33 @@ class DemoDataSeeder extends Seeder
 
         // Drop companies from an older demo set, so the tenant matches this file.
         PlatformCompany::query()
-            ->where('company_id', $organization->id)
+            ->where('company_id', $tenant->id)
             ->whereNotIn('code', array_keys($companies))
             ->get()
             ->each(fn (PlatformCompany $stale) => $stale->delete());
 
+        foreach ($data['users'] as $userData) {
+            User::query()->updateOrCreate(
+                ['email' => $userData['email']],
+                [
+                    'name' => $userData['name'],
+                    'password' => self::DEMO_PASSWORD,
+                    'tenant_id' => $tenant->id,
+                    'role' => $userData['role'],
+                ],
+            );
+        }
+
+        $owner = User::query()->where('email', $data['owner_email'])->first();
+        if ($owner) {
+            $tenant->update(['tenant_id' => $owner->id]);
+        }
+
+        // Company-user access is now stored in each tenant database's users table;
+        // no central company_users rows are created.
+
         foreach ($companies as $code => $company) {
-            $this->seedCompanyDatabase($organization, $company, $data['fiscal_years']);
+            $this->seedCompanyDatabase($tenant, $company, $data['fiscal_years']);
         }
 
         foreach ($data['domains'] as $domainData) {
@@ -227,7 +240,7 @@ class DemoDataSeeder extends Seeder
             TenantDomain::query()->updateOrCreate(
                 ['domain' => $domainData['domain']],
                 [
-                    'tenant_id' => $organization->id,
+                    'tenant_id' => $tenant->id,
                     'company_id' => $company?->id,
                     'is_primary' => (bool) $domainData['primary'],
                     'status' => 'active',
@@ -242,46 +255,7 @@ class DemoDataSeeder extends Seeder
                 CompanyModule::query()->updateOrCreate(
                     ['company_id' => $defaultCompany->id, 'module' => $module],
                     [
-                        'tenant_id' => $organization->id,
                         'is_enabled' => $enabled,
-                    ],
-                );
-            }
-        }
-
-        foreach ($data['users'] as $userData) {
-            User::query()->updateOrCreate(
-                ['email' => $userData['email']],
-                [
-                    'name' => $userData['name'],
-                    'password' => self::DEMO_PASSWORD,
-                    'company_id' => $organization->id,
-                    'role' => $userData['role'],
-                ],
-            );
-        }
-
-        foreach ($data['access'] as $access) {
-            $user = User::query()->where('email', $access['email'])->first();
-
-            if (! $user) {
-                continue;
-            }
-
-            foreach ($access['companies'] as $code) {
-                $company = $companies[$code] ?? null;
-
-                if (! $company) {
-                    continue;
-                }
-
-                CompanyUser::query()->updateOrCreate(
-                    ['company_id' => $company->id, 'user_id' => $user->id],
-                    [
-                        'tenant_id' => $organization->id,
-                        'role' => $access['role'],
-                        'is_default' => $access['default'] === $code,
-                        'status' => 'active',
                     ],
                 );
             }
@@ -297,7 +271,6 @@ class DemoDataSeeder extends Seeder
             CompanyModule::query()->updateOrCreate(
                 ['company_id' => $company->id, 'module' => $override['module']],
                 [
-                    'tenant_id' => $organization->id,
                     'is_enabled' => (bool) $override['enabled'],
                 ],
             );
@@ -310,21 +283,21 @@ class DemoDataSeeder extends Seeder
      *
      * @param  array<int, string>  $fiscalYears  Year => status pairs.
      */
-    private function seedCompanyDatabase(Company $organization, PlatformCompany $company, array $fiscalYears): void
+    private function seedCompanyDatabase(Company $tenant, PlatformCompany $company, array $fiscalYears): void
     {
         if ((string) config('database.connections.tenant.driver') === 'pgsql') {
-            $this->provisionCompanyDatabase($organization, $company, $fiscalYears);
+            $this->provisionCompanyDatabase($tenant, $company, $fiscalYears);
 
             return;
         }
 
-        $this->storeCompanyMetadata($organization, $company, $fiscalYears);
+        $this->storeCompanyMetadata($tenant, $company, $fiscalYears);
     }
 
     /**
      * @param  array<int, string>  $fiscalYears  Year => status pairs.
      */
-    private function provisionCompanyDatabase(Company $organization, PlatformCompany $company, array $fiscalYears): void
+    private function provisionCompanyDatabase(Company $tenant, PlatformCompany $company, array $fiscalYears): void
     {
         $provisioner = app(TenantProvisioner::class);
         $openYear = array_search('open', $fiscalYears, true);
@@ -340,11 +313,11 @@ class DemoDataSeeder extends Seeder
         }
 
         if (! $connection) {
-            $provisioner->provisionCompany($organization, $company, $currentYear);
+            $provisioner->provisionCompany($tenant, $company, $currentYear);
         }
 
         foreach ($fiscalYears as $year => $status) {
-            $provisioner->provisionFiscalYear($organization, $company, (int) $year, $status, $status === 'open');
+            $provisioner->provisionFiscalYear($tenant, $company, (int) $year, $status, $status === 'open');
         }
     }
 
@@ -359,14 +332,14 @@ class DemoDataSeeder extends Seeder
     /**
      * @param  array<int, string>  $fiscalYears  Year => status pairs.
      */
-    private function storeCompanyMetadata(Company $organization, PlatformCompany $company, array $fiscalYears): void
+    private function storeCompanyMetadata(Company $tenant, PlatformCompany $company, array $fiscalYears): void
     {
-        $database = 'company_'.str_replace('-', '_', $organization->slug).'_'.strtolower($company->code);
+        $database = 'company_'.str_replace('-', '_', $tenant->slug).'_'.strtolower($company->code);
 
         $connection = CompanyDatabaseConnection::query()->updateOrCreate(
             ['company_id' => $company->id],
             [
-                'company_id' => $organization->id,
+                'company_id' => $tenant->id,
                 'connection_name' => 'company_'.strtolower($company->code),
                 'database_name' => $database,
                 'schema_name' => 'public',
@@ -383,7 +356,7 @@ class DemoDataSeeder extends Seeder
                     'schema_name' => sprintf('fy_%d_%02d', $year, ($year + 1) % 100),
                 ],
                 [
-                    'company_id' => $organization->id,
+                    'company_id' => $tenant->id,
                     'company_database_connection_id' => $connection->id,
                     'name' => 'FY '.$year,
                     'start_date' => sprintf('%04d-01-01', $year),

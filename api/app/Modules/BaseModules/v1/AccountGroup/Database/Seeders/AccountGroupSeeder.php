@@ -4,12 +4,13 @@ namespace App\Modules\BaseModules\v1\AccountGroup\Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class AccountGroupSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('account_groups')->truncate();
+        DB::connection('tenant')->table('account_groups')->truncate();
 
         $now = now();
 
@@ -70,6 +71,27 @@ class AccountGroupSeeder extends Seeder
             ['id' => 40005, 'name' => 'Cost of Goods Sold', 'code' => 'COGS', 'parent_id' => 40002, 'account_nature_id' => 4, 'description' => 'Expense group for traded items', 'status' => 'active', 'is_system' => true, 'is_hidden' => true, 'created_at' => $now, 'updated_at' => $now],
         ];
 
-        DB::table('account_groups')->insert($groups);
+        $natureCodeMap = [1 => 'AST', 2 => 'LIA', 3 => 'INC', 4 => 'EXP', 5 => 'EQY'];
+        $natures = DB::connection('tenant')->table('account_natures')->pluck('id', 'code');
+        $natureIdMap = [];
+        foreach ($natureCodeMap as $number => $code) {
+            $natureIdMap[$number] = $natures[$code] ?? null;
+        }
+
+        $idMap = [];
+        foreach ($groups as &$group) {
+            $idMap[$group['id']] = (string) Str::uuid();
+            $group['id'] = $idMap[$group['id']];
+        }
+
+        foreach ($groups as &$group) {
+            $group['parent_id'] = $group['parent_id'] !== null ? ($idMap[$group['parent_id']] ?? null) : null;
+            $group['account_nature_id'] = $natureIdMap[$group['account_nature_id']] ?? null;
+            $group['icon'] = $group['icon'] ?? null;
+            $group['created_at'] = $group['created_at'] ?? $now;
+            $group['updated_at'] = $group['updated_at'] ?? $now;
+        }
+
+        DB::connection('tenant')->table('account_groups')->insert($groups);
     }
 }

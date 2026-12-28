@@ -22,13 +22,11 @@ return new class extends Migration
 
         $schema->create('company_modules', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->uuid('tenant_id')->index();
             $table->uuid('company_id')->index();
             $table->string('module');
             $table->boolean('is_enabled')->default(true);
             $table->timestamps();
 
-            $table->foreign('tenant_id')->references('id')->on('companies')->onDelete('cascade');
             $table->foreign('company_id')->references('id')->on('platform_companies')->onDelete('cascade');
             $table->unique(['company_id', 'module']);
         });

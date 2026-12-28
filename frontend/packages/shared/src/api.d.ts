@@ -1,4 +1,4 @@
-import type { AuthCompany, AuthUserFiscalYear, Contact, Deal, Document, DocumentListMeta, DocumentMeta, Lead, Organization, Quotation, ShareableUser, TenantDomain, User } from './erp-types';
+import type { AuthCompany, AuthUserFiscalYear, Document, DocumentListMeta, DocumentMeta, Tenant, ShareableUser, TenantDomain, User } from './erp-types';
 /**
  * API base URL per environment:
  * - local/development/test: VITE_API_BASE_URL from env files
@@ -19,7 +19,7 @@ export declare const API: {
             token?: string;
             accessToken?: string;
             user?: User;
-            organization?: Organization;
+            tenant?: Tenant;
             company?: AuthCompany | null;
             userFiscalYear?: AuthUserFiscalYear | null;
         }>;
@@ -28,8 +28,8 @@ export declare const API: {
             email: string;
             password: string;
             passwordConfirmation: string;
-            organizationName: string;
-            organizationSlug: string;
+            tenantName: string;
+            tenantSlug: string;
             fiscalYear: number;
             domain?: string | null;
             plan?: string | null;
@@ -37,7 +37,7 @@ export declare const API: {
             token?: string;
             accessToken?: string;
             user?: User;
-            organization?: Organization;
+            tenant?: Tenant;
             domain?: string;
             domainUrl?: string;
             database?: string;
@@ -45,10 +45,15 @@ export declare const API: {
         logout: () => Promise<any>;
         me: () => Promise<{
             user: User;
-            organization?: Organization;
+            tenant?: Tenant;
             company?: AuthCompany | null;
             userFiscalYear?: AuthUserFiscalYear | null;
         }>;
+        changePassword: (data: {
+            current_password: string;
+            new_password: string;
+            new_password_confirmation: string;
+        }) => Promise<any>;
         refresh: () => Promise<any>;
     };
     userFiscalYears: {
@@ -138,80 +143,6 @@ export declare const API: {
             }>;
             remove: (documentId: string, userId: string) => Promise<any>;
         };
-    };
-    crm: {
-        contacts: {
-            list: (params?: Record<string, any>) => Promise<{
-                data: Contact[];
-            }>;
-            create: (data: any) => Promise<any>;
-            update: (id: string, data: any) => Promise<any>;
-            remove: (id: string | number) => Promise<any>;
-        };
-        leads: {
-            list: (params?: Record<string, any>) => Promise<{
-                data: Lead[];
-            }>;
-            create: (data: any) => Promise<any>;
-            update: (id: string, data: any) => Promise<any>;
-            remove: (id: string) => Promise<any>;
-            qualify: (id: string, data?: any) => Promise<any>;
-            convert: (id: string, data: {
-                company_id: string;
-                customer_code?: string;
-                idempotency_key?: string;
-            }) => Promise<any>;
-        };
-        opportunities: {
-            list: (params?: Record<string, any>) => Promise<{
-                data: any[];
-            }>;
-            create: (data: any) => Promise<any>;
-            update: (id: string, data: any) => Promise<any>;
-            remove: (id: string) => Promise<any>;
-            submitOrder: (id: string, data: any, idempotencyKey?: string) => Promise<any>;
-        };
-        deals: {
-            list: (params?: Record<string, any>) => Promise<{
-                data: Deal[];
-            }>;
-            create: (data: any) => Promise<any>;
-            update: (id: string, data: any) => Promise<any>;
-            remove: (id: string) => Promise<any>;
-        };
-        quotations: {
-            list: (params?: Record<string, any>) => Promise<{
-                data: Quotation[];
-            }>;
-            create: (data: any) => Promise<any>;
-            update: (id: string, data: any) => Promise<any>;
-            approve: (id: string) => Promise<any>;
-            accept: (id: string) => Promise<any>;
-            revise: (id: string, data: any) => Promise<any>;
-            remove: (id: string) => Promise<any>;
-        };
-        activities: {
-            list: (params?: Record<string, any>) => Promise<{
-                data: any[];
-            }>;
-            create: (data: any) => Promise<any>;
-            update: (id: string, data: any) => Promise<any>;
-            complete: (id: string) => Promise<any>;
-            remove: (id: string) => Promise<any>;
-        };
-        timeline: {
-            forCustomer: (customerId: string) => Promise<{
-                data: any[];
-                erp: any;
-            }>;
-            forContact: (contactId: string) => Promise<{
-                data: any[];
-            }>;
-            forDeal: (dealId: string) => Promise<{
-                data: any[];
-            }>;
-        };
-        submitOrder: (dealId: string, data?: any) => Promise<any>;
     };
     integrations: {
         customers: {

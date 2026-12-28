@@ -94,7 +94,7 @@ export function ShareDocumentModal({ isOpen, onClose, documentId, documentTitle 
             value={userId}
             onChange={setUserId}
             title="Select user"
-            description="Search users in your organization"
+            description="Search users in your tenant"
             placeholder="Select a user…"
             options={[]}
             onSearch={async (query) => {

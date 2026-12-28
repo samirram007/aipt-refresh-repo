@@ -6,7 +6,7 @@ class PermissionRegistry
 {
     public static function permissionsForRole(string $role): array
     {
-        return config("crm_erp.role_permissions.{$role}", []);
+        return config("erp.role_permissions.{$role}", []);
     }
 
     public static function allows(string $role, string $permission): bool
