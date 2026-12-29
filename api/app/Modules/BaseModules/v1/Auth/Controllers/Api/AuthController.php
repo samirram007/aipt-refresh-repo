@@ -2,9 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\Auth\Controllers\Api;
 
+use App\Modules\BaseModules\v1\Auth\Requests\UserLoginRequest;
+use App\Modules\BaseModules\v1\Auth\Requests\UserRegistrationRequest;
 use App\Modules\BaseModules\v1\Auth\Services\AuthService;
-use App\Modules\CentralModule\v1\Tenant\Requests\TenantLoginRequest;
-use App\Modules\CentralModule\v1\Tenant\Requests\TenantRegistrationRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -18,12 +18,12 @@ class AuthController extends Controller
         $this->service = $service;
     }
 
-    public function login(TenantLoginRequest $request): JsonResponse
+    public function login(UserLoginRequest $request): JsonResponse
     {
         return $this->jsonResult($this->service->login($request->validated()));
     }
 
-    public function register(TenantRegistrationRequest $request): JsonResponse
+    public function register(UserRegistrationRequest $request): JsonResponse
     {
         return $this->jsonResult($this->service->register($request->validated()));
     }

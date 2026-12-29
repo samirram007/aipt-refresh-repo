@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
@@ -36,9 +36,9 @@ class User extends Authenticatable implements JWTSubject
     /**
      * Resolve the tenant (company) for this user via the stored domain.
      */
-    public function tenant(): BelongsTo
+    public function tenant(): HasOne
     {
-        return $this->belongsTo(Company::class, 'domain', 'subdomain');
+        return $this->hasOne(Company::class, 'tenant_id', 'id')->oldest('created_at');
     }
 
     /**

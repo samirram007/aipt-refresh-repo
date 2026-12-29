@@ -71,6 +71,16 @@ export declare const API: {
         }>;
     };
     platform: {
+        auth: {
+            login: (data: {
+                email: string;
+                password: string;
+            }) => Promise<{
+                token?: string;
+                accessToken?: string;
+                user?: any;
+            }>;
+        };
         company: () => Promise<{
             data: any;
         }>;
@@ -101,6 +111,71 @@ export declare const API: {
                 currency?: string;
                 isActive?: boolean;
             }) => Promise<any>;
+        };
+    };
+    tenant: {
+        auth: {
+            login: (data: {
+                email: string;
+                password: string;
+            }) => Promise<{
+                token?: string;
+                accessToken?: string;
+                user?: any;
+                tenant?: any;
+            }>;
+            register: (data: {
+                name: string;
+                email: string;
+                password: string;
+                passwordConfirmation: string;
+            }) => Promise<{
+                token?: string;
+                accessToken?: string;
+                user?: any;
+                tenant?: any;
+            }>;
+        };
+        companies: {
+            list: () => Promise<{
+                data: any[];
+            }>;
+            create: (data: {
+                name: string;
+                code: string;
+                domain?: string;
+                currency?: string;
+                isActive?: boolean;
+                fiscalYear?: number;
+            }) => Promise<{
+                data: any;
+            }>;
+            domains: {
+                list: (companyId: string) => Promise<{
+                    data: any[];
+                }>;
+                create: (companyId: string, data: {
+                    domain: string;
+                }) => Promise<{
+                    data: any;
+                }>;
+                remove: (companyId: string, domainId: string) => Promise<any>;
+            };
+        };
+        modules: {
+            list: () => Promise<{
+                data: any[];
+            }>;
+            update: (module: string, enabled: boolean) => Promise<{
+                data: any;
+            }>;
+        };
+        domain: {
+            update: (data: {
+                domain: string;
+            }) => Promise<{
+                data: any;
+            }>;
         };
     };
     documents: {

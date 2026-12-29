@@ -15,8 +15,6 @@ Generated from the migration files. Run `php artisan test --filter=MigrationOrde
 | 6 | Application modules | `2026_12_27_000430_create_app_module_features_table.php` |    
 | 7 | Company type | `2026_12_27_000410_create_company_types_table.php` |
 | 8 | Company | `2025_03_28_002418_create_companies_table.php` |
-| 9 | Company database registry | `2026_12_27_000300_company_database_connections_table.php` |
-| 10 | Fiscal year registry | `2026_12_27_000310_fiscalyear_create_fiscal_year_registry_table.php` |
 | 11 | Queue infrastructure | `2026_12_27_000320_create_queue_tables.php` | 
 | 21 | Company (tenant) | `2026_12_27_000820_platform_create_company_modules_table.php` | 
 | 24 | Central reference data | `2026_12_27_002000_reference_create_reference_tables.php` |

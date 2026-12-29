@@ -9,13 +9,25 @@ use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class CompanyController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $tenant = $this->tenant($request);
+        $context = TenantContext::fromRequest($request);
+        $tenant = $context->tenantId !== '' ? Company::query()->find($context->tenantId) : null;
+
+        if (! $tenant) {
+            return response()->json([
+                'status' => true,
+                'code' => 200,
+                'message' => 'Companies fetched successfully',
+                'data' => [],
+            ]);
+        }
+
         $userId = $request->user()?->getKey() ? (string) $request->user()->getKey() : '';
 
         $companies = CompanyAccessFacade::companiesForUser($tenant, $userId)
@@ -46,6 +58,7 @@ class CompanyController extends Controller
                 Rule::unique('central.companies', 'code')
                     ->where(fn ($query) => $query->where('tenant_id', $tenant->id)),
             ],
+            'domain' => ['sometimes', 'nullable', 'string', 'max:253'],
             'subdomain' => ['sometimes', 'nullable', 'string', 'max:63', 'regex:/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/'],
             'currency' => ['nullable', 'string', 'size:3'],
             'isActive' => ['nullable', 'boolean'],
@@ -68,10 +81,27 @@ class CompanyController extends Controller
     private function tenant(Request $request): Company
     {
         $context = TenantContext::fromRequest($request);
-        $tenant = Company::query()->find($context->tenantId);
+        $tenant = $context->tenantId !== '' ? Company::query()->find($context->tenantId) : null;
 
         if (! $tenant) {
-            abort(404, 'Company not found.');
+            $user = $request->user();
+            if ($user && ! empty($user->domain)) {
+                $tenant = Company::query()->firstOrCreate(
+                    ['tenant_id' => $user->getKey()],
+                    [
+                        'name' => $user->name,
+                        'code' => strtoupper(substr(preg_replace('/[^a-zA-Z]/', '', (string) $user->name), 0, 6)) ?: 'TENANT',
+                        'slug' => Str::slug($user->name) ?: 'tenant',
+                        'subdomain' => Str::slug($user->name) ?: 'tenant',
+                        'domain' => $user->domain,
+                        'status' => 'active',
+                    ],
+                );
+            }
+        }
+
+        if (! $tenant) {
+            abort(422, 'Set the tenant domain before creating a company.');
         }
 
         return $tenant;

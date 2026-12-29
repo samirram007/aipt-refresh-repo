@@ -4,7 +4,6 @@ namespace App\Modules\TransactionModules\v1\ERP\Services;
 
 use App\Enums\ActiveInactive;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Services\TenantSchemaManager;
 use Illuminate\Support\Facades\Config;
@@ -28,10 +27,7 @@ class FiscalYearService
             abort(422, 'Company does not belong to this tenant.');
         }
 
-        $connection = CompanyDatabaseConnection::query()
-            ->where('company_id', $company->id)
-            ->where('is_active', true)
-            ->first();
+        $connection = $company;
 
         return $this->withCompanyDatabase($tenant, $connection, function () use ($tenantId, $companyId, $connection, $data) {
             $id = (string) Str::uuid7();
@@ -95,7 +91,7 @@ class FiscalYearService
         });
     }
 
-    private function withCompanyDatabase(Company $tenant, ?CompanyDatabaseConnection $connection, callable $callback): mixed
+    private function withCompanyDatabase(Company $tenant, ?Company $connection, callable $callback): mixed
     {
         $previousTenantConfig = (array) config('database.connections.tenant');
         $previousDefault = (string) config('database.default');
@@ -103,7 +99,7 @@ class FiscalYearService
 
         if ($driver === 'pgsql') {
             $config = $previousTenantConfig;
-            $config['database'] = $connection?->database_name
+            $config['database'] = $connection?->tenant_database
                 ?: ($tenant->tenant_database ?: 'tenant_'.$tenant->slug);
             $config['search_path'] = 'public';
 

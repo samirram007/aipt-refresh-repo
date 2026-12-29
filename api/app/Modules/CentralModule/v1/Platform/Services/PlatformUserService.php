@@ -7,12 +7,14 @@ use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Services\CompanyService;
+use App\Modules\CentralModule\v1\Platform\Contracts\PlatformUserServiceInterface;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
+use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
 use App\Services\TenantProvisioner;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-class PlatformUserService
+class PlatformUserService implements PlatformUserServiceInterface
 {
     public function __construct(
         private CompanyService $companies,
@@ -149,7 +151,7 @@ class PlatformUserService
             abort(422, 'The tenant slug has already been taken.');
         }
 
-        if (User::query()->where('email', (string) $data['ownerEmail'])->exists()) {
+        if (Tenant::query()->where('email', (string) $data['ownerEmail'])->exists()) {
             abort(422, 'The owner email has already been taken.');
         }
 
@@ -167,7 +169,7 @@ class PlatformUserService
             'is_group_company' => false,
         ]);
 
-        $owner = User::query()->create([
+        $owner = Tenant::query()->create([
             'name' => (string) $data['ownerName'],
             'email' => (string) $data['ownerEmail'],
             'password' => (string) ($data['ownerPassword'] ?? Str::random(16)),
@@ -207,7 +209,7 @@ class PlatformUserService
     {
         $this->provisioner->deprovision($tenant);
 
-        User::query()->where('domain', $tenant->subdomain)->delete();
+        Tenant::query()->where('domain', $tenant->subdomain)->delete();
 
         $tenant->forceDelete();
     }
@@ -219,7 +221,7 @@ class PlatformUserService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function createFiscalYear(Company $tenant, Company $company, array $data): array
+    public function createFiscalYear(Tenant $tenant, Company $company, array $data): array
     {
         $year = isset($data['year']) ? (int) $data['year'] : (int) date('Y');
         $name = isset($data['name']) && $data['name'] !== ''
@@ -244,7 +246,7 @@ class PlatformUserService
         }
 
         $registry = $this->provisioner->provisionFiscalYear(
-            $tenant,
+
             $company,
             $year,
             $status,

@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Jobs\Concerns\RunsInTenantContext;
 use App\Jobs\Middleware\ResolveTenantJobContext;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Services\CompanyService;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformCompany;
@@ -63,7 +62,7 @@ class DynamicTenantDatabaseTest extends TestCase
             'timezone' => 'Asia/Kolkata',
         ]);
 
-        $connection = CompanyDatabaseConnection::query()->where('company_id', $company->id)->firstOrFail();
+        $connection = $company;
         $registry = FiscalYearRegistry::query()->where('company_id', $company->id)->firstOrFail();
 
         return [

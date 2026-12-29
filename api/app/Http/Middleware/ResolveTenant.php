@@ -3,8 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
+use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class ResolveTenant
@@ -14,19 +16,78 @@ class ResolveTenant
         $tenant = null;
         $company = null;
 
+        // Resolve by the full host. A company-level domain maps to the company
+        // and the company database. A tenant-level domain maps to the tenant.
+        $host = strtolower($request->getHost());
+        $candidates = array_values(array_unique(array_filter([
+            $host,
+            $this->withoutLocalDomain($host),
+        ])));
+
+        if ($candidates !== []) {
+            // Company-level domain (companies.domain).
+            $company = Company::query()
+                ->whereIn('domain', $candidates)
+                ->where('status', 'active')
+                ->first();
+
+            if ($company) {
+                $tenant = $company->tenant_id
+                    ? Company::query()->find($company->tenant_id)
+                    : $company;
+            }
+
+            // Tenant-level domain (tenants.domain).
+            if (! $tenant) {
+                $tenantRow = Tenant::query()->whereIn('domain', $candidates)->first();
+
+                if ($tenantRow) {
+                    $rootCompany = Company::query()
+                        ->where('subdomain', $tenantRow->domain)
+                        ->where('status', 'active')
+                        ->first();
+
+                    if (! $rootCompany) {
+                        $rootCompany = Company::query()
+                            ->where('tenant_id', $tenantRow->id)
+                            ->where('status', 'active')
+                            ->first();
+                    }
+
+                    if (! $rootCompany) {
+                        $rootCompany = Company::query()
+                            ->where('owner_email', $tenantRow->email)
+                            ->where('status', 'active')
+                            ->first();
+                    }
+
+                    $tenant = $rootCompany ?: $tenantRow;
+                }
+            }
+        }
+
         // Try to resolve from subdomain (e.g., acme.yourdomain.com)
         if (! $tenant) {
-            $parts = explode('.', strtolower($request->getHost()));
+            $parts = explode('.', $host);
 
             if (count($parts) > 2) {
                 $subdomain = $parts[0];
-                $tenant = Company::where('subdomain', $subdomain)->where('status', 'active')->first()
+                $matched = Company::where('subdomain', $subdomain)->where('status', 'active')->first()
                     ?: Company::where('slug', $subdomain)->where('status', 'active')->first();
+
+                if ($matched) {
+                    if ($matched->tenant_id) {
+                        $company = $matched;
+                        $tenant = Company::query()->find($matched->tenant_id);
+                    } else {
+                        $tenant = $matched;
+                    }
+                }
             }
         }
 
         // Try to resolve from authenticated user's JWT claims
-        if (! $tenant && $user = auth()->user()) {
+        if (! $tenant && $user = Auth::user()) {
             $tenant = $user->tenant;
         }
 
@@ -38,11 +99,6 @@ class ResolveTenant
         // Try to resolve from the X-Tenant-Id header (legacy alias of the tenant company id)
         if (! $tenant && $orgId = $request->header('X-Tenant-Id')) {
             $tenant = Company::where('id', $orgId)->where('status', 'active')->first();
-        }
-
-        // Try to resolve from the X-Tenant-Id header (alias of the tenant company id)
-        if (! $tenant && $tenantId = $request->header('X-Tenant-Id')) {
-            $tenant = Company::where('id', $tenantId)->where('status', 'active')->first();
         }
 
         if ($tenant) {

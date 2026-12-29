@@ -4,10 +4,9 @@ namespace Database\Seeders;
 
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
+use App\Modules\CentralModule\v1\Platform\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
 use App\Services\TenantProvisioner;
 use Illuminate\Database\Seeder;

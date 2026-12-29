@@ -18,6 +18,8 @@ class CompanyRequest extends FormRequest
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
+            'currency_id' => ['required', 'integer', 'exists:currencies,id'],
+            'domain' => ['sometimes', 'nullable', 'string', 'max:255', Rule::unique('companies')],
             'status' => ['sometimes', 'required', 'string', Rule::in(ActiveInactive::getValues())],
         ];
 

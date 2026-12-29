@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('code')->unique()->nullable();
             $table->string('domain')->nullable()->unique();
-            $table->foreignUuid('currency_id')->constrained('currencies')->index();
+            $table->uuid('currency_id')->nullable()->index();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

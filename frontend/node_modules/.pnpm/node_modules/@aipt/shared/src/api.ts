@@ -119,7 +119,10 @@ export const API = {
   },
 
   platform: {
-    company: () => unwrap(api.get<{ data: any }>('/platform/company')),
+    auth: {
+      login: (data: { email: string; password: string }) => unwrap(api.post<{ token?: string; accessToken?: string; user?: any }>('/platform/auth/login', data)),
+    },
+    company: () => unwrap(api.get<{ data: any }>('/tenant/companies')),
     domains: {
       list: () => unwrap(api.get<{ data: TenantDomain[] }>('/platform/domains')),
       create: (data: { domain: string }) => unwrap(api.post<{ data: TenantDomain }>('/platform/domains', data)),
@@ -129,6 +132,44 @@ export const API = {
     companies: {
       list: (params?: Record<string, any>) => unwrap(api.get<{ data: any[] }>('/platform/companies', { params })),
       create: (data: { name: string; code: string; currency?: string; isActive?: boolean }) => unwrap(api.post('/platform/companies', data)),
+    },
+  },
+
+  tenant: {
+    auth: {
+      login: (data: { email: string; password: string }) => unwrap(api.post<{ token?: string; accessToken?: string; user?: any; tenant?: any }>('/tenants/auth/login', data)),
+      register: (data: { name: string; email: string; password: string; passwordConfirmation: string }) => unwrap(api.post<{ token?: string; accessToken?: string; user?: any; tenant?: any }>('/tenants/auth/register', data)),
+      logout: () => unwrap(api.post('/tenants/auth/logout')),
+      me: () => unwrap(api.get<{ tenant?: Tenant }>('/tenants/auth/me')),
+    },
+ 
+    companies: {
+      list: () => unwrap(api.get<{ data: any[] }>('/tenant/companies')),
+      create: (data: {
+        name: string;
+        code: string;
+        domain?: string;
+        currency?: string;
+        isActive?: boolean;
+        fiscalYear?: number;
+      }) => unwrap(api.post<{ data: any }>('/tenant/companies', data)),
+      domains: {
+        list: (companyId: string) =>
+          unwrap(api.get<{ data: any[] }>(`/tenant/companies/${companyId}/domains`)),
+        create: (companyId: string, data: { domain: string }) =>
+          unwrap(api.post<{ data: any }>(`/tenant/companies/${companyId}/domains`, data)),
+        remove: (companyId: string, domainId: string) =>
+          unwrap(api.delete(`/tenant/companies/${companyId}/domains/${domainId}`)),
+      },
+    },
+    modules: {
+      list: () => unwrap(api.get<{ data: any[] }>('/tenant/modules')),
+      update: (module: string, enabled: boolean) =>
+        unwrap(api.patch<{ data: any }>(`/tenant/modules/${encodeURIComponent(module)}`, { enabled })),
+    },
+    domain: {
+      update: (data: { domain: string }) =>
+        unwrap(api.put<{ data: any }>('/tenant/domain', data)),
     },
   },
 

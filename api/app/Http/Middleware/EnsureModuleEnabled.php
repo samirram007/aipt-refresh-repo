@@ -17,7 +17,7 @@ class EnsureModuleEnabled
         $context = TenantContext::fromRequest($request);
 
         if ($context->companyId) {
-            $tenant = Company::query()->find($context->tenantId);
+            $tenant = $context->tenantId ? Company::query()->find($context->tenantId) : null;
             $company = Company::query()
                 ->where('tenant_id', $context->tenantId)
                 ->where('id', $context->companyId)

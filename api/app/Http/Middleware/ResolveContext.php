@@ -24,7 +24,25 @@ class ResolveContext
             return $next($request);
         }
 
-        $tenant = Company::find($user->tenantId);
+        $tenant = $request->attributes->get('tenant');
+
+        if (! ($tenant instanceof Company)) {
+            $tenant = $user->tenantId ? Company::find($user->tenantId) : null;
+        }
+
+        if (! $tenant && ! empty($user->domain)) {
+            $tenant = Company::query()
+                ->where('tenant_id', $user->getKey())
+                ->orderBy('created_at')
+                ->first();
+        }
+
+        if (! $tenant && ! empty($user->email)) {
+            $tenant = Company::query()
+                ->whereNull('tenant_id')
+                ->where('owner_email', $user->email)
+                ->first();
+        }
 
         if (! $tenant) {
             abort(403, 'Tenant not found.');
@@ -41,7 +59,9 @@ class ResolveContext
         }
 
         try {
-            $this->tenants->configure($tenant, $request, $fiscalYearId);
+            $context = $this->tenants->configure($tenant, $request, $fiscalYearId);
+            $request->attributes->set('tenant', $tenant);
+            $request->attributes->set('tenant_context', $context);
 
             return $next($request);
         } finally {

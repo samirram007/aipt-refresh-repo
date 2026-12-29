@@ -2,20 +2,21 @@
 
 use App\Modules\CentralModule\v1\Tenant\Controllers\Api\TenantAuthController;
 use App\Modules\CentralModule\v1\Tenant\Controllers\Api\TenantController;
-use App\Modules\CentralModule\v1\Tenant\Controllers\Api\TenantDomainController;
+use App\Modules\CentralModule\v1\Tenant\Controllers\Api\TenantModuleController;
+use App\Modules\CentralModule\v1\Tenant\Controllers\Api\TenantProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:jwt', 'context'])->prefix('platform/domains')->group(function () {
-    Route::get('/', [TenantDomainController::class, 'index']);
-    Route::get('check', [TenantDomainController::class, 'check']);
-    Route::post('/', [TenantDomainController::class, 'store']);
-    Route::delete('{id}', [TenantDomainController::class, 'destroy']);
+Route::middleware('auth:tenant')->prefix('tenant')->group(function () {
+    Route::get('modules', [TenantModuleController::class, 'index']);
+    Route::patch('modules/{module}', [TenantModuleController::class, 'update']);
+
+    Route::put('domain', [TenantProfileController::class, 'updateDomain']);
 });
 
-Route::prefix('tenant/auth')->group(function () {
+Route::prefix('tenants/auth')->group(function () {
     Route::post('login', [TenantAuthController::class, 'login']);
     Route::post('register', [TenantAuthController::class, 'register']);
-    Route::post('logout', [TenantAuthController::class, 'logout'])->middleware('auth:jwt');
+    Route::post('logout', [TenantAuthController::class, 'logout'])->middleware('auth:tenant');
 });
 
 Route::middleware('auth:platform')->group(function () {

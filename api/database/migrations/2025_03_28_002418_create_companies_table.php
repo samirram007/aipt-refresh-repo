@@ -9,9 +9,6 @@ return new class extends Migration
 {
     protected $connection = 'central';
 
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::connection('central')->create('companies', function (Blueprint $table) {
@@ -20,7 +17,6 @@ return new class extends Migration
             $table->string('name')->unique();
             $table->string('code')->nullable()->unique();
             $table->string('mailing_name')->nullable();
-            // $table->string('address')->nullable();
             $table->string('phone_no')->nullable();
             $table->string('mobile_no')->nullable();
             $table->string('email')->nullable();
@@ -33,14 +29,12 @@ return new class extends Migration
             $table->string('pan_no')->nullable();
             $table->string('logo')->nullable();
             $table->uuid('currency_id')->nullable();
-            // $table->uuid('country_id')->nullable();
-            // $table->uuid('state_id')->nullable();
-            // $table->string('city')->nullable();
-            // $table->string('zip_code')->nullable();
-            $table->string('tenant_database')->nullable();
+
             $table->string('slug')->unique();
             $table->string('subdomain')->unique()->nullable();
-            $table->string('schema_name');
+            $table->string('domain')->unique()->nullable();
+            $table->string('tenant_database')->nullable();
+            $table->string('schema_name')->default('public');
             $table->string('plan')->default('starter');
             $table->integer('fiscal_year')->nullable();
 
@@ -54,13 +48,9 @@ return new class extends Migration
             $table->string('status')->default(ActiveInactive::Active->value);
             $table->softDeletes();
             $table->timestamps();
-
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::connection('central')->dropIfExists('companies');

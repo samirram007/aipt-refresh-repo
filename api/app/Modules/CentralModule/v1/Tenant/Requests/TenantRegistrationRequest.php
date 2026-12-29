@@ -15,14 +15,9 @@ class TenantRegistrationRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:central.tenants,email'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:tenants,email'],
             'password' => ['required', 'string', 'min:6', 'same:passwordConfirmation'],
             'passwordConfirmation' => ['required', 'string'],
-            'tenantName' => ['nullable', 'string', 'max:255'],
-            'tenantSlug' => ['nullable', 'string', 'max:63', 'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/'],
-            'fiscalYear' => ['nullable', 'integer', 'min:2000', 'max:2100'],
-            'domain' => ['nullable', 'string', 'max:253'],
-            'plan' => ['nullable', 'string', 'max:50'],
         ];
     }
 

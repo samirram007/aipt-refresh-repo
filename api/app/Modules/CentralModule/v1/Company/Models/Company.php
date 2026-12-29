@@ -5,14 +5,12 @@ namespace App\Modules\CentralModule\v1\Company\Models;
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\CompanyType\Models\CompanyType;
 use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
-use App\Modules\CentralModule\v1\Tenant\Models\TenantDomain;
 use App\Support\CentralBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -25,10 +23,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'code',
     'slug',
     'subdomain',
-    'schema_name',
+    'domain',
     'tenant_database',
-    'fiscal_year',
+    'schema_name',
     'plan',
+    'fiscal_year',
     'status',
     'owner_name',
     'owner_email',
@@ -38,6 +37,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'email',
     'website',
     'company_type_id',
+    'cin_no',
+    'tin_no',
+    'tan_no',
+    'gst_no',
+    'pan_no',
+    'logo',
     'currency_id',
     'settings',
     'limits',
@@ -88,23 +93,13 @@ class Company extends CentralBaseModel
         return $this->hasMany(Company::class, 'tenant_id', 'id');
     }
 
+    public function fiscalYears(): HasMany
+    {
+        return $this->hasMany(FiscalYearRegistry::class, 'company_id', 'id');
+    }
+
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'tenant_id');
-    }
-
-    public function domains(): HasMany
-    {
-        return $this->hasMany(TenantDomain::class, 'tenant_id');
-    }
-
-    public function databaseConnection(): HasOne
-    {
-        return $this->hasOne(CompanyDatabaseConnection::class, 'company_id');
-    }
-
-    public function fiscalYears(): HasMany
-    {
-        return $this->hasMany(FiscalYearRegistry::class, 'company_id');
     }
 }

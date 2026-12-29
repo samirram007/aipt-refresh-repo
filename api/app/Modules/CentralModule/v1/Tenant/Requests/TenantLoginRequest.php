@@ -15,7 +15,7 @@ class TenantLoginRequest extends FormRequest
     {
         return [
 
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'exists:tenants,email'],
             'password' => ['required', 'string', 'min:6'],
         ];
     }

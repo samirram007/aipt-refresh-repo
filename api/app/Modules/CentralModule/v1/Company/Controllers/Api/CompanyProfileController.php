@@ -4,8 +4,9 @@ namespace App\Modules\CentralModule\v1\Company\Controllers\Api;
 
 use App\Modules\CentralModule\v1\Company\Facades\CompanyFacade;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Platform\Facades\PlatformUserFacade;
-use App\Modules\CentralModule\v1\Tenant\Facades\TenantDomainFacade;
+use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
+use App\Modules\CentralModule\v1\Company\Services\CompanyDomainService;
+use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,8 @@ use Illuminate\Routing\Controller;
 
 class CompanyProfileController extends Controller
 {
+    public function __construct(private CompanyDomainService $domains) {}
+
     public function show(Request $request): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
@@ -24,34 +27,23 @@ class CompanyProfileController extends Controller
 
         $tenant->loadMissing(['companies']);
 
-        $primaryDomain = $tenant->subdomain;
-        $baseDomain = (string) config('platform.domain', 'localhost');
-        $domain = $primaryDomain ? $primaryDomain.'.'.$baseDomain : null;
-
-        $payload = PlatformUserFacade::companySummary($tenant);
-        $payload['domain'] = $domain;
-        $payload['domainUrl'] = $domain ? $this->domainUrl($domain) : null;
-        if ($domain !== null) {
-            TenantDomainFacade::ensurePrimary($tenant->id, $domain);
+        $domain = $this->domains->tenantDomainFor($tenant) ?? $tenant->subdomain;
+        if ($domain && ! Tenant::query()->where('domain', $domain)->exists()) {
+            $domain = null;
         }
 
-        $payload['domains'] = TenantDomainFacade::listForTenant($tenant->id)
-            ->map(fn ($item) => [
-                'id' => $item->id,
-                'tenantId' => $item->tenant_id,
-                'domain' => $item->domain,
-                'isPrimary' => (bool) $item->is_primary,
-                'status' => $item->status,
-                'verifiedAt' => $item->verified_at?->toISOString(),
-                'createdAt' => $item->created_at?->toISOString(),
-                'updatedAt' => $item->updated_at?->toISOString(),
-            ])
-            ->values()
-            ->all();
-        $payload['companies'] = $tenant->companies
-            ->map(fn (Company $company) => CompanyFacade::companyPayload($company))
-            ->values()
-            ->all();
+        $domains = $domain ? [[
+            'id' => $tenant->id,
+            'tenantId' => $tenant->id,
+            'domain' => $domain,
+            'isPrimary' => true,
+            'status' => 'active',
+            'verifiedAt' => null,
+            'createdAt' => $tenant->created_at?->toISOString(),
+            'updatedAt' => $tenant->updated_at?->toISOString(),
+        ]] : [];
+
+        $payload = $this->tenantPayload($tenant, $domain, $domains);
 
         return response()->json([
             'status' => true,
@@ -59,6 +51,56 @@ class CompanyProfileController extends Controller
             'message' => 'Company fetched successfully',
             'data' => $payload,
         ]);
+    }
+
+    /**
+     * Build the tenant profile from the Company module data. This controller
+     * does not depend on the platform admin services.
+     *
+     * @param  array<int, array<string, mixed>>  $domains
+     * @return array<string, mixed>
+     */
+    private function tenantPayload(Company $tenant, ?string $domain, array $domains): array
+    {
+        $companyIds = collect([$tenant->id])
+            ->merge($tenant->companies->pluck('id'))
+            ->unique()
+            ->values()
+            ->all();
+
+        $enabledModulesCount = CompanyModule::query()
+            ->whereIn('company_id', $companyIds)
+            ->where('is_enabled', true)
+            ->distinct('module')
+            ->count('module');
+
+        return [
+            'id' => $tenant->id,
+            'name' => $tenant->name,
+            'slug' => $tenant->slug,
+            'subdomain' => $tenant->subdomain,
+            'tenantDatabase' => $tenant->tenant_database,
+            'schemaName' => $tenant->schema_name,
+            'plan' => $tenant->plan,
+            'status' => $tenant->status,
+            'fiscalYear' => $tenant->fiscal_year,
+            'settings' => (array) ($tenant->settings ?? []),
+            'ownerName' => $tenant->owner_name,
+            'ownerEmail' => $tenant->owner_email,
+            'primaryDomain' => $domain ?? $tenant->subdomain,
+            'domainsCount' => count($domains),
+            'companiesCount' => $tenant->companies->count(),
+            'enabledModulesCount' => $enabledModulesCount,
+            'createdAt' => $tenant->created_at?->toISOString(),
+            'updatedAt' => $tenant->updated_at?->toISOString(),
+            'domain' => $domain,
+            'domainUrl' => $domain ? $this->domainUrl($domain) : null,
+            'domains' => $domains,
+            'companies' => $tenant->companies
+                ->map(fn (Company $company) => CompanyFacade::companyPayload($company))
+                ->values()
+                ->all(),
+        ];
     }
 
     private function domainUrl(string $domain): string

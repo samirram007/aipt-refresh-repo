@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Modules\BaseModules\v1\FiscalYear\Models\FiscalYear;
 use App\Modules\BaseModules\v1\UserFiscalYear\Models\UserFiscalYear;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Services\CompanyAccessService;
 use App\Support\TenantContext;
@@ -62,11 +61,9 @@ class TenantDatabaseManager
         $this->captureOriginalConfig();
 
         $company = $this->resolveCompany($tenant, $companyId, $userId);
-        $databaseConnection = $company
-            ? CompanyDatabaseConnection::query()->where('company_id', $company->id)->where('is_active', true)->first()
-            : null;
+        $databaseConnection = $company;
 
-        $database = $databaseConnection?->database_name
+        $database = $databaseConnection?->tenant_database
             ?: ($tenant->tenant_database ?: 'tenant_'.$tenant->slug);
 
         if (! $company && $fiscalYearId) {
@@ -139,7 +136,7 @@ class TenantDatabaseManager
             userId: $userId,
             role: $role,
             fiscalYearId: $resolvedFiscalYearId ?: null,
-            companyDatabaseId: $databaseConnection?->id ? (string) $databaseConnection->id : null,
+            companyDatabaseId: $company?->id ? (string) $company->id : null,
             database: $database,
             schema: $schema,
             connection: 'tenant',
@@ -230,12 +227,12 @@ class TenantDatabaseManager
             ->resolveCompany($tenant, $companyId, $userId);
     }
 
-    public function configureConnection(string $database, string $schema, ?CompanyDatabaseConnection $connection = null): void
+    public function configureConnection(string $database, string $schema, ?Company $connection = null): void
     {
         $this->applyConnection($database, $schema, $connection);
     }
 
-    private function applyConnection(string $database, string $schema, ?CompanyDatabaseConnection $connection): void
+    private function applyConnection(string $database, string $schema, ?Company $connection): void
     {
         $this->assertValidDatabase($database);
 

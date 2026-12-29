@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Modules\CentralModule\v1\AppModule\Models\AppModule;
 use App\Modules\CentralModule\v1\AppModuleFeature\Models\AppModuleFeature;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\CompanyType\Models\CompanyType;
@@ -44,7 +43,6 @@ class CentralModelConnectionTest extends TestCase
             AppModule::class,
             AppModuleFeature::class,
             Company::class,
-            CompanyDatabaseConnection::class,
             CompanyModule::class,
             FiscalYearRegistry::class,
             PlatformCompany::class,

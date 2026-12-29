@@ -25,7 +25,6 @@ class Tenant extends Authenticatable implements JWTSubject
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -37,7 +36,9 @@ class Tenant extends Authenticatable implements JWTSubject
 
     public function getTenantIdAttribute(): ?string
     {
-        return $this->tenant?->id;
+        return Company::query()
+            ->where('tenant_id', $this->getKey())
+            ->value('id');
     }
 
     public function getJWTIdentifier()

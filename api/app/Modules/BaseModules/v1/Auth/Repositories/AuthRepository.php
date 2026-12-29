@@ -10,6 +10,7 @@ use App\Modules\CentralModule\v1\Currency\Models\Currency;
 use App\Services\TenantDatabaseManager;
 use App\Services\TenantProvisioner;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use PHPOpenSourceSaver\JWTAuth\Exceptions\JWTException;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 
@@ -42,7 +43,7 @@ class AuthRepository implements AuthInterface
 
         return [
             'user' => $this->userPayload($user),
-            'tenant' => $this->tenantPayload($user?->tenant),
+            'tenant' => $this->tenantPayload($user?->tenant, $user?->domain),
             'token' => $token,
             ...$this->authContextPayload($user),
             'status' => 200,
@@ -55,23 +56,45 @@ class AuthRepository implements AuthInterface
         $email = (string) ($data['email'] ?? '');
         $password = (string) ($data['password'] ?? '');
 
+        $slug = $this->uniqueTenantSlug($name);
+
         $user = User::query()->create([
             'name' => $name,
             'email' => $email,
-            'password' => Hash::make($password),
+            'password' => $password,
             'domain' => null,
             'role' => 'admin',
         ]);
 
+        $tenant = Company::query()->create([
+            'tenant_id' => $user->id,
+            'name' => $name,
+            'code' => strtoupper(Str::slug($name, '')),
+            'slug' => $slug,
+            'subdomain' => $slug,
+            'currency_id' => Currency::query()->where('code', 'USD')->value('id'),
+            'status' => 'active',
+        ]);
+
+        $result = $this->provisioner->provision($tenant, $user, [
+            'domain' => $slug.'.'.(string) config('platform.domain', 'localhost'),
+        ]);
+
+        $domain = $result['domain'];
+
+        $user->domain = $domain;
+        $user->save();
+
         $token = JWTAuth::fromUser($user);
 
         return [
-            'token' => $token,
             'user' => $this->userPayload($user),
-            'tenant' => null,
-            'domain' => null,
-            'domainUrl' => null,
-            'database' => null,
+            'tenant' => $this->tenantPayload($result['company'], $domain),
+            'token' => $token,
+            'domain' => $domain,
+            'domainUrl' => $result['domainUrl'],
+            'database' => $result['database'],
+            ...$this->authContextPayload($user),
             'status' => 201,
         ];
     }
@@ -84,8 +107,7 @@ class AuthRepository implements AuthInterface
         $slug = $base;
         $suffix = 2;
 
-        while (in_array($slug, $reserved, true)
-            || Company::query()->where('slug', $slug)->orWhere('subdomain', $slug)->exists()) {
+        while (Company::query()->where('slug', $slug)->orWhere('subdomain', $slug)->exists()) {
             $slug = $base.'-'.$suffix;
             $suffix++;
         }
@@ -113,24 +135,6 @@ class AuthRepository implements AuthInterface
         }
     }
 
-    public function changePassword(string $currentPassword, string $newPassword): array
-    {
-        $user = JWTAuth::user();
-
-        if (! $user) {
-            return ['error' => ['message' => 'Unauthenticated'], 'status' => 401];
-        }
-
-        if (! Hash::check($currentPassword, $user->password)) {
-            return ['error' => ['current_password' => ['Current password is incorrect']], 'status' => 422];
-        }
-
-        $user->password = Hash::make($newPassword);
-        $user->save();
-
-        return ['status' => 200, 'message' => 'Password changed successfully'];
-    }
-
     public function me(): array
     {
         $authUser = auth('jwt')->user();
@@ -149,7 +153,7 @@ class AuthRepository implements AuthInterface
 
         return [
             'user' => $this->userPayload($user),
-            'tenant' => $this->tenantPayload($user->tenant),
+            'tenant' => $this->tenantPayload($user->tenant, $user->domain),
             ...$this->authContextPayload($user),
             'status' => 200,
         ];
@@ -163,6 +167,24 @@ class AuthRepository implements AuthInterface
     public function updatePassword(string $token, string $password): bool
     {
         return true;
+    }
+
+    public function changePassword(string $currentPassword, string $newPassword): array
+    {
+        $user = JWTAuth::user();
+
+        if (! $user) {
+            return ['error' => ['message' => 'Unauthenticated.'], 'status' => 401];
+        }
+
+        if (! Hash::check($currentPassword, $user->password)) {
+            return ['error' => ['message' => 'The current password is incorrect.'], 'status' => 422];
+        }
+
+        $user->password = $newPassword;
+        $user->save();
+
+        return ['message' => 'Password changed successfully.', 'status' => 200];
     }
 
     /**
@@ -243,9 +265,6 @@ class AuthRepository implements AuthInterface
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     private function userPayload(?User $user): ?array
     {
         if (! $user) {
@@ -262,9 +281,6 @@ class AuthRepository implements AuthInterface
         ];
     }
 
-    /**
-     * @return array<string, mixed>|null
-     */
     private function tenantPayload(?Company $tenant, ?string $domain = null, ?string $domainUrl = null, ?string $database = null): ?array
     {
         if (! $tenant) {

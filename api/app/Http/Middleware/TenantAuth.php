@@ -27,20 +27,20 @@ class TenantAuth
                 JWTAuth::setToken($token);
                 $user = JWTAuth::authenticate();
                 if ($user) {
-                    Auth::guard('jwt')->setUser($user);
+                    Auth::guard('tenant')->setUser($user);
                 }
             } catch (\Throwable) {
                 abort(401, 'Invalid or expired token.');
             }
         }
 
-        $user = Auth::guard('jwt')->user() ?? $request->user();
+        $user = Auth::guard('tenant')->user() ?? $request->user();
 
         if (! $user) {
             abort(401, 'Unauthenticated.');
         }
 
-        $tenant = Company::find($user->tenantId);
+        $tenant = $user->tenantId ? Company::find($user->tenantId) : null;
 
         if (! $tenant) {
             abort(403, 'Tenant not found.');

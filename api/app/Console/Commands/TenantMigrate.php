@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Services\TenantSchemaManager;
 use Illuminate\Console\Command;
@@ -43,8 +42,7 @@ class TenantMigrate extends Command
             return self::FAILURE;
         }
 
-        $connection = CompanyDatabaseConnection::query()->where('company_id', $company->id)->where('is_active', true)->first();
-        $database = $connection?->database_name ?: ($tenant->tenant_database ?: 'tenant_'.$tenant->slug);
+        $database = $company->tenant_database ?: ($tenant->tenant_database ?: 'tenant_'.$tenant->slug);
 
         $fiscalYearId = $this->option('fiscal-year-id');
         $schema = 'public';

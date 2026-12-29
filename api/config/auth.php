@@ -2,7 +2,6 @@
 
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
-use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
 
 return [
 
@@ -91,7 +90,7 @@ return [
 
         'tenants' => [
             'driver' => 'eloquent',
-            'model' => Tenant::class,
+            'model' => User::class,
         ],
 
         // 'users' => [

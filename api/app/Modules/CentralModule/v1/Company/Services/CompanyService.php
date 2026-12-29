@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  */
 class CompanyService implements CompanyServiceInterface
 {
-    public function __construct(private TenantProvisioner $provisioner) {}
+    public function __construct(private TenantProvisioner $provisioner, private CompanyDomainService $domains) {}
 
     /**
      * Resolve a company that belongs to the tenant, or stop the request.
@@ -49,6 +49,8 @@ class CompanyService implements CompanyServiceInterface
             ? $company->fiscalYears
             : $company->fiscalYears()->orderBy('start_date')->get();
 
+        $domains = $this->domains->companyDomainsPayload($company);
+
         return [
             'id' => $company->id,
             'tenantId' => $company->tenant_id,
@@ -57,8 +59,8 @@ class CompanyService implements CompanyServiceInterface
             'currency' => $this->currencyCode($company->currency_id),
             'isActive' => (string) $company->status !== 'inactive',
             'subdomain' => $company->subdomain,
-            'domain' => $company->subdomain,
-            'domains' => [],
+            'domain' => $company->domain ?: ($domains[0]['domain'] ?? $company->subdomain),
+            'domains' => $domains,
             'fiscalYears' => $fiscalYears
                 ->map(fn ($fiscalYear) => [
                     'id' => $fiscalYear->id,
@@ -84,6 +86,11 @@ class CompanyService implements CompanyServiceInterface
         $code = $this->normalizeCode((string) $data['code']);
         $subdomain = $this->resolveSubdomain($tenant, $data, $code);
 
+        $requestedDomain = isset($data['domain']) && trim((string) $data['domain']) !== ''
+            ? (string) $data['domain']
+            : $this->domains->defaultCompanyDomain($tenant, $subdomain);
+        $companyDomain = $this->domains->validateCompanyDomain($tenant, $requestedDomain);
+
         if (Company::query()
             ->where('tenant_id', $tenant->id)
             ->where('code', $code)
@@ -101,6 +108,7 @@ class CompanyService implements CompanyServiceInterface
             'slug' => $slug,
             'schema_name' => $subdomain,
             'subdomain' => $subdomain,
+            'domain' => $companyDomain,
             'currency_id' => $this->currencyId($data['currency'] ?? 'USD'),
             'status' => ($data['isActive'] ?? true) ? 'active' : 'inactive',
         ]);
@@ -115,6 +123,7 @@ class CompanyService implements CompanyServiceInterface
                 $this->resolveOwner($tenant, $actingUser),
                 (string) ($data['timezone'] ?? 'Asia/Kolkata'),
             );
+
         } catch (\Throwable $exception) {
             $company->delete();
 
