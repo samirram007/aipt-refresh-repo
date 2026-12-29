@@ -6,6 +6,7 @@ use App\Modules\BaseModules\v1\Document\Models\Document;
 use App\Modules\BaseModules\v1\DocumentUser\Contracts\DocumentUserServiceInterface;
 use App\Modules\BaseModules\v1\DocumentUser\Models\DocumentUser;
 use App\Modules\BaseModules\v1\User\Models\User;
+use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Support\TenantContext;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -38,7 +39,7 @@ class DocumentUserService implements DocumentUserServiceInterface
             abort(422, 'The document owner already has full access.');
         }
 
-        $this->assertTenantUser($context->tenantId, $userId);
+        $this->assertTenant($context->tenantId, $userId);
 
         $share = DocumentUser::query()->updateOrCreate(
             [
@@ -126,15 +127,18 @@ class DocumentUserService implements DocumentUserServiceInterface
         }
     }
 
-    private function assertTenantUser(string $tenantId, string $userId): void
+    private function assertTenant(string $tenantId, string $userId): void
     {
         if (! Str::isUuid($userId)) {
             abort(422, 'The selected user does not belong to this tenant.');
         }
 
+        $tenant = Company::query()->find($tenantId);
+        $domain = $tenant?->subdomain;
+
         $exists = User::query()
             ->where('id', $userId)
-            ->where('tenant_id', $tenantId)
+            ->where('domain', $domain)
             ->exists();
 
         if (! $exists) {

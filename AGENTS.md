@@ -31,7 +31,8 @@ Full-stack app: Laravel 13 API (`api/`) + React 19 pnpm/turbo monorepo (`fronten
 - Use `php artisan make: --no-interaction` for new files; migrations must redeclare all prior column attributes
 - Casts prefer `casts()` method over `$casts` property
 - Streamlined Laravel 11+ structure: middleware/exceptions/routing in `bootstrap/app.php`, service providers in `bootstrap/providers.php` (no `app/Http/Kernel.php`)
-- JWT auth via `php-open-source-saver/jwt-auth`
+- Tenant provisioning: creating a Company creates a company-level subdomain + schema (public) + database; registering a fiscal year creates a fiscal-year schema
+- JWT auth via `php-open-source-saver/jwt-auth`; guards/providers are `users`, `platform_users`, and `tenant_users` (TenantUser model)
 - After PHP edits run Pint; after frontend edits run oxlint
 
 ## Frontend conventions (enforced)

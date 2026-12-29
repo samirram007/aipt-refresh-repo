@@ -54,6 +54,7 @@ return new class extends Migration
             $table->string('status')->default(ActiveInactive::Active->value);
             $table->softDeletes();
             $table->timestamps();
+
         });
     }
 

@@ -7,7 +7,7 @@ $defaultScheme = parse_url($appUrl, PHP_URL_SCHEME) ?: 'http';
 return [
     /*
     | Base domain used to build tenant subdomains (for example acme.yourdomain.com).
-    | Each registered tenant also gets a primary domain record in tenant_domains.
+    | Each registered tenant is identified by its domain column on tenants.
     */
     'domain' => env('PLATFORM_DOMAIN', $defaultHost),
 

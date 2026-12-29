@@ -8,7 +8,6 @@ use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Services\CompanyAccessService;
 use App\Modules\CentralModule\v1\Platform\Services\CompanyApplicationService;
 use App\Modules\CentralModule\v1\Platform\Services\CompanyService;
-use App\Modules\CentralModule\v1\Platform\Services\DomainService;
 use App\Modules\CentralModule\v1\Platform\Services\PlatformUserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +18,6 @@ class PlatformUserCompanyController extends Controller
 {
     public function __construct(
         private PlatformUserService $service,
-        private DomainService $domains,
         private CompanyService $companies,
         private CompanyAccessService $access,
         private CompanyApplicationService $applications,
@@ -114,42 +112,6 @@ class PlatformUserCompanyController extends Controller
         ]);
     }
 
-    public function storeDomain(Request $request, string $companyId): JsonResponse
-    {
-        $company = $this->findRootCompany($companyId);
-
-        $data = $request->validate([
-            'domain' => [
-                'required',
-                'string',
-                'max:253',
-                'regex:/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/',
-            ],
-        ]);
-
-        $domain = $this->domains->createForTenant($company->id, (string) $data['domain']);
-
-        return response()->json([
-            'status' => true,
-            'code' => 201,
-            'message' => 'Domain created successfully',
-            'data' => $this->domains->toArray($domain),
-        ], 201);
-    }
-
-    public function destroyDomain(string $companyId, string $domainId): JsonResponse
-    {
-        $company = $this->findRootCompany($companyId);
-
-        $this->domains->deleteForTenant($company->id, $domainId);
-
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Domain deleted successfully',
-        ]);
-    }
-
     public function storeCompany(Request $request, string $companyId): JsonResponse
     {
         $company = $this->findRootCompany($companyId);
@@ -169,17 +131,6 @@ class PlatformUserCompanyController extends Controller
         ]);
 
         $subCompany = $this->companies->create($company, $data);
-
-        try {
-            $this->domains->createForCompany(
-                $company,
-                $subCompany,
-                (string) ($data['subdomain'] ?? strtolower($subCompany->code)),
-            );
-        } catch (\Throwable $exception) {
-            $subCompany->delete();
-            throw $exception;
-        }
 
         return response()->json([
             'status' => true,
@@ -227,39 +178,6 @@ class PlatformUserCompanyController extends Controller
             'status' => true,
             'code' => 200,
             'message' => 'Company deleted successfully',
-        ]);
-    }
-
-    public function storeCompanyDomain(Request $request, string $companyId, string $subCompanyId): JsonResponse
-    {
-        $company = $this->findRootCompany($companyId);
-        $subCompany = $this->findSubCompany($company, $subCompanyId);
-
-        $data = $request->validate([
-            'subdomain' => ['required', 'string', 'max:63', 'regex:/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/'],
-        ]);
-
-        $domain = $this->domains->createForCompany($company, $subCompany, (string) $data['subdomain']);
-
-        return response()->json([
-            'status' => true,
-            'code' => 201,
-            'message' => 'Company subdomain created successfully',
-            'data' => $this->domains->toArray($domain),
-        ], 201);
-    }
-
-    public function destroyCompanyDomain(string $companyId, string $subCompanyId, string $domainId): JsonResponse
-    {
-        $company = $this->findRootCompany($companyId);
-        $subCompany = $this->findSubCompany($company, $subCompanyId);
-
-        $this->domains->deleteForCompany($company, $subCompany, $domainId);
-
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Company subdomain deleted successfully',
         ]);
     }
 
@@ -325,76 +243,6 @@ class PlatformUserCompanyController extends Controller
             'message' => 'Module updated successfully',
             'data' => $this->service->updateModule($company, $module, (bool) $data['isEnabled']),
         ]);
-    }
-
-    public function indexCompanyUsers(string $companyId, string $subCompanyId): JsonResponse
-    {
-        $company = $this->findRootCompany($companyId);
-        $subCompany = $this->findSubCompany($company, $subCompanyId);
-
-        $users = [];
-
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Company users fetched successfully',
-            'data' => $users,
-        ]);
-    }
-
-    public function storeCompanyUser(Request $request, string $companyId, string $subCompanyId): JsonResponse
-    {
-        $company = $this->findRootCompany($companyId);
-        $subCompany = $this->findSubCompany($company, $subCompanyId);
-
-        $data = $request->validate([
-            'user_id' => ['required', 'uuid', Rule::exists('central.tenant_users', 'id')->where('tenant_id', $company->id)],
-            'role' => ['sometimes', 'string', 'max:50'],
-            'isDefault' => ['sometimes', 'boolean'],
-            'status' => ['sometimes', 'in:active,inactive'],
-        ]);
-
-        $access = $this->access->grant($company, $subCompany, $data['user_id'], [
-            'role' => $data['role'] ?? 'member',
-            'is_default' => (bool) ($data['isDefault'] ?? false),
-            'status' => $data['status'] ?? 'active',
-        ]);
-
-        if (! $access) {
-            return response()->json([
-                'status' => false,
-                'code' => 410,
-                'message' => 'Company user access is no longer stored centrally.',
-            ], 410);
-        }
-
-        return response()->json([
-            'status' => true,
-            'code' => 201,
-            'message' => 'Company access granted successfully',
-            'data' => [
-                'id' => $access->id,
-                'userId' => $access->user_id,
-                'companyId' => $access->company_id,
-                'role' => $access->role,
-                'isDefault' => (bool) $access->is_default,
-                'status' => $access->status,
-            ],
-        ], 201);
-    }
-
-    public function destroyCompanyUser(string $companyId, string $subCompanyId, string $userId): JsonResponse
-    {
-        $company = $this->findRootCompany($companyId);
-        $subCompany = $this->findSubCompany($company, $subCompanyId);
-
-        $deleted = $this->access->revoke($company, $subCompany, $userId);
-
-        return response()->json([
-            'status' => $deleted,
-            'code' => $deleted ? 200 : 404,
-            'message' => $deleted ? 'Company access revoked successfully' : 'Company access not found',
-        ], $deleted ? 200 : 404);
     }
 
     public function indexCompanyModules(string $companyId, string $subCompanyId): JsonResponse

@@ -2,7 +2,6 @@
 
 namespace App\Modules\CentralModule\v1\Company\Models;
 
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use App\Support\CentralBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -18,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'company_id',
     'name',
     'code',
-    'subdomain',
+    'domain',
     'currency',
     'is_active',
 ])]
@@ -50,10 +49,5 @@ class PlatformCompany extends CentralBaseModel
     public function fiscalYears(): HasMany
     {
         return $this->hasMany(FiscalYearRegistry::class, 'company_id');
-    }
-
-    public function domains(): HasMany
-    {
-        return $this->hasMany(TenantDomain::class, 'company_id');
     }
 }

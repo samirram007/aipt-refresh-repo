@@ -7,6 +7,7 @@ use App\Modules\BaseModules\v1\Document\Models\Document;
 use App\Modules\BaseModules\v1\Document\Support\DocumentMeta;
 use App\Modules\BaseModules\v1\DocumentUser\Models\DocumentUser;
 use App\Modules\BaseModules\v1\User\Models\User;
+use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Support\TenantContext;
 use App\Support\TenantStorage;
@@ -135,7 +136,7 @@ class DocumentService implements DocumentServiceInterface
                 abort(403, 'Only the owner can transfer this document.');
             }
 
-            $this->assertTenantUser($context->tenantId, (string) $data['ownerId']);
+            $this->assertTenant($context->tenantId, (string) $data['ownerId']);
             $document->owner_id = (string) $data['ownerId'];
         }
 
@@ -287,16 +288,19 @@ class DocumentService implements DocumentServiceInterface
     {
         $ownerId = ! empty($data['ownerId']) ? (string) $data['ownerId'] : $context->userId;
 
-        $this->assertTenantUser($context->tenantId, $ownerId);
+        $this->assertTenant($context->tenantId, $ownerId);
 
         return $ownerId;
     }
 
-    private function assertTenantUser(string $tenantId, string $userId): void
+    private function assertTenant(string $tenantId, string $userId): void
     {
+        $tenant = Company::query()->find($tenantId);
+        $domain = $tenant?->subdomain;
+
         $exists = User::query()
             ->where('id', $userId)
-            ->where('tenant_id', $tenantId)
+            ->where('domain', $domain)
             ->exists();
 
         if (! $exists) {

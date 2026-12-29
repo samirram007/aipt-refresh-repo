@@ -29,7 +29,7 @@ class MigrationConstraintTest extends TestCase
             'tenant_domains',
             'company_modules',
             'tenant_modules',
-            'tenant_users',
+            'tenants',
             'platform_companies',
             'company_database_connections',
             'fiscal_year_registry',
@@ -53,7 +53,7 @@ class MigrationConstraintTest extends TestCase
     public function test_required_unique_constraints_exist(): void
     {
         $this->assertUniqueIndex('central', 'company_modules', ['company_id', 'module']);
-        $this->assertUniqueIndex('central', 'tenant_modules', ['company_id', 'module']);
+        $this->assertUniqueIndex('central', 'tenant_modules', ['tenant_id', 'module']);
         $this->assertUniqueIndex('central', 'platform_companies', ['company_id', 'code']);
 
         $this->assertUniqueIndex('tenant', 'voucher_classes', ['company_id', 'voucher_type_id', 'code']);
@@ -71,7 +71,7 @@ class MigrationConstraintTest extends TestCase
             ? 'SELECT "table" FROM pragma_foreign_key_list(?)'
             : 'SELECT ccu.table_name AS "table" FROM information_schema.table_constraints tc JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name = tc.constraint_name WHERE tc.constraint_schema = current_schema() AND tc.constraint_type = \'FOREIGN KEY\'';
 
-        $tables = ['tenant_domains', 'company_modules', 'tenant_modules', 'tenant_users', 'platform_companies'];
+        $tables = ['tenant_domains', 'company_modules', 'tenant_modules', 'tenants', 'platform_companies'];
 
         foreach ($tables as $table) {
             if (! Schema::connection('central')->hasTable($table)) {
@@ -173,9 +173,8 @@ class MigrationConstraintTest extends TestCase
     {
         $id = (string) Str::uuid7();
 
-        DB::connection('central')->table('tenant_users')->insert([
+        DB::connection('central')->table('tenants')->insert([
             'id' => $id,
-            'tenant_id' => $tenantId,
             'name' => 'Constraint User',
             'email' => 'constraint-'.substr($id, -8).'@example.test',
             'password' => bcrypt('secret123'),

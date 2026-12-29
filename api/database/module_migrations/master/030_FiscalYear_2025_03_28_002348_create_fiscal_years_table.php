@@ -18,6 +18,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->uuid('company_id');
             $table->string('name'); // e.g. "FY 2025-26"
+            $table->string('schema_name')->nullable();
             $table->date('start_date'); // e.g. 2025-04-01
             $table->date('end_date');   // e.g. 2026-03-31
             $table->string('assessment_year')->nullable(); // e.g. "AY 2026-27"

@@ -2,6 +2,7 @@
 
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
+use App\Modules\CentralModule\v1\Platform\Models\Tenant;
 
 return [
 
@@ -53,6 +54,11 @@ return [
             'driver' => 'jwt',
             'provider' => 'platform_users',
         ],
+
+        'tenant' => [
+            'driver' => 'jwt',
+            'provider' => 'tenants',
+        ],
     ],
 
     /*
@@ -81,6 +87,11 @@ return [
         'platform_users' => [
             'driver' => 'eloquent',
             'model' => PlatformUser::class,
+        ],
+
+        'tenants' => [
+            'driver' => 'eloquent',
+            'model' => Tenant::class,
         ],
 
         // 'users' => [

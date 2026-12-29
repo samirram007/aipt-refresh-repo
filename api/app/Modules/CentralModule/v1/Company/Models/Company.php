@@ -3,13 +3,15 @@
 namespace App\Modules\CentralModule\v1\Company\Models;
 
 use App\Modules\BaseModules\v1\User\Models\User;
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
-use App\Modules\CentralModule\v1\Platform\Models\TenantUser;
+use App\Modules\CentralModule\v1\CompanyType\Models\CompanyType;
+use App\Modules\CentralModule\v1\Platform\Models\Tenant;
 use App\Support\CentralBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -60,9 +62,24 @@ class Company extends CentralBaseModel
         ];
     }
 
-    public function domains(): HasMany
+    public function companyType(): BelongsTo
     {
-        return $this->hasMany(TenantDomain::class, 'tenant_id');
+        return $this->belongsTo(CompanyType::class, 'company_type_id');
+    }
+
+    public function companyModules(): HasManyThrough
+    {
+        return $this->hasManyThrough(CompanyModule::class, PlatformCompany::class, 'company_id', 'company_id', 'id', 'id');
+    }
+
+    public function modules(): HasManyThrough
+    {
+        return $this->companyModules();
+    }
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class, 'domain', 'subdomain');
     }
 
     public function companies(): HasMany
@@ -70,18 +87,18 @@ class Company extends CentralBaseModel
         return $this->hasMany(PlatformCompany::class, 'company_id');
     }
 
-    public function modules(): HasManyThrough
+    public function tenant(): BelongsTo
     {
-        return $this->hasManyThrough(CompanyModule::class, PlatformCompany::class, 'company_id', 'company_id', 'id', 'id');
+        return $this->belongsTo(Tenant::class, 'tenant_id');
     }
 
-    public function users(): HasMany
+    public function databaseConnection(): HasOne
     {
-        return $this->hasMany(User::class, 'tenant_id');
+        return $this->hasOne(CompanyDatabaseConnection::class, 'company_id');
     }
 
-    public function tenantUsers(): HasMany
+    public function fiscalYears(): HasMany
     {
-        return $this->hasMany(TenantUser::class, 'tenant_id');
+        return $this->hasMany(FiscalYearRegistry::class, 'company_id');
     }
 }

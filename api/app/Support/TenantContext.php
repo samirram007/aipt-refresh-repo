@@ -32,7 +32,7 @@ class TenantContext
         }
 
         return new self(
-            tenantId: (string) $user->tenant_id,
+            tenantId: (string) ($user->tenantId ?? ''),
             companyId: $request->header('X-Company-Id') ?: null,
             userId: (string) $user->getKey(),
             role: (string) $user->role,

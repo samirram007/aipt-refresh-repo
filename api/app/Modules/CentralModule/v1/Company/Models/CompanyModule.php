@@ -33,6 +33,6 @@ class CompanyModule extends CentralBaseModel
 
     public function company(): BelongsTo
     {
-        return $this->belongsTo(PlatformCompany::class, 'company_id');
+        return $this->belongsTo(Company::class, 'company_id');
     }
 }

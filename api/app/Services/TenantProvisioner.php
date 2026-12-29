@@ -22,7 +22,6 @@ use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -73,7 +72,7 @@ class TenantProvisioner
 
     /**
      * @param  array<string, mixed>  $options
-     * @return array{tenant: Tenant, company: PlatformCompany, domain: TenantDomain, database: string, domainUrl: string, connection: CompanyDatabaseConnection, fiscalYear: FiscalYearRegistry}
+     * @return array{tenant: Tenant, company: PlatformCompany, domain: string, database: string, domainUrl: string, connection: CompanyDatabaseConnection, fiscalYear: FiscalYearRegistry}
      */
     public function provision(Company $tenant, User $owner, array $options = []): array
     {
@@ -83,8 +82,6 @@ class TenantProvisioner
             ? Str::lower((string) $options['domain'])
             : null;
         $domainName = $customDomain ?: $this->defaultDomainFor($tenant->slug);
-
-        $this->assertDomainAvailable($domainName, $tenant->id);
 
         $this->createTenantDatabase($database);
         $this->configureTenantConnection($database);
@@ -104,7 +101,7 @@ class TenantProvisioner
         (new VoucherTypeSeeder)->run();
         (new VoucherClassificationSeeder)->run();
 
-        $this->syncTenantUsers($tenant->id);
+        $this->syncTenants($tenant->id);
 
         $company = PlatformCompany::query()->firstOrCreate(
             [
@@ -141,19 +138,12 @@ class TenantProvisioner
 
         $this->configureTenantConnection($database);
 
-        $domain = TenantDomain::query()->create([
-            'tenant_id' => $tenant->id,
-            'domain' => $domainName,
-            'is_primary' => true,
-            'status' => 'active',
-            'verified_at' => now(),
-        ]);
+        $domain = $domainName;
 
         foreach ((array) config('platform.default_modules', []) as $module) {
             CompanyModule::query()->firstOrCreate(
                 ['company_id' => $company->id, 'module' => $module],
                 [
-                    'tenant_id' => $tenant->id,
                     'is_enabled' => true,
                 ],
             );
@@ -218,7 +208,7 @@ class TenantProvisioner
                 (new VoucherClassificationSeeder)->run();
             }
 
-            $this->syncTenantUsers($tenant->id);
+            $this->syncTenants($tenant->id);
 
             $connection = CompanyDatabaseConnection::query()->create([
                 'tenant_id' => $tenant->id,
@@ -381,7 +371,6 @@ class TenantProvisioner
 
         FiscalYearRegistry::query()->where('tenant_id', $tenant->id)->delete();
         CompanyDatabaseConnection::query()->where('tenant_id', $tenant->id)->delete();
-        TenantDomain::query()->where('tenant_id', $tenant->id)->delete();
         $companyIds = PlatformCompany::query()->where('company_id', $tenant->id)->pluck('id');
         CompanyModule::query()->whereIn('company_id', $companyIds)->delete();
         PlatformCompany::query()->where('company_id', $tenant->id)->delete();
@@ -428,24 +417,15 @@ class TenantProvisioner
         return rtrim($scheme, '://').'://'.$domain;
     }
 
-    private function assertDomainAvailable(string $domain, string $tenantId): void
-    {
-        $taken = TenantDomain::query()
-            ->where('domain', $domain)
-            ->where('tenant_id', '!=', $tenantId)
-            ->exists();
-
-        if ($taken) {
-            throw new RuntimeException("The domain '{$domain}' is already in use.");
-        }
-    }
-
-    private function syncTenantUsers(string $tenantId): void
+    private function syncTenants(string $tenantId): void
     {
         $tenant = DB::connection('tenant');
         $fiscalYear = FiscalYear::query()->first();
 
-        foreach (User::query()->where('tenant_id', $tenantId)->get() as $centralUser) {
+        $tenantModel = Company::query()->find($tenantId);
+        $domain = $tenantModel?->subdomain;
+
+        foreach (User::query()->where('domain', $domain)->get() as $centralUser) {
             $existing = $tenant->table('users')->where('email', $centralUser->email)->first();
 
             if ($existing) {
@@ -596,22 +576,29 @@ class TenantProvisioner
     ): FiscalYearRegistry {
         $this->schemas->createSchemaAndMigrate($schema);
 
-        return FiscalYearRegistry::query()->updateOrCreate(
+        $registry = FiscalYearRegistry::query()->updateOrCreate(
             [
                 'company_id' => $company->id,
                 'fiscal_year_id' => $fiscalYear['id'],
             ],
             [
                 'tenant_id' => $tenant->id,
+                'fiscal_year_id' => $fiscalYear['id'],
                 'company_database_connection_id' => $connection->id,
                 'name' => $fiscalYear['name'],
-                'schema_name' => $schema,
                 'start_date' => $fiscalYear['start_date'],
                 'end_date' => $fiscalYear['end_date'],
                 'status' => 'open',
                 'is_active' => true,
             ],
         );
+
+        $this->configureTenantConnection($connection->database_name);
+        DB::connection('tenant')->table('fiscal_years')
+            ->where('id', $fiscalYear['id'])
+            ->update(['schema_name' => $schema]);
+
+        return $registry;
     }
 
     private function companyCodeFor(string $slug): string

@@ -9,7 +9,6 @@ use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use App\Services\TenantProvisioner;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +52,7 @@ class DemoDataSeeder extends Seeder
         }
 
         $this->command?->info('Demo platform users: admin@platform.local (admin), developer@platform.local (developer), '.$maintainer->email.' (maintainer)');
-        $this->command?->info('Demo tenants: Northwind Traders (3 companies), Blue Harbor Logistics (2 companies), Sunrise Retail (3 companies)');
+        $this->command?->info('Demo tenants: Northwind Traders (2 companies), Blue Harbor Logistics (2 companies), Sunrise Retail (2 companies)');
         $this->command?->info('Each company has its own database and two fiscal years (previous closed, current open).');
         $this->command?->info('Tenant user password: '.self::DEMO_PASSWORD);
     }
@@ -79,23 +78,12 @@ class DemoDataSeeder extends Seeder
                     ['name' => 'Northwind East', 'code' => 'NE', 'currency' => 'USD'],
                     ['name' => 'Northwind West', 'code' => 'NW', 'currency' => 'USD'],
                 ],
-                'fiscal_years' => [2025 => 'closed', 2026 => 'open'],
-                'domains' => [
-                    ['domain' => 'northwind.demo', 'primary' => true, 'company' => null],
-                    ['domain' => 'east.northwind.demo', 'primary' => false, 'company' => 'NE'],
-                    ['domain' => 'west.northwind.demo', 'primary' => false, 'company' => 'NW'],
-                ],
+                'fiscal_years' => [2024 => 'closed', 2025 => 'closed', 2026 => 'open'],
                 'users' => [
                     ['name' => 'Ava Patel', 'email' => 'ava@northwind.test', 'role' => 'admin'],
                     ['name' => 'Noah Kim', 'email' => 'noah@northwind.test', 'role' => 'manager'],
                     ['name' => 'Priya Raman', 'email' => 'priya@northwind.test', 'role' => 'accountant'],
                     ['name' => 'Tom Becker', 'email' => 'tom@northwind.test', 'role' => 'user'],
-                ],
-                'access' => [
-                    ['email' => 'ava@northwind.test', 'companies' => ['NE', 'NW'], 'role' => 'admin', 'default' => 'NE'],
-                    ['email' => 'noah@northwind.test', 'companies' => ['NW'], 'role' => 'manager', 'default' => 'NW'],
-                    ['email' => 'priya@northwind.test', 'companies' => ['NE', 'NW'], 'role' => 'accountant', 'default' => 'NE'],
-                    ['email' => 'tom@northwind.test', 'companies' => ['NW'], 'role' => 'user', 'default' => 'NW'],
                 ],
                 'company_modules' => [
                 ],
@@ -116,17 +104,9 @@ class DemoDataSeeder extends Seeder
                     ['name' => 'Blue Harbor Warehousing', 'code' => 'BHW', 'currency' => 'EUR'],
                 ],
                 'fiscal_years' => [2025 => 'closed', 2026 => 'open'],
-                'domains' => [
-                    ['domain' => 'blueharbor.demo', 'primary' => true, 'company' => null],
-                    ['domain' => 'freight.blueharbor.demo', 'primary' => false, 'company' => 'BHF'],
-                ],
                 'users' => [
                     ['name' => 'Maya Chen', 'email' => 'maya@blueharbor.test', 'role' => 'admin'],
                     ['name' => 'Ruben Vos', 'email' => 'ruben@blueharbor.test', 'role' => 'manager'],
-                ],
-                'access' => [
-                    ['email' => 'maya@blueharbor.test', 'companies' => ['BHF', 'BHW'], 'role' => 'admin', 'default' => 'BHF'],
-                    ['email' => 'ruben@blueharbor.test', 'companies' => ['BHW'], 'role' => 'manager', 'default' => 'BHW'],
                 ],
                 'company_modules' => [
                 ],
@@ -147,19 +127,10 @@ class DemoDataSeeder extends Seeder
                     ['name' => 'Sunrise Online', 'code' => 'SRO', 'currency' => 'USD'],
                 ],
                 'fiscal_years' => [2024 => 'closed', 2025 => 'closed'],
-                'domains' => [
-                    ['domain' => 'sunrise.demo', 'primary' => true, 'company' => null],
-                    ['domain' => 'online.sunrise.demo', 'primary' => false, 'company' => 'SRO'],
-                ],
                 'users' => [
                     ['name' => 'Liam Ortiz', 'email' => 'liam@sunrise.test', 'role' => 'admin'],
                     ['name' => 'Grace Lin', 'email' => 'grace@sunrise.test', 'role' => 'manager'],
                     ['name' => 'Omar Haddad', 'email' => 'omar@sunrise.test', 'role' => 'user'],
-                ],
-                'access' => [
-                    ['email' => 'liam@sunrise.test', 'companies' => ['SRS', 'SRO'], 'role' => 'admin', 'default' => 'SRS'],
-                    ['email' => 'grace@sunrise.test', 'companies' => ['SRO'], 'role' => 'manager', 'default' => 'SRO'],
-                    ['email' => 'omar@sunrise.test', 'companies' => ['SRO'], 'role' => 'user', 'default' => 'SRO'],
                 ],
                 'company_modules' => [
                 ],
@@ -216,37 +187,22 @@ class DemoDataSeeder extends Seeder
                 [
                     'name' => $userData['name'],
                     'password' => self::DEMO_PASSWORD,
-                    'tenant_id' => $tenant->id,
+                    'domain' => $tenant->subdomain,
                     'role' => $userData['role'],
                 ],
             );
         }
 
         $owner = User::query()->where('email', $data['owner_email'])->first();
+
         if ($owner) {
             $tenant->update(['tenant_id' => $owner->id]);
         }
-
         // Company-user access is now stored in each tenant database's users table;
         // no central company_users rows are created.
 
         foreach ($companies as $code => $company) {
             $this->seedCompanyDatabase($tenant, $company, $data['fiscal_years']);
-        }
-
-        foreach ($data['domains'] as $domainData) {
-            $company = $domainData['company'] ? ($companies[$domainData['company']] ?? null) : null;
-
-            TenantDomain::query()->updateOrCreate(
-                ['domain' => $domainData['domain']],
-                [
-                    'tenant_id' => $tenant->id,
-                    'company_id' => $company?->id,
-                    'is_primary' => (bool) $domainData['primary'],
-                    'status' => 'active',
-                    'verified_at' => now(),
-                ],
-            );
         }
 
         foreach ($data['modules'] as $module => $enabled) {
@@ -353,7 +309,7 @@ class DemoDataSeeder extends Seeder
             FiscalYearRegistry::query()->updateOrCreate(
                 [
                     'company_id' => $company->id,
-                    'schema_name' => sprintf('fy_%d_%02d', $year, ($year + 1) % 100),
+                    'name' => 'FY '.$year,
                 ],
                 [
                     'company_id' => $tenant->id,

@@ -96,7 +96,6 @@ class TenantDatabaseManager
                         $registry = new FiscalYearRegistry([
                             'company_id' => $company->id,
                             'fiscal_year_id' => $resolvedFiscalYearId,
-                            'schema_name' => 'fy_'.str_replace('-', '_', $resolvedFiscalYearId),
                         ]);
                         $registry->id = null;
                     } elseif ($fiscalYearId) {
@@ -119,7 +118,16 @@ class TenantDatabaseManager
             }
         }
 
-        $schema = $registry?->schema_name ?: 'public';
+        $schema = 'public';
+        if ($registry) {
+            $tenantSchema = DB::connection('tenant')
+                ->table('fiscal_years')
+                ->where('id', $registry->fiscal_year_id)
+                ->value('schema_name');
+            if ($tenantSchema) {
+                $schema = $tenantSchema;
+            }
+        }
         $this->assertValidSchema($schema);
 
         $this->applyConnection($database, $schema, $databaseConnection);
@@ -221,6 +229,11 @@ class TenantDatabaseManager
     {
         return app(CompanyAccessService::class)
             ->resolveCompany($tenant, $companyId, $userId);
+    }
+
+    public function configureConnection(string $database, string $schema, ?CompanyDatabaseConnection $connection = null): void
+    {
+        $this->applyConnection($database, $schema, $connection);
     }
 
     private function applyConnection(string $database, string $schema, ?CompanyDatabaseConnection $connection): void

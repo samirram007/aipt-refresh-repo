@@ -52,6 +52,7 @@ class FiscalYearService
                 'id' => $id,
                 'company_id' => $companyId,
                 'name' => $data['name'],
+                'schema_name' => $schema,
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'assessment_year' => $data['assessment_year'] ?? null,
@@ -74,13 +75,18 @@ class FiscalYearService
                     'tenant_id' => $tenantId,
                     'company_database_connection_id' => $connection?->id,
                     'name' => $data['name'],
-                    'schema_name' => $schema,
                     'start_date' => $startDate,
                     'end_date' => $endDate,
                     'status' => $apiStatus,
                     'is_active' => true,
                 ],
             );
+
+            if (Schema::connection('tenant')->hasTable('fiscal_years')) {
+                DB::connection('tenant')->table('fiscal_years')
+                    ->where('id', $id)
+                    ->update(['schema_name' => $schema]);
+            }
 
             return (object) array_merge($record, [
                 'status' => $apiStatus,

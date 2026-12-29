@@ -81,14 +81,14 @@ export const PlatformModuleSchema = z.object({
 });
 export type PlatformModule = z.infer<typeof PlatformModuleSchema>;
 
-export const PlatformTenantUserSchema = z.object({
+export const PlatformTenantSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
   role: z.string(),
   createdAt: z.string().nullable().optional(),
 });
-export type PlatformTenantUser = z.infer<typeof PlatformTenantUserSchema>;
+export type PlatformTenant = z.infer<typeof PlatformTenantSchema>;
 
 export const PlatformTenantSettingsSchema = z
   .object({
@@ -128,7 +128,7 @@ export const PlatformTenantDetailSchema = PlatformTenantSummarySchema.extend({
   domains: z.array(PlatformDomainSchema),
   companies: z.array(PlatformCompanySchema),
   modules: z.array(PlatformModuleSchema),
-  tenantUsers: z.array(PlatformTenantUserSchema),
+  tenants: z.array(PlatformTenantSchema),
 });
 export type PlatformTenantDetail = z.infer<typeof PlatformTenantDetailSchema>;
 

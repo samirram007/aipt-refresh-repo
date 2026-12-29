@@ -695,7 +695,7 @@ function CompanyUsersPanel({ company, subCompanyId }: { company: PlatformTenantD
   const [formError, setFormError] = useState('')
 
   const grantedIds = new Set((data ?? []).map((item) => item.userId))
-  const availableUsers = company.tenantUsers.filter((user) => !grantedIds.has(user.id))
+  const availableUsers = company.tenants.filter((user) => !grantedIds.has(user.id))
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: platformKeys.companyUsers(company.id, subCompanyId) })
@@ -760,7 +760,7 @@ function CompanyUsersPanel({ company, subCompanyId }: { company: PlatformTenantD
               </tr>
             )}
             {data.map((access: PlatformCompanyUser) => {
-              const user = company.tenantUsers.find((item) => item.id === access.userId)
+              const user = company.tenants.find((item) => item.id === access.userId)
 
               return (
                 <tr key={access.id}>

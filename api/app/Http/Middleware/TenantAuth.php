@@ -40,7 +40,7 @@ class TenantAuth
             abort(401, 'Unauthenticated.');
         }
 
-        $tenant = Company::find($user->tenant_id);
+        $tenant = Company::find($user->tenantId);
 
         if (! $tenant) {
             abort(403, 'Tenant not found.');

@@ -9,7 +9,6 @@ use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\BaseModules\v1\UserFiscalYear\Models\UserFiscalYear;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use App\Services\TenantDatabaseManager;
 use App\Services\TenantProvisioner;
 use Illuminate\Support\Facades\Hash;
@@ -50,7 +49,7 @@ class AuthRepository implements AuthInterface
         }
 
         $user = User::query()
-            ->with('tenant.domains')
+            ->with('tenant')
             ->find(JWTAuth::user()->getKey());
 
         return [
@@ -103,8 +102,9 @@ class AuthRepository implements AuthInterface
                     }
 
                     $domain = strtolower((string) $value);
+                    $subdomain = explode('.', $domain)[0] ?? '';
 
-                    if (TenantDomain::query()->where('domain', $domain)->exists()) {
+                    if ($subdomain !== '' && Company::query()->where('subdomain', $subdomain)->exists()) {
                         $fail('The domain has already been taken.');
                     }
                 },
@@ -137,7 +137,7 @@ class AuthRepository implements AuthInterface
             'name' => $registerDTO->name,
             'email' => $registerDTO->email,
             'password' => Hash::make($registerDTO->password),
-            'tenant_id' => $tenant->id,
+            'domain' => $tenant->subdomain,
             'role' => 'admin',
         ]);
 
@@ -164,8 +164,8 @@ class AuthRepository implements AuthInterface
         return [
             'token' => $token,
             'user' => $this->userPayload($user),
-            'tenant' => $this->tenantPayload($tenant, $domain->domain, $result['domainUrl'], $result['database']),
-            'domain' => $domain->domain,
+            'tenant' => $this->tenantPayload($tenant, $domain, $result['domainUrl'], $result['database']),
+            'domain' => $domain,
             'domainUrl' => $result['domainUrl'],
             'database' => $result['database'],
             'status' => 201,
@@ -219,7 +219,7 @@ class AuthRepository implements AuthInterface
         }
 
         $user = User::query()
-            ->with('tenant.domains')
+            ->with('tenant')
             ->find($authUser->getKey());
 
         if (! $user) {
@@ -334,7 +334,7 @@ class AuthRepository implements AuthInterface
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role,
-            'tenantId' => $user->tenant_id,
+            'tenantId' => $user->tenantId,
             'createdAt' => $user->created_at?->toISOString(),
         ];
     }
@@ -350,8 +350,8 @@ class AuthRepository implements AuthInterface
 
         $primaryDomain = $domain;
 
-        if (! $primaryDomain && $tenant->relationLoaded('domains')) {
-            $primaryDomain = $tenant->domains->firstWhere('is_primary', true)?->domain;
+        if (! $primaryDomain) {
+            $primaryDomain = $tenant->subdomain;
         }
 
         $database ??= $tenant->tenant_database;

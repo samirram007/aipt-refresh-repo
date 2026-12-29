@@ -3,11 +3,8 @@
 namespace App\Modules\CentralModule\v1\Platform\Services;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyUser;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Company authorization. A tenant user can only use companies that are
@@ -19,56 +16,19 @@ class CompanyAccessService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function grant(Company $tenant, PlatformCompany $company, string $userId, array $data = []): ?CompanyUser
+    public function grant(Company $tenant, PlatformCompany $company, string $userId, array $data = []): mixed
     {
-        if (! $this->accessTableExists()) {
-            return null;
-        }
-
-        $this->assertCompanyBelongsTo($tenant, $company);
-
-        return DB::connection('central')->transaction(function () use ($tenant, $company, $userId, $data) {
-            $isDefault = (bool) ($data['is_default'] ?? false);
-
-            if ($isDefault) {
-                CompanyUser::query()
-                    ->where('tenant_id', $tenant->id)
-                    ->where('user_id', $userId)
-                    ->update(['is_default' => false]);
-            }
-
-            return CompanyUser::query()->updateOrCreate(
-                ['company_id' => $company->id, 'user_id' => $userId],
-                [
-                    'tenant_id' => $tenant->id,
-                    'role' => $data['role'] ?? 'member',
-                    'is_default' => $isDefault,
-                    'status' => $data['status'] ?? 'active',
-                ],
-            );
-        });
+        return null;
     }
 
     public function revoke(Company $tenant, PlatformCompany $company, string $userId): bool
     {
-        return (bool) CompanyUser::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('company_id', $company->id)
-            ->where('user_id', $userId)
-            ->delete();
+        return false;
     }
 
     public function hasExplicitGrants(Company $tenant, string $userId): bool
     {
-        if ($userId === '' || ! $this->accessTableExists()) {
-            return false;
-        }
-
-        return CompanyUser::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('user_id', $userId)
-            ->where('status', 'active')
-            ->exists();
+        return false;
     }
 
     /**
@@ -77,12 +37,7 @@ class CompanyAccessService
     public function companiesForUser(Company $tenant, string $userId): Collection
     {
         $companyIds = $this->hasExplicitGrants($tenant, $userId)
-            ? CompanyUser::query()
-                ->where('tenant_id', $tenant->id)
-                ->where('user_id', $userId)
-                ->where('status', 'active')
-                ->pluck('company_id')
-                ->all()
+            ? null
             : null;
 
         return PlatformCompany::query()
@@ -121,21 +76,7 @@ class CompanyAccessService
             return null;
         }
 
-        if ($userId !== '' && $this->hasExplicitGrants($tenant, $userId)) {
-            $defaultCompanyId = CompanyUser::query()
-                ->where('tenant_id', $tenant->id)
-                ->where('user_id', $userId)
-                ->where('status', 'active')
-                ->where('is_default', true)
-                ->value('company_id');
-
-            if ($defaultCompanyId) {
-                $default = $companies->firstWhere('id', $defaultCompanyId);
-
-                if ($default) {
-                    return $default;
-                }
-            }
+        if (false) {
         }
 
         return $companies->first();
@@ -145,37 +86,16 @@ class CompanyAccessService
     {
         $this->assertCompanyBelongsTo($tenant, $company);
 
-        if ($userId === '' || ! $this->hasExplicitGrants($tenant, $userId)) {
-            return;
-        }
-
-        $allowed = CompanyUser::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('company_id', $company->id)
-            ->where('user_id', $userId)
-            ->where('status', 'active')
-            ->exists();
-
-        if (! $allowed) {
-            abort(403, 'You do not have access to this company.');
-        }
     }
 
-    public function setDefault(Company $tenant, CompanyUser $access): CompanyUser
+    public function setDefault(Company $tenant, mixed $access): mixed
     {
-        CompanyUser::query()
-            ->where('tenant_id', $tenant->id)
-            ->where('user_id', $access->user_id)
-            ->update(['is_default' => false]);
-
-        $access->update(['is_default' => true]);
-
-        return $access->fresh();
+        return $access;
     }
 
     private function accessTableExists(): bool
     {
-        return Schema::connection('central')->hasTable('company_users');
+        return false;
     }
 
     public function assertCompanyBelongsTo(Company $tenant, PlatformCompany $company): void

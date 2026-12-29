@@ -20,11 +20,9 @@ $app->make(Kernel::class)->bootstrap();
 
 $connection = 'central';
 $tables = [
-    'tenant_domains',
-    'company_users',
     'company_modules',
     'tenant_modules',
-    'tenant_users',
+    'tenants',
     'platform_companies',
     'company_database_connections',
     'fiscal_year_registry',
@@ -56,12 +54,8 @@ foreach ($tables as $table) {
 }
 
 $orphanChecks = [
-    ['company_users', 'company_id', 'companies'],
-    ['company_users', 'company_id', 'platform_companies'],
-    ['company_users', 'user_id', 'users'],
     ['company_modules', 'company_id', 'companies'],
     ['company_modules', 'company_id', 'platform_companies'],
-    ['tenant_domains', 'company_id', 'companies'],
 ];
 
 echo "Orphan rows:\n";
@@ -83,7 +77,6 @@ foreach ($orphanChecks as [$child, $column, $parent]) {
 }
 
 $duplicateChecks = [
-    ['company_users', ['company_id', 'user_id']],
     ['company_modules', ['company_id', 'module']],
 ];
 

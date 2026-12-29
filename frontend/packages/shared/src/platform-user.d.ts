@@ -113,14 +113,14 @@ export declare const PlatformModuleSchema: z.ZodObject<{
     default: z.ZodBoolean;
 }, z.core.$strip>;
 export type PlatformModule = z.infer<typeof PlatformModuleSchema>;
-export declare const PlatformTenantUserSchema: z.ZodObject<{
+export declare const PlatformTenantSchema: z.ZodObject<{
     id: z.ZodString;
     name: z.ZodString;
     email: z.ZodString;
     role: z.ZodString;
     createdAt: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, z.core.$strip>;
-export type PlatformTenantUser = z.infer<typeof PlatformTenantUserSchema>;
+export type PlatformTenant = z.infer<typeof PlatformTenantSchema>;
 export declare const PlatformTenantSettingsSchema: z.ZodOptional<z.ZodNullable<z.ZodObject<{
     timezone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     invoiceFooter: z.ZodOptional<z.ZodNullable<z.ZodString>>;
@@ -213,7 +213,7 @@ export declare const PlatformTenantDetailSchema: z.ZodObject<{
         enabled: z.ZodBoolean;
         default: z.ZodBoolean;
     }, z.core.$strip>>;
-    tenantUsers: z.ZodArray<z.ZodObject<{
+    tenants: z.ZodArray<z.ZodObject<{
         id: z.ZodString;
         name: z.ZodString;
         email: z.ZodString;
@@ -329,7 +329,7 @@ export declare const PlatformTenantDetailResponseSchema: z.ZodObject<{
             enabled: z.ZodBoolean;
             default: z.ZodBoolean;
         }, z.core.$strip>>;
-        tenantUsers: z.ZodArray<z.ZodObject<{
+        tenants: z.ZodArray<z.ZodObject<{
             id: z.ZodString;
             name: z.ZodString;
             email: z.ZodString;

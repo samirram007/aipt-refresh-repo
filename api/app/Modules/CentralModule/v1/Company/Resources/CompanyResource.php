@@ -24,6 +24,7 @@ class CompanyResource extends JsonResource
             'isGroupCompany' => (bool) ($this->is_group_company ?? false),
             'createdAt' => $this->created_at?->toISOString(),
             'updatedAt' => $this->updated_at?->toISOString(),
+            'tenantId' => $this->tenant_id,
         ];
     }
 }

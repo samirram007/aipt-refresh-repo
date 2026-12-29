@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +31,7 @@ class TenantSchemaManager
         $candidate = $base;
         $counter = 1;
 
-        while (FiscalYearRegistry::query()->where('company_id', $companyId)->where('schema_name', $candidate)->exists()) {
+        while (DB::connection('tenant')->table('fiscal_years')->where('company_id', $companyId)->where('schema_name', $candidate)->exists()) {
             $counter++;
             $candidate = substr($base, 0, 55).'_'.$counter;
         }

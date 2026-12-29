@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -55,10 +54,6 @@ class TenantRegistrationTest extends TestCase
         $this->assertSame('public', $tenant->schema_name);
         $this->assertSame('acme-corp', $tenant->subdomain);
         $this->assertSame(2026, $tenant->fiscal_year);
-
-        $domain = TenantDomain::query()->where('tenant_id', $tenant->id)->firstOrFail();
-        $this->assertSame('acme-corp.localhost', $domain->domain);
-        $this->assertTrue($domain->is_primary);
 
         $company = PlatformCompany::query()->where('company_id', $tenant->id)->firstOrFail();
         $this->assertSame('Acme Corp', $company->name);

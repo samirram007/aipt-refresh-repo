@@ -8,7 +8,6 @@ use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use App\Services\TenantProvisioner;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -16,7 +15,6 @@ use Illuminate\Support\Str;
 class PlatformUserService
 {
     public function __construct(
-        private DomainService $domains,
         private CompanyService $companies,
         private TenantProvisioner $provisioner,
     ) {}
@@ -27,7 +25,7 @@ class PlatformUserService
     public function dashboard(): array
     {
         $recent = Company::query()
-            ->with(['domains', 'companies', 'modules'])
+            ->with(['companies', 'modules'])
             ->orderByDesc('created_at')
             ->limit(5)
             ->get()
@@ -41,7 +39,6 @@ class PlatformUserService
                 'companiesActive' => Company::query()->where('status', 'active')->count(),
                 'companiesSuspended' => Company::query()->where('status', 'suspended')->count(),
                 'companiesProvisioning' => Company::query()->where('status', 'provisioning')->count(),
-                'domainsTotal' => TenantDomain::query()->count(),
                 'subCompaniesTotal' => PlatformCompany::query()->count(),
                 'modulesEnabled' => CompanyModule::query()->where('is_enabled', true)->count(),
                 'fiscalYearsTotal' => FiscalYearRegistry::query()->count(),
@@ -58,7 +55,7 @@ class PlatformUserService
      */
     public function listCompanies(array $filters = []): array
     {
-        $query = Company::query()->with(['domains', 'companies', 'modules']);
+        $query = Company::query()->with(['companies', 'modules']);
 
         $search = trim((string) ($filters['search'] ?? ''));
 
@@ -109,13 +106,9 @@ class PlatformUserService
      */
     public function companyDetail(Company $tenant): array
     {
-        $tenant->loadMissing(['domains', 'companies', 'modules', 'users']);
+        $tenant->loadMissing(['companies', 'modules', 'users']);
 
-        $domains = $tenant->domains
-            ->sortByDesc('is_primary')
-            ->map(fn (TenantDomain $domain) => $this->domains->toArray($domain))
-            ->values()
-            ->all();
+        $domains = [];
 
         $companies = $tenant->companies
             ->sortBy('name')
@@ -123,7 +116,7 @@ class PlatformUserService
             ->values()
             ->all();
 
-        $tenantUsers = $tenant->users
+        $tenants = $tenant->users
             ->map(fn ($user) => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -135,10 +128,10 @@ class PlatformUserService
             ->all();
 
         return array_merge($this->companySummary($tenant), [
-            'domains' => $domains,
+            'domains' => [],
             'companies' => $companies,
             'modules' => $this->modulePayloads($tenant),
-            'tenantUsers' => $tenantUsers,
+            'tenants' => $tenants,
         ]);
     }
 
@@ -177,10 +170,10 @@ class PlatformUserService
         ]);
 
         $owner = User::query()->create([
-            'tenant_id' => $tenant->id,
             'name' => (string) $data['ownerName'],
             'email' => (string) $data['ownerEmail'],
             'password' => (string) ($data['ownerPassword'] ?? Str::random(16)),
+            'domain' => $tenant->subdomain,
             'role' => 'admin',
         ]);
 
@@ -214,7 +207,7 @@ class PlatformUserService
     {
         $this->provisioner->deprovision($tenant);
 
-        User::query()->where('tenant_id', $tenant->id)->delete();
+        User::query()->where('domain', $tenant->subdomain)->delete();
 
         $tenant->forceDelete();
     }
@@ -272,7 +265,7 @@ class PlatformUserService
         return [
             'id' => $fiscalYear->id,
             'name' => $fiscalYear->name,
-            'schemaName' => $fiscalYear->schema_name,
+            'schemaName' => $fiscalYear->schema_name ?: 'fy_'.str_replace('-', '_', (string) $fiscalYear->fiscal_year_id),
             'startDate' => $fiscalYear->start_date?->toDateString(),
             'endDate' => $fiscalYear->end_date?->toDateString(),
             'status' => $fiscalYear->status,
@@ -347,10 +340,7 @@ class PlatformUserService
         $fiscalYears = $company->relationLoaded('fiscalYears')
             ? $company->fiscalYears
             : $company->fiscalYears()->orderBy('start_date')->get();
-        $domains = $company->relationLoaded('domains')
-            ? $company->domains
-            : $company->domains()->orderBy('domain')->get();
-        $primaryDomain = $domains->first()?->domain;
+        $primaryDomain = $company->subdomain;
 
         return [
             'id' => $company->id,
@@ -359,12 +349,9 @@ class PlatformUserService
             'code' => $company->code,
             'currency' => $company->currency,
             'isActive' => (bool) $company->is_active,
-            'subdomain' => $company->subdomain ?? ($primaryDomain ? explode('.', $primaryDomain)[0] : null),
+            'subdomain' => $company->subdomain,
             'domain' => $primaryDomain,
-            'domains' => $domains
-                ->map(fn (TenantDomain $domain) => $this->domains->toArray($domain))
-                ->values()
-                ->all(),
+            'domains' => [],
             'fiscalYears' => $fiscalYears
                 ->sortBy('start_date')
                 ->map(fn (FiscalYearRegistry $fiscalYear) => $this->fiscalYearPayload($fiscalYear))
@@ -397,11 +384,7 @@ class PlatformUserService
      */
     public function companySummary(Company $tenant): array
     {
-        $domains = $tenant->relationLoaded('domains')
-            ? $tenant->domains
-            : $tenant->domains()->get();
-
-        $primary = $domains->firstWhere('is_primary', true);
+        $primary = null;
 
         $companiesCount = $tenant->relationLoaded('companies')
             ? $tenant->companies->count()
@@ -424,8 +407,8 @@ class PlatformUserService
             'settings' => (array) ($tenant->settings ?? []),
             'ownerName' => $tenant->owner_name,
             'ownerEmail' => $tenant->owner_email,
-            'primaryDomain' => $primary?->domain,
-            'domainsCount' => $domains->count(),
+            'primaryDomain' => $tenant->subdomain,
+            'domainsCount' => 0,
             'companiesCount' => $companiesCount,
             'enabledModulesCount' => $enabledModulesCount,
             'createdAt' => $tenant->created_at?->toISOString(),

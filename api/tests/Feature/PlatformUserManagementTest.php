@@ -8,7 +8,6 @@ use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
 
@@ -59,14 +58,6 @@ class PlatformUserManagementTest extends TestCase
             'owner_email' => 'jane@acme.test',
         ]);
 
-        $domain = TenantDomain::query()->create([
-            'tenant_id' => $tenant->id,
-            'domain' => 'acme-corp.localhost',
-            'is_primary' => true,
-            'status' => 'active',
-            'verified_at' => now(),
-        ]);
-
         $company = PlatformCompany::query()->create([
             'company_id' => $tenant->id,
             'name' => 'Acme Corp',
@@ -79,7 +70,6 @@ class PlatformUserManagementTest extends TestCase
             'tenant_id' => $tenant->id,
             'company_id' => $company->id,
             'name' => 'FY 2026',
-            'schema_name' => 'fy_2026_27',
             'start_date' => '2026-01-01',
             'end_date' => '2026-12-31',
             'status' => 'open',
@@ -93,20 +83,20 @@ class PlatformUserManagementTest extends TestCase
         ]);
 
         User::query()->create([
-            'tenant_id' => $tenant->id,
             'name' => 'Jane Owner',
             'email' => 'jane@acme.test',
             'password' => 'secret123',
+            'domain' => $tenant->subdomain,
             'role' => 'admin',
         ]);
 
-        return [$tenant, $domain, $company];
+        return [$tenant, $company];
     }
 
     public function test_platform_user_can_view_dashboard_and_manage_tenants(): void
     {
         [, $token] = $this->createAdmin();
-        [$tenant, $domain] = $this->createTenant();
+        [$tenant, $company] = $this->createTenant();
 
         $dashboard = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/platform/admin/dashboard')
@@ -115,14 +105,13 @@ class PlatformUserManagementTest extends TestCase
 
         $this->assertSame(1, $dashboard['data']['stats']['companiesTotal']);
         $this->assertSame(1, $dashboard['data']['stats']['companiesActive']);
-        $this->assertSame(1, $dashboard['data']['stats']['domainsTotal']);
         $this->assertSame(1, $dashboard['data']['stats']['companiesTotal']);
         $this->assertSame(1, $dashboard['data']['stats']['modulesEnabled']);
         $this->assertSame(1, $dashboard['data']['stats']['fiscalYearsTotal']);
         $this->assertSame(1, $dashboard['data']['stats']['fiscalYearsOpen']);
         $this->assertSame(1, $dashboard['data']['stats']['platformAdminsTotal']);
         $this->assertSame('Acme Corp', $dashboard['data']['recentCompanies'][0]['name']);
-        $this->assertSame('acme-corp.localhost', $dashboard['data']['recentCompanies'][0]['primaryDomain']);
+        $this->assertSame('acme-corp', $dashboard['data']['recentCompanies'][0]['primaryDomain']);
         $this->assertArrayNotHasKey('primary_domain', $dashboard['data']['recentCompanies'][0]);
 
         $list = $this->getJson('/api/v1/platform/admin/companies?search=acme&status=active&perPage=10')
@@ -140,18 +129,16 @@ class PlatformUserManagementTest extends TestCase
             ->assertStatus(200)
             ->json('data');
 
-        $this->assertSame('acme-corp.localhost', $detail['primaryDomain']);
-        $this->assertCount(1, $detail['domains']);
-        $this->assertSame($domain->id, $detail['domains'][0]['id']);
-        $this->assertTrue($detail['domains'][0]['isPrimary']);
+        $this->assertSame('acme-corp', $detail['primaryDomain']);
+        $this->assertCount(0, $detail['domains']);
         $this->assertCount(1, $detail['companies']);
         $this->assertSame('ACME', $detail['companies'][0]['code']);
         $this->assertCount(1, $detail['companies'][0]['fiscalYears']);
         $this->assertSame('FY 2026', $detail['companies'][0]['fiscalYears'][0]['name']);
         $this->assertSame('open', $detail['companies'][0]['fiscalYears'][0]['status']);
         $this->assertSame([], $detail['settings']);
-        $this->assertCount(1, $detail['tenantUsers']);
-        $this->assertSame('jane@acme.test', $detail['tenantUsers'][0]['email']);
+        $this->assertCount(1, $detail['tenants']);
+        $this->assertSame('jane@acme.test', $detail['tenants'][0]['email']);
         $accountingModule = collect($detail['modules'])->firstWhere('key', 'accounting');
         $this->assertTrue($accountingModule['enabled']);
         $this->assertSame('Accounting', $accountingModule['label']);
@@ -183,19 +170,6 @@ class PlatformUserManagementTest extends TestCase
         $this->assertSame('de-DE', $savedSettings['settings']['locale']);
         $this->assertSame('Acme GmbH', $savedSettings['settings']['invoiceFooter']);
         $this->assertArrayNotHasKey('unknownKey', $savedSettings['settings']);
-
-        $newDomain = $this->postJson("/api/v1/platform/admin/companies/{$tenant->id}/domains", [
-            'domain' => 'portal.acme.test',
-        ])->assertStatus(201)->json('data');
-
-        $this->assertSame('portal.acme.test', $newDomain['domain']);
-        $this->assertFalse($newDomain['isPrimary']);
-
-        $this->deleteJson("/api/v1/platform/admin/companies/{$tenant->id}/domains/{$domain->id}")
-            ->assertStatus(422);
-
-        $this->deleteJson("/api/v1/platform/admin/companies/{$tenant->id}/domains/{$newDomain['id']}")
-            ->assertStatus(200);
 
         $company = $this->postJson("/api/v1/platform/admin/companies/{$tenant->id}/sub-companies", [
             'name' => 'Acme West',
@@ -260,12 +234,12 @@ class PlatformUserManagementTest extends TestCase
         $this->assertSame('new-tenant', $created['slug']);
         $this->assertSame('active', $created['status']);
         $this->assertCount(1, $created['companies']);
-        $this->assertCount(1, $created['domains']);
+        $this->assertCount(0, $created['domains']);
         $this->assertCount(1, $created['companies'][0]['fiscalYears']);
 
         $owner = User::query()->where('email', 'owner@new-tenant.test')->first();
         $this->assertNotNull($owner);
-        $this->assertSame($created['id'], $owner->tenant_id);
+        $this->assertSame($created['id'], $owner->tenantId);
 
         $this->postJson('/api/v1/platform/admin/companies', [
             'name' => 'Duplicate',
@@ -361,7 +335,7 @@ class PlatformUserManagementTest extends TestCase
 
     public function test_central_data_is_read_only_for_maintainers_and_writable_for_developers(): void
     {
-        [$tenant] = $this->createTenant();
+        [$tenant, $company] = $this->createTenant();
 
         PlatformUser::query()->create([
             'name' => 'Platform Maintainer',

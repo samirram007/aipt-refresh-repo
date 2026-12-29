@@ -44,12 +44,12 @@ class DocumentSystemTest extends TestCase
             $table->softDeletes();
         });
 
-        Schema::connection('central')->create('tenant_users', function (Blueprint $table) {
+        Schema::connection('central')->create('tenants', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->string('name');
             $table->string('email')->unique();
             $table->string('password')->nullable();
-            $table->uuid('tenant_id')->nullable();
+            $table->string('domain')->nullable();
             $table->string('role')->default('admin');
             $table->rememberToken();
             $table->timestamps();
@@ -134,7 +134,7 @@ class DocumentSystemTest extends TestCase
             'name' => 'Admin User',
             'email' => Str::lower(Str::random(6)).'@example.test',
             'password' => bcrypt('password'),
-            'tenant_id' => $tenant->id,
+            'domain' => $tenant->subdomain,
             'role' => $role,
         ]);
 
@@ -142,7 +142,7 @@ class DocumentSystemTest extends TestCase
             'name' => 'Sales User',
             'email' => Str::lower(Str::random(6)).'@example.test',
             'password' => bcrypt('password'),
-            'tenant_id' => $tenant->id,
+            'domain' => $tenant->subdomain,
             'role' => 'sales_rep',
         ]);
 

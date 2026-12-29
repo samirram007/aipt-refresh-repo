@@ -16,8 +16,7 @@ use App\Modules\CentralModule\v1\GstRegistrationType\Models\GstRegistrationType;
 use App\Modules\CentralModule\v1\HsnSacCode\Models\HsnSacCode;
 use App\Modules\CentralModule\v1\Language\Models\Language;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
-use App\Modules\CentralModule\v1\Platform\Models\TenantUser;
+use App\Modules\CentralModule\v1\Platform\Models\Tenant;
 use App\Modules\CentralModule\v1\State\Models\State;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
@@ -56,8 +55,7 @@ class CentralModelConnectionTest extends TestCase
             HsnSacCode::class,
             Language::class,
             PlatformUser::class,
-            TenantDomain::class,
-            TenantUser::class,
+            Tenant::class,
             State::class,
         ];
     }

@@ -3,8 +3,6 @@
 namespace App\Modules\CentralModule\v1\Platform\Controllers\Api;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
-use App\Modules\CentralModule\v1\Platform\Services\DomainService;
 use App\Modules\CentralModule\v1\Platform\Services\PlatformUserService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +13,6 @@ class CompanyProfileController extends Controller
 {
     public function __construct(
         private PlatformUserService $service,
-        private DomainService $domains,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -27,18 +24,16 @@ class CompanyProfileController extends Controller
             abort(404, 'Company not found.');
         }
 
-        $tenant->loadMissing(['domains', 'companies']);
+        $tenant->loadMissing(['companies']);
 
-        $primary = $tenant->domains->firstWhere('is_primary', true)
-            ?? $tenant->domains->first();
+        $primaryDomain = $tenant->subdomain;
+        $baseDomain = (string) config('platform.domain', 'localhost');
+        $domain = $primaryDomain ? $primaryDomain.'.'.$baseDomain : null;
 
         $payload = $this->service->companySummary($tenant);
-        $payload['domain'] = $primary?->domain;
-        $payload['domainUrl'] = $primary ? $this->domainUrl($primary->domain) : null;
-        $payload['domains'] = $tenant->domains
-            ->map(fn (TenantDomain $domain) => $this->domains->toArray($domain))
-            ->values()
-            ->all();
+        $payload['domain'] = $domain;
+        $payload['domainUrl'] = $domain ? $this->domainUrl($domain) : null;
+        $payload['domains'] = [];
         $payload['companies'] = $tenant->companies
             ->map(fn ($company) => $this->service->companyPayload($company))
             ->values()

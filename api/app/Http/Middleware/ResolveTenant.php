@@ -3,8 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
-use App\Modules\CentralModule\v1\Platform\Models\TenantDomain;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,10 +11,8 @@ class ResolveTenant
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $domain = $this->findDomain($request->getHost())
-            ?: $this->findDomain($this->withoutLocalDomain($request->getHost()));
-        $tenant = $domain ? $this->tenantForDomain($domain) : null;
-        $company = $domain?->company_id ? PlatformCompany::query()->find($domain->company_id) : null;
+        $tenant = null;
+        $company = null;
 
         // Try to resolve from subdomain (e.g., acme.yourdomain.com)
         if (! $tenant) {
@@ -61,18 +57,6 @@ class ResolveTenant
         return $next($request);
     }
 
-    private function findDomain(string $host): ?TenantDomain
-    {
-        try {
-            return TenantDomain::query()
-                ->where('domain', strtolower($host))
-                ->where('status', 'active')
-                ->first();
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
     /**
      * Local development hosts use the .localhost suffix. Remove it so a
      * company subdomain such as freight.blueharbor.demo.localhost resolves
@@ -81,13 +65,5 @@ class ResolveTenant
     private function withoutLocalDomain(string $host): string
     {
         return (string) preg_replace('/\.localhost$/i', '', strtolower($host));
-    }
-
-    private function tenantForDomain(TenantDomain $domain): ?Company
-    {
-        return Company::query()
-            ->where('id', $domain->tenant_id)
-            ->where('status', 'active')
-            ->first();
     }
 }
