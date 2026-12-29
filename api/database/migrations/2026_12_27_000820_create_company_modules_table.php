@@ -27,7 +27,7 @@ return new class extends Migration
             $table->boolean('is_enabled')->default(true);
             $table->timestamps();
 
-            $table->foreign('company_id')->references('id')->on('platform_companies')->onDelete('cascade');
+            $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
             $table->unique(['company_id', 'module']);
         });
     }

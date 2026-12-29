@@ -7,6 +7,7 @@ use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
+use App\Modules\CentralModule\v1\Company\Services\CompanyService;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
 use App\Services\TenantProvisioner;
 use Illuminate\Support\Collection;
@@ -153,16 +154,14 @@ class PlatformUserService
             abort(422, 'The owner email has already been taken.');
         }
 
-        $fiscalYear = (int) ($data['fiscalYear'] ?? date('Y'));
-
         $tenant = Company::query()->create([
             'name' => (string) $data['name'],
             'slug' => $slug,
             'subdomain' => $slug,
             'schema_name' => 'public',
             'plan' => (string) ($data['plan'] ?? 'starter'),
-            'status' => 'provisioning',
-            'fiscal_year' => $fiscalYear,
+            'status' => 'active',
+            'fiscal_year' => null,
             'owner_name' => (string) $data['ownerName'],
             'owner_email' => (string) $data['ownerEmail'],
             'settings' => (array) ($data['settings'] ?? []),
@@ -178,6 +177,8 @@ class PlatformUserService
         ]);
 
         $tenant->update(['tenant_id' => $owner->id]);
+
+        $fiscalYear = (int) ($data['fiscalYear'] ?? date('Y'));
 
         try {
             $this->provisioner->provision($tenant, $owner, [
@@ -215,18 +216,43 @@ class PlatformUserService
     /**
      * @return array<string, mixed>
      */
-    public function createFiscalYear(Company $tenant, PlatformCompany $company, int $year): array
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function createFiscalYear(Company $tenant, PlatformCompany $company, array $data): array
     {
+        $year = isset($data['year']) ? (int) $data['year'] : (int) date('Y');
+        $name = isset($data['name']) && $data['name'] !== ''
+            ? (string) $data['name']
+            : 'FY '.$year;
+        $startDate = isset($data['start_date']) && $data['start_date'] !== ''
+            ? (string) $data['start_date']
+            : sprintf('%04d-01-01', $year);
+        $endDate = isset($data['end_date']) && $data['end_date'] !== ''
+            ? (string) $data['end_date']
+            : sprintf('%04d-12-31', $year);
+        $status = isset($data['status']) ? (string) $data['status'] : 'open';
+        $isActive = isset($data['isActive']) ? (bool) $data['isActive'] : true;
+
         $exists = FiscalYearRegistry::query()
             ->where('company_id', $company->id)
-            ->where('name', 'FY '.$year)
+            ->where('name', $name)
             ->exists();
 
         if ($exists) {
             abort(422, 'This fiscal year already exists for the company.');
         }
 
-        $registry = $this->provisioner->provisionFiscalYear($tenant, $company, $year, 'open', true);
+        $registry = $this->provisioner->provisionFiscalYear(
+            $tenant,
+            $company,
+            $year,
+            $status,
+            $isActive,
+            $startDate,
+            $endDate,
+        );
 
         return $this->fiscalYearPayload($registry);
     }

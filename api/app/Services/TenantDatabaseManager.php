@@ -7,8 +7,7 @@ use App\Modules\BaseModules\v1\UserFiscalYear\Models\UserFiscalYear;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
-use App\Modules\CentralModule\v1\Platform\Services\CompanyAccessService;
+use App\Modules\CentralModule\v1\Company\Services\CompanyAccessService;
 use App\Support\TenantContext;
 use App\Support\TenantStorage;
 use Illuminate\Http\Request;
@@ -225,7 +224,7 @@ class TenantDatabaseManager
         $this->hasOriginalConfig = true;
     }
 
-    private function resolveCompany(Company $tenant, ?string $companyId, string $userId = ''): ?PlatformCompany
+    private function resolveCompany(Company $tenant, ?string $companyId, string $userId = ''): ?Company
     {
         return app(CompanyAccessService::class)
             ->resolveCompany($tenant, $companyId, $userId);

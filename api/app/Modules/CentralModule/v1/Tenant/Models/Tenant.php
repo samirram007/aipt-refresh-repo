@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\CentralModule\v1\Platform\Models;
+namespace App\Modules\CentralModule\v1\Tenant\Models;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use Illuminate\Database\Eloquent\Attributes\Fillable;

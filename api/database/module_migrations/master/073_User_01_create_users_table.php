@@ -25,6 +25,7 @@ return new class extends Migration
             $table->uuid('userable_id')->nullable();
             $table->string('userable_type')->default('employee');
             $table->string('status')->default('active');
+            $table->uuid('company_id')->nullable()->index();
             // SOCIALITE FIELDS (add these)
             $table->string('provider')->nullable();        // 'password', 'google', 'github', 'apple'
             $table->string('provider_id')->nullable()->unique(); // Google ID, GitHub ID, etc.

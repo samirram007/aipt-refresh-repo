@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
+use App\Modules\CentralModule\v1\Platform\Models\PlatformCompany;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -40,9 +40,9 @@ class TenantRegistrationTest extends TestCase
         $this->assertNotEmpty($payload['token']);
         $this->assertSame('acme-corp.localhost', $payload['domain']);
         $this->assertSame('http://acme-corp.localhost', $payload['domainUrl']);
-        $this->assertSame('tenant_acme_corp', $payload['database']);
+        $this->assertNull($payload['database']);
         $this->assertSame('Acme Corp', $payload['tenant']['name']);
-        $this->assertSame('tenant_acme_corp', $payload['tenant']['tenantDatabase']);
+        $this->assertArrayNotHasKey('tenant_database', $payload['tenant']);
         $this->assertSame('acme-corp.localhost', $payload['tenant']['domain']);
         $this->assertSame('Jane Owner', $payload['user']['name']);
         $this->assertArrayNotHasKey('company_id', $payload['user']);
@@ -50,26 +50,23 @@ class TenantRegistrationTest extends TestCase
 
         $tenant = Company::query()->where('slug', 'acme-corp')->firstOrFail();
         $this->assertSame('active', $tenant->status);
-        $this->assertSame('tenant_acme_corp', $tenant->tenant_database);
+        $this->assertNull($tenant->tenant_database);
         $this->assertSame('public', $tenant->schema_name);
         $this->assertSame('acme-corp', $tenant->subdomain);
-        $this->assertSame(2026, $tenant->fiscal_year);
+        $this->assertNull($tenant->fiscal_year);
+        $this->assertSame('Jane Owner', $tenant->owner_name);
+        $this->assertSame('jane@example.test', $tenant->owner_email);
 
-        $company = PlatformCompany::query()->where('company_id', $tenant->id)->firstOrFail();
-        $this->assertSame('Acme Corp', $company->name);
+        // Registration provisions the tenant root and owner only. A company
+        // (with its own database and opening fiscal year) is created later
+        // from the tenant dashboard.
+        $this->assertNull(
+            PlatformCompany::query()->where('company_id', $tenant->id)->first()
+        );
 
-        $modules = CompanyModule::query()->where('company_id', $company->id)->pluck('module')->all();
-        $this->assertContains('documents', $modules);
-
-        // Tenant database has master, fiscal and document tables plus the default fiscal year.
-        $this->assertTrue(Schema::connection('tenant')->hasTable('documents'));
-        $this->assertTrue(Schema::connection('tenant')->hasTable('document_users'));
-        $this->assertTrue(Schema::connection('tenant')->hasTable('stock_units'));
-        $this->assertTrue(Schema::connection('tenant')->hasTable('jobs'));
-        $this->assertTrue(Schema::connection('tenant')->hasTable('job_batches'));
-        $this->assertTrue(Schema::connection('tenant')->hasTable('failed_jobs'));
-        $this->assertTrue(Schema::connection('tenant')->hasTable('fiscal_years'));
-        $this->assertSame(1, DB::connection('tenant')->table('fiscal_years')->where('company_id', $company->id)->count());
+        // No tenant database is provisioned at registration time.
+        $this->assertFalse(Schema::connection('tenant')->hasTable('documents'));
+        $this->assertFalse(Schema::connection('tenant')->hasTable('fiscal_years'));
     }
 
     public function test_registration_rejects_duplicate_slug_and_domain(): void

@@ -1,24 +1,25 @@
 <?php
 
-namespace App\Modules\CentralModule\v1\Company\Models;
+namespace App\Modules\CentralModule\v1\Platform\Models;
 
 use App\Support\CentralBaseModel;
+use App\Modules\CentralModule\v1\Company\Models\Company;
+use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A company inside a tenant tenant. Each company has its own database
  * connection and its own fiscal-year schemas.
  */
-#[Fillable([
-    'company_id',
+#[Fillable([ 
     'name',
     'code',
+    'subdomain',
     'domain',
-    'currency',
+    'currency_id',
     'is_active',
 ])]
 class PlatformCompany extends CentralBaseModel
@@ -36,18 +37,5 @@ class PlatformCompany extends CentralBaseModel
         ];
     }
 
-    public function tenant(): BelongsTo
-    {
-        return $this->belongsTo(Company::class, 'company_id');
-    }
-
-    public function databaseConnection(): HasOne
-    {
-        return $this->hasOne(CompanyDatabaseConnection::class, 'company_id');
-    }
-
-    public function fiscalYears(): HasMany
-    {
-        return $this->hasMany(FiscalYearRegistry::class, 'company_id');
-    }
+    
 }

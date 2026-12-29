@@ -7,7 +7,9 @@ use App\Jobs\Middleware\ResolveTenantJobContext;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
+use App\Modules\CentralModule\v1\Platform\Models\PlatformCompany;
+use App\Modules\CentralModule\v1\Company\Services\CompanyService;
+use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
 use App\Modules\TransactionModules\v1\ERP\Services\FiscalYearService;
 use App\Services\TenantDatabaseManager;
 use App\Services\TenantProvisioner;
@@ -33,7 +35,7 @@ class DynamicTenantDatabaseTest extends TestCase
     }
 
     /**
-     * @return array{tenant: Tenant, company: PlatformCompany, user_id: string, connection: CompanyDatabaseConnection, registry: FiscalYearRegistry}
+     * @return array{tenant: Tenant, company: Company, user_id: string, connection: CompanyDatabaseConnection, registry: FiscalYearRegistry}
      */
     private function registerTenant(string $slug = 'acme-corp'): array
     {
@@ -44,11 +46,23 @@ class DynamicTenantDatabaseTest extends TestCase
             'passwordConfirmation' => 'secret123',
             'tenantName' => 'Acme Corp',
             'tenantSlug' => $slug,
-            'fiscalYear' => 2026,
         ])->assertStatus(201);
 
         $tenant = Company::query()->where('slug', $slug)->firstOrFail();
-        $company = PlatformCompany::query()->where('company_id', $tenant->id)->firstOrFail();
+        $this->assertNull($tenant->tenant_database);
+
+        // A company (with its own database and opening fiscal year) is created
+        // from the tenant dashboard, not at registration time.
+        $company = app(CompanyService::class)->create($tenant, [
+            'name' => 'Acme Corp',
+            'code' => strtoupper($slug),
+            'currency' => 'USD',
+            'fiscalYear' => 2026,
+            'startDate' => '2026-01-01',
+            'endDate' => '2026-12-31',
+            'timezone' => 'Asia/Kolkata',
+        ]);
+
         $connection = CompanyDatabaseConnection::query()->where('company_id', $company->id)->firstOrFail();
         $registry = FiscalYearRegistry::query()->where('company_id', $company->id)->firstOrFail();
 
@@ -61,12 +75,12 @@ class DynamicTenantDatabaseTest extends TestCase
         ];
     }
 
-    public function test_registration_registers_company_database_and_fiscal_schema(): void
+    public function test_creating_a_company_provisions_a_separate_database_and_fiscal_schema(): void
     {
         ['tenant' => $tenant, 'company' => $company, 'connection' => $connection, 'registry' => $registry] = $this->registerTenant();
 
-        $this->assertSame('tenant_acme_corp', $connection->database_name);
-        $this->assertTrue($connection->is_primary);
+        $this->assertStringStartsWith('company_', $connection->database_name);
+        $this->assertFalse($connection->is_primary);
         $this->assertSame($company->id, $connection->company_id);
         $this->assertSame('public', $connection->schema_name);
 
@@ -74,8 +88,6 @@ class DynamicTenantDatabaseTest extends TestCase
         $this->assertSame($connection->id, $registry->company_database_connection_id);
         $this->assertMatchesRegularExpression('/^fy_2026_\d{2}$/', $registry->schema_name);
         $this->assertTrue($registry->is_active);
-        $this->assertSame($this->fiscalYearId($company), $registry->fiscal_year_id);
-        $this->assertSame('tenant_acme_corp', $tenant->tenant_database);
     }
 
     public function test_user_fiscal_year_selection_resolves_schema_for_context(): void
@@ -122,10 +134,13 @@ class DynamicTenantDatabaseTest extends TestCase
     {
         ['tenant' => $tenant, 'company' => $company] = $this->registerTenant();
 
-        $secondCompany = PlatformCompany::query()->create([
-            'company_id' => $tenant->id,
+        $secondCompany = Company::query()->create([
+            'tenant_id' => $tenant->id,
             'name' => 'Acme West',
             'code' => 'WEST',
+            'slug' => 'acme-west',
+            'subdomain' => 'acme-west',
+            'schema_name' => 'acme-west',
             'currency' => 'USD',
             'is_active' => true,
         ]);

@@ -5,22 +5,18 @@ namespace App\Modules\CentralModule\v1\Platform\Controllers\Api;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
-use App\Modules\CentralModule\v1\Platform\Services\CompanyAccessService;
-use App\Modules\CentralModule\v1\Platform\Services\CompanyApplicationService;
-use App\Modules\CentralModule\v1\Platform\Services\CompanyService;
+use App\Modules\CentralModule\v1\Company\Services\CompanyService;
 use App\Modules\CentralModule\v1\Platform\Services\PlatformUserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 
-class PlatformUserCompanyController extends Controller
+class PlatformCompanyController extends Controller
 {
     public function __construct(
         private PlatformUserService $service,
         private CompanyService $companies,
-        private CompanyAccessService $access,
-        private CompanyApplicationService $applications,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -187,14 +183,19 @@ class PlatformUserCompanyController extends Controller
         $subCompany = $this->findSubCompany($company, $subCompanyId);
 
         $data = $request->validate([
-            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'name' => ['sometimes', 'string', 'max:255'],
+            'year' => ['sometimes', 'integer', 'min:2000', 'max:2100'],
+            'start_date' => ['sometimes', 'date'],
+            'end_date' => ['sometimes', 'date'],
+            'status' => ['sometimes', 'in:open,closed'],
+            'isActive' => ['sometimes', 'boolean'],
         ]);
 
         return response()->json([
             'status' => true,
             'code' => 201,
             'message' => 'Fiscal year created successfully',
-            'data' => $this->service->createFiscalYear($company, $subCompany, (int) $data['year']),
+            'data' => $this->service->createFiscalYear($company, $subCompany, $data),
         ], 201);
     }
 

@@ -6,7 +6,6 @@ use App\Enums\ActiveInactive;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Services\TenantSchemaManager;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -20,9 +19,9 @@ class FiscalYearService
     public function create(string $tenantId, string $companyId, array $data): object
     {
         $tenant = Company::query()->find($tenantId);
-        $company = PlatformCompany::query()
+        $company = Company::query()
             ->where('id', $companyId)
-            ->where('company_id', $tenantId)
+            ->where('tenant_id', $tenantId)
             ->first();
 
         if (! $tenant || ! $company) {

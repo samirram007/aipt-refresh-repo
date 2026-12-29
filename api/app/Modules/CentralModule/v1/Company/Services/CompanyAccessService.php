@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Modules\CentralModule\v1\Platform\Services;
+namespace App\Modules\CentralModule\v1\Company\Services;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -16,12 +15,12 @@ class CompanyAccessService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function grant(Company $tenant, PlatformCompany $company, string $userId, array $data = []): mixed
+    public function grant(Company $tenant, Company $company, string $userId, array $data = []): mixed
     {
         return null;
     }
 
-    public function revoke(Company $tenant, PlatformCompany $company, string $userId): bool
+    public function revoke(Company $tenant, Company $company, string $userId): bool
     {
         return false;
     }
@@ -32,7 +31,7 @@ class CompanyAccessService
     }
 
     /**
-     * @return Collection<int, PlatformCompany>
+     * @return Collection<int, Company>
      */
     public function companiesForUser(Company $tenant, string $userId): Collection
     {
@@ -40,8 +39,8 @@ class CompanyAccessService
             ? null
             : null;
 
-        return PlatformCompany::query()
-            ->where('company_id', $tenant->id)
+        return Company::query()
+            ->where('tenant_id', $tenant->id)
             ->where('is_active', true)
             ->when($companyIds !== null, fn ($query) => $query->whereIn('id', $companyIds))
             ->orderByDesc('created_at')
@@ -52,13 +51,12 @@ class CompanyAccessService
      * Resolve the company for a request and verify access. This is the single
      * place that decides which company database may be opened.
      */
-    public function resolveCompany(Company $tenant, ?string $companyId, string $userId = ''): ?PlatformCompany
+    public function resolveCompany(Company $tenant, ?string $companyId, string $userId = ''): ?Company
     {
         if ($companyId !== null && $companyId !== '') {
-            $company = PlatformCompany::query()
-                ->where('company_id', $tenant->id)
+            $companyId = (string) $companyId;
+            $company = Company::query()
                 ->where('id', $companyId)
-                ->where('is_active', true)
                 ->first();
 
             if (! $company) {
@@ -82,7 +80,7 @@ class CompanyAccessService
         return $companies->first();
     }
 
-    public function assertAccess(Company $tenant, PlatformCompany $company, string $userId = ''): void
+    public function assertAccess(Company $tenant, Company $company, string $userId = ''): void
     {
         $this->assertCompanyBelongsTo($tenant, $company);
 
@@ -98,9 +96,9 @@ class CompanyAccessService
         return false;
     }
 
-    public function assertCompanyBelongsTo(Company $tenant, PlatformCompany $company): void
+    public function assertCompanyBelongsTo(Company $tenant, Company $company): void
     {
-        if ((string) $company->company_id !== (string) $tenant->id) {
+        if ((string) $company->tenant_id !== (string) $tenant->id) {
             abort(404, 'Company not found for this tenant.');
         }
     }

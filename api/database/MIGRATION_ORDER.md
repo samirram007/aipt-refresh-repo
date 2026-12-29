@@ -7,50 +7,43 @@ Generated from the migration files. Run `php artisan test --filter=MigrationOrde
 | Order | Module group | Migration |
 | --- | --- | --- |
 | 1 | Framework cache | `0001_01_01_000001_create_cache_table.php` |
-| 2 | Company (tenant) | `2025_03_28_002418_create_companies_table.php` |
-| 3 | Tenant users | `2026_12_26_071803_create_tenant_users_table.php` |
-| 4 | Module activation | `2026_12_27_000000_module_create_tenant_modules_table.php` |
-| 5 | Platform | `2026_12_27_000050_create_platform_companies_table.php` |
-| 6 | Platform | `2026_12_27_000060_create_central_users_table.php` |
-| 7 | Tenant domains | `2026_12_27_000100_create_tenant_domains_table.php` |
-| 8 | Platform | `2026_12_27_000200_create_platform_users_table.php` |
-| 9 | Company database registry | `2026_12_27_000300_companydatabase_create_company_database_connections_table.php` |
+| 2 | Platform | `2026_12_27_000050_create_platform_companies_table.php` |
+| 3 | Platform | `2026_12_27_000200_create_platform_users_table.php` |
+| 3 | Tenant users | `2026_12_26_071803_create_tenant_table.php` |
+| 4 | Module activation | `2026_12_27_000000_create_tenant_modules_table.php` |
+| 5 | Application modules | `2026_12_27_000420_create_app_modules_table.php` |
+| 6 | Application modules | `2026_12_27_000430_create_app_module_features_table.php` |    
+| 7 | Company type | `2026_12_27_000410_create_company_types_table.php` |
+| 8 | Company | `2025_03_28_002418_create_companies_table.php` |
+| 9 | Company database registry | `2026_12_27_000300_company_database_connections_table.php` |
 | 10 | Fiscal year registry | `2026_12_27_000310_fiscalyear_create_fiscal_year_registry_table.php` |
-| 11 | Queue infrastructure | `2026_12_27_000320_queue_create_queue_tables.php` |
-| 12 | Company (tenant) | `2026_12_27_000400_company_add_profile_columns.php` |
-| 13 | Company type | `2026_12_27_000410_companytype_create_company_types_table.php` |
-| 14 | Application modules | `2026_12_27_000420_appmodule_create_app_modules_table.php` |
-| 15 | Application modules | `2026_12_27_000430_appmodulefeature_create_app_module_features_table.php` |
-| 16 | Application modules | `2026_12_27_000440_appmodulefeature_add_module_foreign_key.php` |
-| 17 | Company (tenant) | `2026_12_27_000600_align_companies_table_with_tenants.php` |
-| 18 | Registry repair | `2026_12_27_000700_align_tenant_registry_columns.php` |
-| 19 | Company (tenant) | `2026_12_27_000800_platform_add_company_id_to_tenant_domains.php` |
-| 21 | Company (tenant) | `2026_12_27_000820_platform_create_company_modules_table.php` |
-| 22 | Company (tenant) | `2026_12_27_000900_company_allow_platform_statuses.php` |
-| 23 | Platform users | `2026_12_27_001000_platform_add_role_to_platform_users.php` |
+| 11 | Queue infrastructure | `2026_12_27_000320_create_queue_tables.php` | 
+| 21 | Company (tenant) | `2026_12_27_000820_platform_create_company_modules_table.php` | 
 | 24 | Central reference data | `2026_12_27_002000_reference_create_reference_tables.php` |
 
 ## Tenant master (`api/database/module_migrations/master`)
 
 | Order | Serial | Module | Migration |
 | --- | --- | --- | --- |
-| 1 | 001 | AccountGroup | `001_AccountGroup_2025_06_20_171852_create_account_groups_table.php` |
-| 2 | 002 | AccountingPeriod | `002_AccountingPeriod_2025_09_12_220724_create_accounting_periods_table.php` |
-| 3 | 003 | AccountLedger | `003_AccountLedger_2025_06_20_171858_create_account_ledgers_table.php` |
-| 4 | 004 | AccountNature | `004_AccountNature_2025_06_20_171845_create_account_natures_table.php` |
-| 5 | 005 | Address | `005_Address_2025_09_12_141923_create_addresses_table.php` |
-| 6 | 006 | Agent | `006_Agent_2025_09_24_065303_create_agents_table.php` |
-| 7 | 007 | AppMaintenance | `007_AppMaintenance_2025_06_27_015946_create_app_maintenances_table.php` |
-| 8 | 008 | AppModule | `008_AppModule_2025_10_13_060025_create_app_modules_table.php` |
-| 9 | 009 | AppModuleFeature | `009_AppModuleFeature_2025_10_13_060049_create_app_module_features_table.php` |
-| 10 | 010 | Branch | `010_Branch_2025_11_09_034857_create_branches_table.php` |
-| 11 | 011 | Company | `011_Company_2025_03_28_002418_create_companies_table.php` |
-| 12 | 012 | CompanyType | `012_CompanyType_2025_03_28_002412_create_company_types_table.php` |
-| 13 | 013 | CostAllocationRule | `013_CostAllocationRule_2025_10_12_040724_create_cost_allocation_rules_table.php` |
+| 1 | 030 | FiscalYear | `030_FiscalYear_2025_03_28_002348_create_fiscal_years_table.php` |
+| 2 | 073 | User | `073_User_01_create_users_table.php` |
+| 3 | 073 | User | `073_User_02_create_cache_table.php` |
+| 4 | 073 | User | `073_User_03_create_jobs_table.php` |
+| 5 | 073 | User | `073_User_04_create_personal_access_tokens_table.php` |
+| 6 | 073 | User | `073_User_05_create_telescope_entries_table.php` |
+| 7 | 074 | UserFiscalYear | `074_UserFiscalYear_2025_11_24_124246_create_user_fiscal_years_table.php` |
+| 8 | 075 | UserRole | `075_UserRole_2025_10_14_041254_create_user_roles_table.php` |
+| 9 | 004 | AccountNature | `004_AccountNature_2025_06_20_171845_create_account_natures_table.php` |
+| 10 | 001 | AccountGroup | `001_AccountGroup_2025_06_20_171852_create_account_groups_table.php` |
+| 11 | 003 | AccountLedger | `003_AccountLedger_2025_06_20_171858_create_account_ledgers_table.php` |
+| 12 | 002 | AccountingPeriod | `002_AccountingPeriod_2025_09_12_220724_create_accounting_periods_table.php` |
+| 13 | 005 | Address | `005_Address_2025_09_12_141923_create_addresses_table.php` |
+| 14 | 006 | Agent | `006_Agent_2025_09_24_065303_create_agents_table.php` |
+| 15 | 007 | AppMaintenance | `007_AppMaintenance_2025_06_27_015946_create_app_maintenances_table.php` |
+| 16 | 010 | Branch | `010_Branch_2025_11_09_034857_create_branches_table.php` |
+| 17 | 013 | CostAllocationRule | `013_CostAllocationRule_2025_10_12_040724_create_cost_allocation_rules_table.php` |
 | 14 | 014 | CostCategory | `014_CostCategory_2025_10_12_040714_create_cost_categories_table.php` |
 | 15 | 015 | CostCenter | `015_CostCenter_2025_10_12_040707_create_cost_centers_table.php` |
-| 16 | 016 | Country | `016_Country_2025_03_28_002501_create_countries_table.php` |
-| 17 | 017 | Currency | `017_Currency_2025_03_28_002434_create_currencies_table.php` |
 | 18 | 018 | Customer | `018_Customer_2025_09_24_065238_create_customers_table.php` |
 | 19 | 019 | DeliveryPlace | `019_DeliveryPlace_2025_12_09_225728_create_delivery_places_table.php` |
 | 20 | 020 | DeliveryRoute | `020_DeliveryRoute_2025_12_09_230209_create_delivery_routes_table.php` |
@@ -62,13 +55,10 @@ Generated from the migration files. Run `php artisan test --filter=MigrationOrde
 | 26 | 027 | DocumentUser | `027_DocumentUser_2026_02_10_130605_create_document_users_table.php` |
 | 27 | 028 | Employee | `028_Employee_2025_09_24_065256_create_employees_table.php` |
 | 28 | 029 | EmployeeGroup | `029_EmployeeGroup_2025_10_12_194416_create_employee_groups_table.php` |
-| 29 | 030 | FiscalYear | `030_FiscalYear_2025_03_28_002348_create_fiscal_years_table.php` |
 | 30 | 031 | Grade | `031_Grade_2025_10_12_040556_create_grades_table.php` |
 | 31 | 032 | GstRegistrationType | `032_GstRegistrationType_2025_11_14_063626_create_gst_registration_types_table.php` |
 | 32 | 033 | Holiday | `033_Holiday_2025_10_12_040623_create_holidays_table.php` |
-| 33 | 034 | HsnSacCode | `034_HsnSacCode_2025_09_22_022952_create_hsn_sac_codes_table.php` |
 | 34 | 035 | Journal | `035_Journal_2025_03_28_011462_create_journals_table.php` |
-| 35 | 036 | Language | `036_Language_2025_03_28_002425_create_languages_table.php` |
 | 36 | 037 | LeaveType | `037_LeaveType_2025_10_12_040653_create_leave_types_table.php` |
 | 37 | 042 | Post | `042_Post_2025_06_20_162657_create_posts_table.php` |
 | 38 | 046 | Role | `046_Role_2025_10_13_060139_create_roles_table.php` |
@@ -87,13 +77,6 @@ Generated from the migration files. Run `php artisan test --filter=MigrationOrde
 | 51 | 069 | StorageUnit | `069_StorageUnit_2026_01_18_041233_create_storage_units_table.php` |
 | 52 | 070 | Supplier | `070_Supplier_2025_10_03_152444_create_suppliers_table.php` |
 | 53 | 071 | Transporter | `071_Transporter_2025_10_03_152505_create_transporters_table.php` |
-| 55 | 073 | User | `073_User_01_create_users_table.php` |
-| 56 | 073 | User | `073_User_02_create_cache_table.php` |
-| 57 | 073 | User | `073_User_03_create_jobs_table.php` |
-| 58 | 073 | User | `073_User_04_create_personal_access_tokens_table.php` |
-| 59 | 073 | User | `073_User_05_create_telescope_entries_table.php` |
-| 60 | 074 | UserFiscalYear | `074_UserFiscalYear_2025_11_24_124246_create_user_fiscal_years_table.php` |
-| 61 | 075 | UserRole | `075_UserRole_2025_10_14_041254_create_user_roles_table.php` |
 | 62 | 076 | Vehicle | `076_Vehicle_2025_12_14_054440_create_vehicles_table.php` |
 | 63 | 077 | Vendor | `077_Vendor_2025_09_24_065247_create_vendors_table.php` |
 | 64 | 079 | VoucherCategory | `079_VoucherCategory_2025_09_03_155235_create_voucher_categories_table.php` |

@@ -1,27 +1,30 @@
 <?php
 
-namespace App\Modules\CentralModule\v1\Platform\Services;
+namespace App\Modules\CentralModule\v1\Company\Services;
 
+use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
+use App\Modules\CentralModule\v1\Company\Contracts\CompanyServiceInterface;
+use App\Services\TenantProvisioner;
 use Illuminate\Support\Str;
 
 /**
  * Creates and updates companies that belong to a tenant tenant.
  */
-class CompanyService
+class CompanyService implements  CompanyServiceInterface
 {
+    public function __construct(private TenantProvisioner $provisioner) {}
     /**
      * Resolve a company that belongs to the tenant, or stop the request.
      */
-    public function assertAccessible(string $tenantId, ?string $companyId): PlatformCompany
+    public function assertAccessible(string $tenantId, ?string $companyId): Company
     {
         if ($companyId === null || $companyId === '') {
             abort(422, 'Company is required.');
         }
 
-        $company = PlatformCompany::query()
-            ->where('company_id', $tenantId)
+        $company = Company::query()
+            ->where('tenant_id', $tenantId)
             ->where('id', $companyId)
             ->where('is_active', true)
             ->first();
@@ -36,31 +39,132 @@ class CompanyService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function create(Company $tenant, array $data): PlatformCompany
+    public function create(Company $tenant, array $data, ?User $actingUser = null): Company
     {
         $code = $this->normalizeCode((string) $data['code']);
+        $subdomain = $this->resolveSubdomain($tenant, $data, $code);
 
-        if (PlatformCompany::query()
-            ->where('company_id', $tenant->id)
+        if (Company::query()
+            ->where('tenant_id', $tenant->id)
             ->where('code', $code)
             ->exists()) {
             abort(422, 'The company code has already been taken.');
         }
 
-        return PlatformCompany::query()->create([
-            'company_id' => $tenant->id,
-            'name' => (string) $data['name'],
+        $slug = $this->resolveSlug((string) $data['name']);
+        $name = $this->resolveName((string) $data['name']);
+
+        $company = Company::query()->create([
+            'tenant_id' => $tenant->id,
+            'name' => $name,
             'code' => $code,
-            'subdomain' => strtolower((string) ($data['subdomain'] ?? $code)),
+            'slug' => $slug,
+            'schema_name' => $subdomain,
+            'subdomain' => $subdomain,
             'currency' => strtoupper((string) ($data['currency'] ?? 'USD')),
             'is_active' => (bool) ($data['isActive'] ?? true),
         ]);
+
+        try {
+            $this->provisioner->provisionCompany(
+                $tenant,
+                $company,
+                isset($data['fiscalYear']) ? (int) $data['fiscalYear'] : null,
+                $data['startDate'] ?? null,
+                $data['endDate'] ?? null,
+                $this->resolveOwner($tenant, $actingUser),
+                (string) ($data['timezone'] ?? 'Asia/Kolkata'),
+            );
+        } catch (\Throwable $exception) {
+            $company->delete();
+
+            throw $exception;
+        }
+
+        return $company->fresh(['fiscalYears']);
+    }
+
+    private function resolveSubdomain(Company $tenant, array $data, string $code): string
+    {
+        $requested = strtolower(trim((string) ($data['subdomain'] ?? '')));
+
+        if ($requested !== '') {
+            if (Company::query()->where('subdomain', $requested)->exists()) {
+                abort(422, 'The company subdomain has already been taken.');
+            }
+
+            return $requested;
+        }
+
+        $base = Str::slug($code) !== '' ? Str::slug($code) : Str::lower($code);
+        $subdomain = $base;
+        $suffix = 2;
+
+        while (Company::query()->where('subdomain', $subdomain)->exists()) {
+            $subdomain = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $subdomain;
+    }
+
+    private function resolveSlug(string $name): string
+    {
+        $base = Str::slug($name) !== '' ? Str::slug($name) : Str::lower($name);
+        $slug = $base;
+        $suffix = 2;
+
+        while (Company::query()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
+    }
+
+    private function resolveName(string $name): string
+    {
+        $base = $name;
+        $candidate = $base;
+        $suffix = 2;
+
+        while (Company::query()->where('name', $candidate)->exists()) {
+            $candidate = $base.' '.$suffix;
+            $suffix++;
+        }
+
+        return $candidate;
+    }
+
+    private function resolveOwner(Company $tenant, ?User $actingUser): User
+    {
+        if ($actingUser !== null) {
+            return $actingUser;
+        }
+
+        if ($tenant->tenant_id !== null) {
+            $owner = User::query()->find($tenant->tenant_id);
+
+            if ($owner !== null) {
+                return $owner;
+            }
+        }
+
+        if ($tenant->owner_email !== null) {
+            $owner = User::query()->where('email', $tenant->owner_email)->first();
+
+            if ($owner !== null) {
+                return $owner;
+            }
+        }
+
+        return User::query()->where('domain', $tenant->subdomain)->firstOrFail();
     }
 
     /**
      * @param  array<string, mixed>  $data
      */
-    public function update(PlatformCompany $company, array $data): PlatformCompany
+    public function update(Company $company, array $data): Company
     {
         if (array_key_exists('name', $data)) {
             $company->name = (string) $data['name'];

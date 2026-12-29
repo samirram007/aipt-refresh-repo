@@ -92,7 +92,7 @@ class AuthRepository implements AuthInterface
                     }
                 },
             ],
-            'fiscalYear' => 'required|integer|min:2000|max:2100',
+            'fiscalYear' => ['sometimes', 'nullable', 'integer', 'min:2000', 'max:2100'],
             'domain' => [
                 'nullable', 'string', 'max:253',
                 'regex:/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/',
@@ -117,20 +117,18 @@ class AuthRepository implements AuthInterface
         }
 
         $slug = strtolower($registerDTO->tenantSlug);
-        $fiscalYear = $registerDTO->fiscalYear ?: (int) date('Y');
-        $database = $this->provisioner->databaseNameFor($slug);
 
         $tenant = Company::query()->create([
             'name' => $registerDTO->tenantName,
             'slug' => $slug,
             'subdomain' => $slug,
             'schema_name' => 'public',
-            'tenant_database' => $database,
-            'fiscal_year' => $fiscalYear,
+            'tenant_database' => null,
+            'fiscal_year' => null,
             'owner_email' => $registerDTO->email,
             'owner_name' => $registerDTO->name,
             'plan' => $registerDTO->plan ?: 'starter',
-            'status' => 'provisioning',
+            'status' => 'active',
         ]);
 
         $user = User::query()->create([
@@ -141,33 +139,19 @@ class AuthRepository implements AuthInterface
             'role' => 'admin',
         ]);
 
-        try {
-            $result = $this->provisioner->provision($tenant, $user, [
-                'fiscalYear' => $fiscalYear,
-                'domain' => $registerDTO->domain,
-            ]);
-        } catch (\Throwable $exception) {
-            $user->delete();
-            $this->provisioner->deprovision($tenant);
-            $tenant->delete();
+        $tenant->update(['tenant_id' => $user->id]);
 
-            return [
-                'error' => ['provisioning' => ['Unable to provision tenant: '.$exception->getMessage()]],
-                'status' => 500,
-            ];
-        }
-
-        $tenant = $result['tenant'];
-        $domain = $result['domain'];
+        $domain = $tenant->subdomain.'.localhost';
         $token = JWTAuth::fromUser($user);
+        $domainUrl = $this->provisioner->domainUrl($domain);
 
         return [
             'token' => $token,
             'user' => $this->userPayload($user),
-            'tenant' => $this->tenantPayload($tenant, $domain, $result['domainUrl'], $result['database']),
+            'tenant' => $this->tenantPayload($tenant, $domain, $domainUrl, null),
             'domain' => $domain,
-            'domainUrl' => $result['domainUrl'],
-            'database' => $result['database'],
+            'domainUrl' => $domainUrl,
+            'database' => null,
             'status' => 201,
         ];
     }

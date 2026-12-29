@@ -11,17 +11,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::connection('central')->create('platform_companies', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->uuid('company_id')->index();
+            $table->uuid('id')->primary(); 
             $table->string('name');
-            $table->string('code');
-            $table->string('subdomain')->nullable()->unique();
-            $table->string('currency', 3)->default('USD');
+            $table->string('code')->unique()->nullable();
+            $table->string('domain')->nullable()->unique();
+            $table->foreignUuid('currency_id')->constrained('currencies')->index();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
-
-            $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
-            $table->unique(['company_id', 'code']);
         });
     }
 

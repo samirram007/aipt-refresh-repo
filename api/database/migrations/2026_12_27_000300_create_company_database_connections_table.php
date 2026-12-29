@@ -22,8 +22,9 @@ return new class extends Migration
 
         $schema->create('company_database_connections', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->uuid('tenant_id')->index();
+
             $table->uuid('company_id')->unique();
+            $table->foreignUuid('tenant_id')->constrained('companies')->index();
             $table->string('connection_name')->nullable();
             $table->string('database_name')->unique();
             $table->string('host')->nullable();
@@ -35,9 +36,7 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamp('last_verified_at')->nullable();
             $table->timestamps();
-
-            $table->foreign('tenant_id')->references('id')->on('companies')->onDelete('cascade');
-            $table->foreign('company_id')->references('id')->on('platform_companies')->onDelete('cascade');
+            $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
         });
     }
 

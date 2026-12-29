@@ -70,7 +70,9 @@ class PlatformUserAuthController extends Controller
 
     public function refresh(Request $request): JsonResponse
     {
-        $token = Auth::guard('platform')->refresh();
+        /** @var \PHPOpenSourceSaver\JWTAuth\JWTGuard $guard */
+        $guard = Auth::guard('platform');
+        $token = $guard->refresh();
 
         if ($token === '') {
             return response()->json([
