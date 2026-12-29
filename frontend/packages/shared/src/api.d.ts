@@ -28,9 +28,9 @@ export declare const API: {
             email: string;
             password: string;
             passwordConfirmation: string;
-            tenantName: string;
-            tenantSlug: string;
-            fiscalYear: number;
+            tenantName?: string;
+            tenantSlug?: string;
+            fiscalYear?: number;
             domain?: string | null;
             plan?: string | null;
         }) => Promise<{
@@ -63,6 +63,11 @@ export declare const API: {
             end_date?: string;
         }) => Promise<{
             data: AuthUserFiscalYear;
+        }>;
+    };
+    currencies: {
+        list: () => Promise<{
+            data: any[];
         }>;
     };
     platform: {

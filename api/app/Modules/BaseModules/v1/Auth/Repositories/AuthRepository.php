@@ -3,16 +3,13 @@
 namespace App\Modules\BaseModules\v1\Auth\Repositories;
 
 use App\Modules\BaseModules\v1\Auth\Contracts\AuthInterface;
-use App\Modules\BaseModules\v1\Auth\DTOs\LoginDTO;
-use App\Modules\BaseModules\v1\Auth\DTOs\RegisterDTO;
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\BaseModules\v1\UserFiscalYear\Models\UserFiscalYear;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
+use App\Modules\CentralModule\v1\Currency\Models\Currency;
 use App\Services\TenantDatabaseManager;
 use App\Services\TenantProvisioner;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 use PHPOpenSourceSaver\JWTAuth\Exceptions\JWTException;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 
@@ -23,24 +20,15 @@ class AuthRepository implements AuthInterface
         private TenantDatabaseManager $tenants,
     ) {}
 
-    public function login(LoginDTO $loginDTO): array
+    public function login(array $data): array
     {
-        $validator = Validator::make([
-            'email' => $loginDTO->email,
-            'password' => $loginDTO->password,
-        ], [
-            'email' => 'required|email',
-            'password' => 'required|string|min:6',
-        ]);
-
-        if ($validator->fails()) {
-            return ['error' => $validator->errors()->toArray(), 'status' => 422];
-        }
+        $email = (string) ($data['email'] ?? '');
+        $password = (string) ($data['password'] ?? '');
 
         try {
             if (! $token = JWTAuth::attempt([
-                'email' => $loginDTO->email,
-                'password' => $loginDTO->password,
+                'email' => $email,
+                'password' => $password,
             ])) {
                 return ['error' => ['message' => 'Invalid credentials'], 'status' => 401];
             }
@@ -61,99 +49,48 @@ class AuthRepository implements AuthInterface
         ];
     }
 
-    public function register(RegisterDTO $registerDTO): array
+    public function register(array $data): array
     {
-        $validator = Validator::make($registerDTO->toArray(), [
-            'name' => 'required|string|max:255',
-            'email' => [
-                'required', 'string', 'email', 'max:255',
-                function (string $attribute, mixed $value, \Closure $fail) {
-                    if (User::query()->where('email', $value)->exists()) {
-                        $fail('The email has already been taken.');
-                    }
-                },
-            ],
-            'password' => ['required', 'string', 'min:6', 'same:passwordConfirmation'],
-            'passwordConfirmation' => ['required', 'string'],
-            'tenantName' => 'required|string|max:255',
-            'tenantSlug' => [
-                'required', 'string', 'max:63', 'regex:/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/',
-                function (string $attribute, mixed $value, \Closure $fail) {
-                    $slug = strtolower((string) $value);
-
-                    if (in_array($slug, (array) config('platform.reserved_subdomains', []), true)) {
-                        $fail('This subdomain is reserved.');
-
-                        return;
-                    }
-
-                    if (Company::query()->where('slug', $slug)->orWhere('subdomain', $slug)->exists()) {
-                        $fail('The tenant slug has already been taken.');
-                    }
-                },
-            ],
-            'fiscalYear' => ['sometimes', 'nullable', 'integer', 'min:2000', 'max:2100'],
-            'domain' => [
-                'nullable', 'string', 'max:253',
-                'regex:/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/',
-                function (string $attribute, mixed $value, \Closure $fail) {
-                    if (! $value) {
-                        return;
-                    }
-
-                    $domain = strtolower((string) $value);
-                    $subdomain = explode('.', $domain)[0] ?? '';
-
-                    if ($subdomain !== '' && Company::query()->where('subdomain', $subdomain)->exists()) {
-                        $fail('The domain has already been taken.');
-                    }
-                },
-            ],
-            'plan' => 'nullable|string|max:50',
-        ]);
-
-        if ($validator->fails()) {
-            return ['error' => $validator->errors()->toArray(), 'status' => 422];
-        }
-
-        $slug = strtolower($registerDTO->tenantSlug);
-
-        $tenant = Company::query()->create([
-            'name' => $registerDTO->tenantName,
-            'slug' => $slug,
-            'subdomain' => $slug,
-            'schema_name' => 'public',
-            'tenant_database' => null,
-            'fiscal_year' => null,
-            'owner_email' => $registerDTO->email,
-            'owner_name' => $registerDTO->name,
-            'plan' => $registerDTO->plan ?: 'starter',
-            'status' => 'active',
-        ]);
+        $name = (string) ($data['name'] ?? '');
+        $email = (string) ($data['email'] ?? '');
+        $password = (string) ($data['password'] ?? '');
 
         $user = User::query()->create([
-            'name' => $registerDTO->name,
-            'email' => $registerDTO->email,
-            'password' => Hash::make($registerDTO->password),
-            'domain' => $tenant->subdomain,
+            'name' => $name,
+            'email' => $email,
+            'password' => Hash::make($password),
+            'domain' => null,
             'role' => 'admin',
         ]);
 
-        $tenant->update(['tenant_id' => $user->id]);
-
-        $domain = $tenant->subdomain.'.localhost';
         $token = JWTAuth::fromUser($user);
-        $domainUrl = $this->provisioner->domainUrl($domain);
 
         return [
             'token' => $token,
             'user' => $this->userPayload($user),
-            'tenant' => $this->tenantPayload($tenant, $domain, $domainUrl, null),
-            'domain' => $domain,
-            'domainUrl' => $domainUrl,
+            'tenant' => null,
+            'domain' => null,
+            'domainUrl' => null,
             'database' => null,
             'status' => 201,
         ];
+    }
+
+    private function uniqueTenantSlug(string $base): string
+    {
+        $base = trim(strtolower($base), '-') ?: 'workspace';
+        $base = substr($base, 0, 55);
+        $reserved = array_map('strtolower', (array) config('platform.reserved_subdomains', []));
+        $slug = $base;
+        $suffix = 2;
+
+        while (in_array($slug, $reserved, true)
+            || Company::query()->where('slug', $slug)->orWhere('subdomain', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
     }
 
     public function logout(): bool
@@ -204,7 +141,7 @@ class AuthRepository implements AuthInterface
 
         $user = User::query()
             ->with('tenant')
-            ->find($authUser->getKey());
+            ->find($authUser->getAuthIdentifier());
 
         if (! $user) {
             return ['error' => ['message' => 'Unauthenticated.'], 'status' => 401];
@@ -256,7 +193,7 @@ class AuthRepository implements AuthInterface
 
             $context = $this->tenants->current();
             $company = $context?->companyId
-                ? PlatformCompany::query()->find($context->companyId)
+                ? Company::query()->find($context->companyId)
                 : null;
 
             if ($company) {
@@ -295,10 +232,12 @@ class AuthRepository implements AuthInterface
         return [
             'company' => $company ? [
                 'id' => $company->id,
-                'tenantId' => $company->company_id,
+                'tenantId' => $company->tenant_id,
                 'name' => $company->name,
                 'code' => $company->code,
-                'currency' => $company->currency,
+                'currency' => $company->currency_id
+                    ? Currency::query()->where('id', $company->currency_id)->value('code')
+                    : null,
             ] : null,
             'userFiscalYear' => $userFiscalYear,
         ];

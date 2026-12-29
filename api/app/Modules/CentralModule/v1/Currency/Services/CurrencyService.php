@@ -4,37 +4,28 @@ namespace App\Modules\CentralModule\v1\Currency\Services;
 
 use App\Modules\CentralModule\v1\Currency\Contracts\CurrencyServiceInterface;
 use App\Modules\CentralModule\v1\Currency\Models\Currency;
-use Illuminate\Database\Eloquent\Collection;
+use App\Modules\CentralModule\v1\Currency\Repositories\CurrencyRepository;
+use App\Support\Crud\BaseService;
 
-class CurrencyService implements CurrencyServiceInterface
+class CurrencyService extends BaseService implements CurrencyServiceInterface
 {
-    public function getAll(): Collection
+    public function __construct(CurrencyRepository $repository)
     {
-        return Currency::all();
+        parent::__construct($repository);
     }
 
     public function getById(string $id): Currency
     {
-        return Currency::findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Currency
     {
-        return Currency::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Currency
     {
-        $record = Currency::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
-    }
-
-    public function delete(string $id): bool
-    {
-        $record = Currency::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->update($id, $data);
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Modules\TransactionModules\v1\Integrations\Controllers\Api;
 
-use App\Modules\CentralModule\v1\Platform\Services\CompanyService;
+use App\Modules\CentralModule\v1\Company\Services\CompanyService;
 use App\Modules\TransactionModules\v1\ERP\Services\CustomerService;
 use App\Modules\TransactionModules\v1\ERP\Services\DeliveryService;
 use App\Modules\TransactionModules\v1\ERP\Services\FiscalYearService;

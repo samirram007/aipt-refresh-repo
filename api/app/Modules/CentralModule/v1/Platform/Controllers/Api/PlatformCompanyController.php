@@ -4,7 +4,7 @@ namespace App\Modules\CentralModule\v1\Platform\Controllers\Api;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
+use App\Modules\CentralModule\v1\Company\Services\CompanyApplicationService;
 use App\Modules\CentralModule\v1\Company\Services\CompanyService;
 use App\Modules\CentralModule\v1\Platform\Services\PlatformUserService;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +17,7 @@ class PlatformCompanyController extends Controller
     public function __construct(
         private PlatformUserService $service,
         private CompanyService $companies,
+        private CompanyApplicationService $applications,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -118,8 +119,8 @@ class PlatformCompanyController extends Controller
                 'required',
                 'string',
                 'max:20',
-                Rule::unique('central.platform_companies', 'code')
-                    ->where(fn ($query) => $query->where('company_id', $company->id)),
+                Rule::unique('central.companies', 'code')
+                    ->where(fn ($query) => $query->where('tenant_id', $company->id)),
             ],
             'currency' => ['nullable', 'string', 'size:3'],
             'isActive' => ['nullable', 'boolean'],
@@ -139,15 +140,7 @@ class PlatformCompanyController extends Controller
     public function updateCompany(Request $request, string $companyId, string $subCompanyId): JsonResponse
     {
         $company = $this->findRootCompany($companyId);
-
-        $subCompany = PlatformCompany::query()
-            ->where('company_id', $company->id)
-            ->where('id', $subCompanyId)
-            ->first();
-
-        if (! $subCompany) {
-            abort(404, 'Company not found.');
-        }
+        $subCompany = $this->findSubCompany($company, $subCompanyId);
 
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
@@ -282,10 +275,10 @@ class PlatformCompanyController extends Controller
         ]);
     }
 
-    private function findSubCompany(Company $company, string $subCompanyId): PlatformCompany
+    private function findSubCompany(Company $company, string $subCompanyId): Company
     {
-        $subCompany = PlatformCompany::query()
-            ->where('company_id', $company->id)
+        $subCompany = Company::query()
+            ->where('tenant_id', $company->id)
             ->where('id', $subCompanyId)
             ->first();
 

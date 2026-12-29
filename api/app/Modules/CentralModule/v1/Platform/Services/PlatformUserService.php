@@ -6,7 +6,6 @@ use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Company\Services\CompanyService;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
 use App\Services\TenantProvisioner;
@@ -40,7 +39,7 @@ class PlatformUserService
                 'companiesActive' => Company::query()->where('status', 'active')->count(),
                 'companiesSuspended' => Company::query()->where('status', 'suspended')->count(),
                 'companiesProvisioning' => Company::query()->where('status', 'provisioning')->count(),
-                'subCompaniesTotal' => PlatformCompany::query()->count(),
+                'subCompaniesTotal' => Company::query()->count(),
                 'modulesEnabled' => CompanyModule::query()->where('is_enabled', true)->count(),
                 'fiscalYearsTotal' => FiscalYearRegistry::query()->count(),
                 'fiscalYearsOpen' => FiscalYearRegistry::query()->where('status', 'open')->where('is_active', true)->count(),
@@ -113,7 +112,7 @@ class PlatformUserService
 
         $companies = $tenant->companies
             ->sortBy('name')
-            ->map(fn (PlatformCompany $company) => $this->companyPayload($company))
+            ->map(fn (Company $company) => $this->companyPayload($company))
             ->values()
             ->all();
 
@@ -220,7 +219,7 @@ class PlatformUserService
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function createFiscalYear(Company $tenant, PlatformCompany $company, array $data): array
+    public function createFiscalYear(Company $tenant, Company $company, array $data): array
     {
         $year = isset($data['year']) ? (int) $data['year'] : (int) date('Y');
         $name = isset($data['name']) && $data['name'] !== ''
@@ -333,7 +332,7 @@ class PlatformUserService
      * Remove a sub-company of a tenant. Database connections, fiscal years,
      * module overrides and user access rows are removed by cascade.
      */
-    public function deleteCompany(PlatformCompany $company): void
+    public function deleteCompany(Company $company): void
     {
         $company->delete();
     }
@@ -361,31 +360,9 @@ class PlatformUserService
     /**
      * @return array<string, mixed>
      */
-    public function companyPayload(PlatformCompany $company): array
+    public function companyPayload(Company $company): array
     {
-        $fiscalYears = $company->relationLoaded('fiscalYears')
-            ? $company->fiscalYears
-            : $company->fiscalYears()->orderBy('start_date')->get();
-        $primaryDomain = $company->subdomain;
-
-        return [
-            'id' => $company->id,
-            'tenantId' => $company->company_id,
-            'name' => $company->name,
-            'code' => $company->code,
-            'currency' => $company->currency,
-            'isActive' => (bool) $company->is_active,
-            'subdomain' => $company->subdomain,
-            'domain' => $primaryDomain,
-            'domains' => [],
-            'fiscalYears' => $fiscalYears
-                ->sortBy('start_date')
-                ->map(fn (FiscalYearRegistry $fiscalYear) => $this->fiscalYearPayload($fiscalYear))
-                ->values()
-                ->all(),
-            'createdAt' => $company->created_at?->toISOString(),
-            'updatedAt' => $company->updated_at?->toISOString(),
-        ];
+        return $this->companies->companyPayload($company);
     }
 
     /**

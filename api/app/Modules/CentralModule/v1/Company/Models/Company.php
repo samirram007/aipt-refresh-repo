@@ -4,7 +4,8 @@ namespace App\Modules\CentralModule\v1\Company\Models;
 
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\CompanyType\Models\CompanyType;
-use App\Modules\CentralModule\v1\Platform\Models\Tenant;
+use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
+use App\Modules\CentralModule\v1\Tenant\Models\TenantDomain;
 use App\Support\CentralBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -69,7 +70,7 @@ class Company extends CentralBaseModel
 
     public function companyModules(): HasManyThrough
     {
-        return $this->hasManyThrough(CompanyModule::class, PlatformCompany::class, 'company_id', 'company_id', 'id', 'id');
+        return $this->hasManyThrough(CompanyModule::class, Company::class, 'tenant_id', 'company_id', 'id', 'id');
     }
 
     public function modules(): HasManyThrough
@@ -84,12 +85,17 @@ class Company extends CentralBaseModel
 
     public function companies(): HasMany
     {
-        return $this->hasMany(PlatformCompany::class, 'company_id');
+        return $this->hasMany(Company::class, 'tenant_id', 'id');
     }
 
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
+
+    public function domains(): HasMany
+    {
+        return $this->hasMany(TenantDomain::class, 'tenant_id');
     }
 
     public function databaseConnection(): HasOne

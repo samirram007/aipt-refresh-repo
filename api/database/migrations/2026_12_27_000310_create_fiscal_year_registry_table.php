@@ -34,7 +34,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->foreign('tenant_id')->references('id')->on('companies')->onDelete('cascade');
-            $table->foreign('company_id')->references('id')->on('platform_companies')->onDelete('cascade');
+            $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
 
             $table->index(['company_id', 'status', 'is_active']);
         });

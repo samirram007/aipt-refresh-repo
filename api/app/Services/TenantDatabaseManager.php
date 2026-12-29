@@ -325,7 +325,7 @@ class TenantDatabaseManager
         }
     }
 
-    private function findLegacyFiscalYear(string $database, PlatformCompany $company, string $fiscalYearId): ?object
+    private function findLegacyFiscalYear(string $database, Company $company, string $fiscalYearId): ?object
     {
         try {
             $connection = DB::connection('tenant');

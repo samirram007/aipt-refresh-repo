@@ -3,17 +3,19 @@
 namespace App\Modules\CentralModule\v1\Company\Services;
 
 use App\Modules\BaseModules\v1\User\Models\User;
-use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Contracts\CompanyServiceInterface;
+use App\Modules\CentralModule\v1\Company\Models\Company;
+use App\Modules\CentralModule\v1\Currency\Models\Currency;
 use App\Services\TenantProvisioner;
 use Illuminate\Support\Str;
 
 /**
  * Creates and updates companies that belong to a tenant tenant.
  */
-class CompanyService implements  CompanyServiceInterface
+class CompanyService implements CompanyServiceInterface
 {
     public function __construct(private TenantProvisioner $provisioner) {}
+
     /**
      * Resolve a company that belongs to the tenant, or stop the request.
      */
@@ -26,7 +28,7 @@ class CompanyService implements  CompanyServiceInterface
         $company = Company::query()
             ->where('tenant_id', $tenantId)
             ->where('id', $companyId)
-            ->where('is_active', true)
+            ->where('status', 'active')
             ->first();
 
         if (! $company) {
@@ -34,6 +36,44 @@ class CompanyService implements  CompanyServiceInterface
         }
 
         return $company;
+    }
+
+    /**
+     * Payload for a tenant company.
+     *
+     * @return array<string, mixed>
+     */
+    public function companyPayload(Company $company): array
+    {
+        $fiscalYears = $company->relationLoaded('fiscalYears')
+            ? $company->fiscalYears
+            : $company->fiscalYears()->orderBy('start_date')->get();
+
+        return [
+            'id' => $company->id,
+            'tenantId' => $company->tenant_id,
+            'name' => $company->name,
+            'code' => $company->code,
+            'currency' => $this->currencyCode($company->currency_id),
+            'isActive' => (string) $company->status !== 'inactive',
+            'subdomain' => $company->subdomain,
+            'domain' => $company->subdomain,
+            'domains' => [],
+            'fiscalYears' => $fiscalYears
+                ->map(fn ($fiscalYear) => [
+                    'id' => $fiscalYear->id,
+                    'name' => $fiscalYear->name,
+                    'startDate' => $fiscalYear->start_date?->toDateString(),
+                    'endDate' => $fiscalYear->end_date?->toDateString(),
+                    'status' => $fiscalYear->status instanceof \BackedEnum
+                        ? $fiscalYear->status->value
+                        : $fiscalYear->status,
+                ])
+                ->values()
+                ->all(),
+            'createdAt' => $company->created_at?->toISOString(),
+            'updatedAt' => $company->updated_at?->toISOString(),
+        ];
     }
 
     /**
@@ -61,8 +101,8 @@ class CompanyService implements  CompanyServiceInterface
             'slug' => $slug,
             'schema_name' => $subdomain,
             'subdomain' => $subdomain,
-            'currency' => strtoupper((string) ($data['currency'] ?? 'USD')),
-            'is_active' => (bool) ($data['isActive'] ?? true),
+            'currency_id' => $this->currencyId($data['currency'] ?? 'USD'),
+            'status' => ($data['isActive'] ?? true) ? 'active' : 'inactive',
         ]);
 
         try {
@@ -171,11 +211,11 @@ class CompanyService implements  CompanyServiceInterface
         }
 
         if (array_key_exists('currency', $data)) {
-            $company->currency = strtoupper((string) $data['currency']);
+            $company->currency_id = $this->currencyId($data['currency']);
         }
 
         if (array_key_exists('isActive', $data)) {
-            $company->is_active = (bool) $data['isActive'];
+            $company->status = $data['isActive'] ? 'active' : 'inactive';
         }
 
         $company->save();
@@ -186,5 +226,21 @@ class CompanyService implements  CompanyServiceInterface
     public function normalizeCode(string $code): string
     {
         return Str::upper(trim($code));
+    }
+
+    private function currencyId(?string $code): ?string
+    {
+        $code = Str::upper(trim((string) ($code ?: 'USD')));
+
+        return Currency::query()->where('code', $code)->value('id');
+    }
+
+    private function currencyCode(?string $currencyId): ?string
+    {
+        if ($currencyId === null) {
+            return null;
+        }
+
+        return Currency::query()->where('id', $currencyId)->value('code') ?? $currencyId;
     }
 }

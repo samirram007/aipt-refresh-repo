@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'tenant_id',
     'company_id',
     'connection_name',
     'database_name',
@@ -41,13 +40,8 @@ class CompanyDatabaseConnection extends CentralBaseModel
         ];
     }
 
-    public function tenant(): BelongsTo
-    {
-        return $this->belongsTo(Company::class, 'tenant_id');
-    }
-
     public function company(): BelongsTo
     {
-        return $this->belongsTo(PlatformCompany::class, 'company_id');
+        return $this->belongsTo(Company::class, 'company_id');
     }
 }

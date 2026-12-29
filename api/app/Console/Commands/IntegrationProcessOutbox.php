@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Modules\TransactionModules\v1\Integrations\Events\OutboxProcessor;
 use App\Services\TenantDatabaseManager;
 use Illuminate\Console\Command;
@@ -38,9 +37,9 @@ class IntegrationProcessOutbox extends Command
         }
 
         foreach ($tenantsQuery->get() as $tenant) {
-            $companiesQuery = PlatformCompany::query()
-                ->where('company_id', $tenant->id)
-                ->where('is_active', true);
+            $companiesQuery = Company::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('status', 'active');
 
             if ($this->option('company-id')) {
                 $companiesQuery->where('id', $this->option('company-id'));

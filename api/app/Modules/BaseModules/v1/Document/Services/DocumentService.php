@@ -8,7 +8,6 @@ use App\Modules\BaseModules\v1\Document\Support\DocumentMeta;
 use App\Modules\BaseModules\v1\DocumentUser\Models\DocumentUser;
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Support\TenantContext;
 use App\Support\TenantStorage;
 use Illuminate\Database\Eloquent\Builder;
@@ -310,9 +309,9 @@ class DocumentService implements DocumentServiceInterface
 
     private function assertCompanyBelongsToTenant(string $tenantId, string $companyId): void
     {
-        $exists = PlatformCompany::query()
+        $exists = Company::query()
             ->where('id', $companyId)
-            ->where('company_id', $tenantId)
+            ->where('tenant_id', $tenantId)
             ->exists();
 
         if (! $exists) {

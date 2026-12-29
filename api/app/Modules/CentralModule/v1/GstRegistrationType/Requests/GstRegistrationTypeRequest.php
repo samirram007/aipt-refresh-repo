@@ -2,7 +2,9 @@
 
 namespace App\Modules\CentralModule\v1\GstRegistrationType\Requests;
 
+use App\Enums\ActiveInactive;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class GstRegistrationTypeRequest extends FormRequest
 {
@@ -15,17 +17,12 @@ class GstRegistrationTypeRequest extends FormRequest
     {
         $rules = [
             'name' => ['required', 'string', 'max:255', 'unique:gst_registration_types,name'],
-            'code' => ['sometimes', 'required', 'string', 'max:255', 'unique:gst_registration_types,code'],
-            'description' => ['sometimes', 'required', 'string', 'max:255'],
-            'status' => ['sometimes', 'required', 'string', 'max:255'],
+            'status' => ['sometimes', 'required', 'string', Rule::in(ActiveInactive::getValues())],
         ];
 
-        // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $id = $this->route('gst_registration_type');
             $rules['name'] = ['sometimes', 'required', 'string', 'max:255', 'unique:gst_registration_types,name,'.$id];
-            $rules['code'] = ['sometimes', 'required', 'string', 'max:255', 'unique:gst_registration_types,code,'.$id];
-
         }
 
         return $rules;
@@ -38,15 +35,7 @@ class GstRegistrationTypeRequest extends FormRequest
             'name.string' => 'The name must be a string.',
             'name.max' => 'The name may not be greater than 255 characters.',
             'name.unique' => 'The name has already been taken.',
-            'code.required' => 'The code field is required.',
-            'code.string' => 'The code must be a string.',
-            'code.max' => 'The code may not be greater than 255 characters.',
-            'code.unique' => 'The code has already been taken.',
-            'description.required   ' => 'The description field is required.',
-            'description.string' => 'The description must be a string.',
-            'description.max' => 'The description may not be greater than 255 characters.',
-            'status.required' => 'The status field is required.',
-            'status.string' => 'The status must be a string.',
+            'status.in' => 'The status must be active or inactive.',
         ];
     }
 }

@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
 use App\Services\TenantSchemaManager;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
@@ -35,8 +34,8 @@ class TenantMigrate extends Command
         }
 
         $company = $this->option('company-id')
-            ? PlatformCompany::query()->where('company_id', $tenant->id)->where('id', $this->option('company-id'))->first()
-            : PlatformCompany::query()->where('company_id', $tenant->id)->where('is_active', true)->orderBy('created_at')->first();
+            ? Company::query()->where('tenant_id', $tenant->id)->where('id', $this->option('company-id'))->first()
+            : Company::query()->where('tenant_id', $tenant->id)->where('status', 'active')->orderBy('created_at')->first();
 
         if (! $company) {
             $this->error('Company not found for tenant.');

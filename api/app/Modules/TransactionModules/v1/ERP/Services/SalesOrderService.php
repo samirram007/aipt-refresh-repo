@@ -2,7 +2,7 @@
 
 namespace App\Modules\TransactionModules\v1\ERP\Services;
 
-use App\Modules\CentralModule\v1\Platform\Services\CompanyService;
+use App\Modules\CentralModule\v1\Company\Services\CompanyService;
 use App\Modules\TransactionModules\v1\Integrations\Events\EventEnvelope;
 use App\Modules\TransactionModules\v1\Integrations\Events\OutboxRecorder;
 use App\Support\Money;

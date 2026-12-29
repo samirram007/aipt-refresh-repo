@@ -1,17 +1,10 @@
 import { useState } from 'react'
-import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { API } from '@aipt/shared'
 
 export const Route = createFileRoute('/register')({
   component: RegisterPage,
 })
-
-interface RegistrationResult {
-  tenantName: string
-  domain: string
-  domainUrl: string
-  database?: string
-}
 
 function formatApiError(err: any): string {
   const data = err?.response?.data
@@ -24,108 +17,49 @@ function formatApiError(err: any): string {
 
 function RegisterPage() {
   const [form, setForm] = useState({
-    name: '', email: '', password: '', passwordConfirmation: '',
-    tenantName: '', tenantSlug: '',
-    fiscalYear: new Date().getFullYear(),
-    domain: '',
+    name: '',
+    email: '',
+    password: '',
+    passwordConfirmation: '',
   })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<RegistrationResult | null>(null)
-  const navigate = useNavigate()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      const data: any = await API.auth.register({
-        ...form,
-        domain: form.domain.trim() || null,
-      })
+      const data: any = await API.auth.register(form)
       localStorage.setItem('token', data.token ?? data.accessToken ?? '')
       if (data.tenant) {
         localStorage.setItem('tenant', JSON.stringify(data.tenant))
       }
-      setResult({
-        tenantName: data.tenant?.name ?? form.tenantName,
-        domain: data.domain ?? data.tenant?.domain ?? '',
-        domainUrl: data.domainUrl ?? data.tenant?.domainUrl ?? '',
-        database: data.database ?? data.tenant?.tenantDatabase,
-      })
+      // Full reload so the dashboard reads the new token.
+      window.location.assign('/dashboard')
     } catch (err: any) {
       setError(formatApiError(err))
-    } finally {
       setLoading(false)
     }
   }
 
   const update = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [field]: field === 'fiscalYear' ? Number(e.target.value) : e.target.value }))
-
-  if (result) {
-    return (
-      <div style={{ maxWidth: '550px', margin: '2rem auto', padding: '2rem' }}>
-        <h1>Tenant Created</h1>
-        <p style={{ color: '#555' }}>
-          Your dedicated database and domain are ready for <strong>{result.tenantName}</strong>.
-        </p>
-        <div style={{ padding: '1rem', background: '#f5f5f5', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <div>
-            <strong>Domain:</strong>{' '}
-            {result.domainUrl ? (
-              <a href={result.domainUrl} style={{ color: '#1a237e' }}>{result.domain}</a>
-            ) : (
-              result.domain
-            )}
-          </div>
-          {result.database && (
-            <div><strong>Database:</strong> {result.database}</div>
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem' }}>
-          {result.domainUrl && (
-            <a
-              href={result.domainUrl}
-              style={{ padding: '0.75rem 1rem', background: '#1a237e', color: 'white', borderRadius: '4px', textDecoration: 'none' }}
-            >
-              Open Tenant App
-            </a>
-          )}
-          <button
-            type="button"
-            onClick={() => navigate({ to: '/dashboard' })}
-            style={{ padding: '0.75rem 1rem', background: '#e5e7eb', color: '#111827', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-          >
-            Go to Dashboard
-          </button>
-        </div>
-      </div>
-    )
-  }
+    setForm((f) => ({ ...f, [field]: e.target.value }))
 
   return (
     <div style={{ maxWidth: '550px', margin: '2rem auto', padding: '2rem' }}>
-      <h1>Start Your Free Trial</h1>
-      <p style={{ color: '#666' }}>Register to create your own dedicated database, domain and tenant workspace.</p>
+      <h1>Create your account</h1>
+      <p style={{ color: '#666' }}>
+        Enter your name, email and password. Next, you can create your company.
+      </p>
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        <input placeholder="Your name" value={form.name} onChange={update('name')} required style={inputStyle} />
-        <input type="email" placeholder="Email" value={form.email} onChange={update('email')} required style={inputStyle} />
-        <input type="password" placeholder="Password" value={form.password} onChange={update('password')} required minLength={6} style={inputStyle} />
-        <input type="password" placeholder="Confirm password" value={form.passwordConfirmation} onChange={update('passwordConfirmation')} required style={inputStyle} />
-        <hr style={{ margin: '0.5rem 0', border: 'none', borderTop: '1px solid #ddd' }} />
-        <input placeholder="Company name" value={form.tenantName} onChange={update('tenantName')} required style={inputStyle} />
-        <input placeholder="Your app subdomain (e.g. acme)" value={form.tenantSlug} onChange={update('tenantSlug')} required pattern="[a-z0-9-]+" style={inputStyle} />
-        <input type="number" placeholder="Fiscal year (e.g. 2026)" value={form.fiscalYear} onChange={update('fiscalYear')} required min={2000} max={2100} style={inputStyle} />
-        <input placeholder="Custom domain (optional, e.g. erp.mycompany.com)" value={form.domain} onChange={update('domain')} style={inputStyle} />
-        {form.tenantSlug && (
-          <p style={{ margin: 0, color: '#555', fontSize: '0.85rem' }}>
-            Default domain: <strong>{form.tenantSlug.toLowerCase()}.{import.meta.env.VITE_PLATFORM_DOMAIN ?? 'yourdomain.com'}</strong>
-          </p>
-        )}
+        <input placeholder="Your name" value={form.name} onChange={update('name')} required autoComplete="name" style={inputStyle} />
+        <input type="email" placeholder="Email" value={form.email} onChange={update('email')} required autoComplete="email" style={inputStyle} />
+        <input type="password" placeholder="Password" value={form.password} onChange={update('password')} required minLength={6} autoComplete="new-password" style={inputStyle} />
+        <input type="password" placeholder="Confirm password" value={form.passwordConfirmation} onChange={update('passwordConfirmation')} required autoComplete="new-password" style={inputStyle} />
         {error && <div style={{ color: 'red', fontSize: '0.875rem' }}>{error}</div>}
         <button type="submit" disabled={loading} style={{ padding: '0.75rem', background: '#1a237e', color: 'white', border: 'none', borderRadius: '4px', cursor: loading ? 'not-allowed' : 'pointer', fontSize: '1rem' }}>
-          {loading ? 'Creating your tenant...' : 'Create My Tenant'}
+          {loading ? 'Creating your account...' : 'Create account'}
         </button>
       </form>
       <p style={{ marginTop: '1rem' }}>

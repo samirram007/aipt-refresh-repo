@@ -4,46 +4,35 @@ namespace App\Modules\CentralModule\v1\AppModuleFeature\Services;
 
 use App\Modules\CentralModule\v1\AppModuleFeature\Contracts\AppModuleFeatureServiceInterface;
 use App\Modules\CentralModule\v1\AppModuleFeature\Models\AppModuleFeature;
+use App\Modules\CentralModule\v1\AppModuleFeature\Repositories\AppModuleFeatureRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class AppModuleFeatureService implements AppModuleFeatureServiceInterface
+class AppModuleFeatureService extends BaseService implements AppModuleFeatureServiceInterface
 {
-    protected $resource = ['module'];
-
-    public function getAll(): Collection
+    public function __construct(AppModuleFeatureRepository $repository)
     {
-        return AppModuleFeature::with($this->resource)->get();
+        parent::__construct($repository);
     }
 
-    public function getById(string $id): ?AppModuleFeature
+    public function getById(string $id): AppModuleFeature
     {
-        return AppModuleFeature::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): AppModuleFeature
     {
-        return AppModuleFeature::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): AppModuleFeature
     {
-        $record = AppModuleFeature::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
-    }
-
-    public function delete(string $id): bool
-    {
-        $record = AppModuleFeature::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->update($id, $data);
     }
 
     public function getByRoleAndModule(int $role_id, int $module_id): Collection
     {
-
-        $data = AppModuleFeature::where('app_module_id', $module_id)
+        return AppModuleFeature::where('app_module_id', $module_id)
             ->with([
                 'module',
                 'role_permissions' => function ($query) use ($role_id) {
@@ -51,9 +40,5 @@ class AppModuleFeatureService implements AppModuleFeatureServiceInterface
                 },
             ])
             ->get();
-
-        // dd($data->toArray());
-        return $data;
-        // return AppModuleFeature::where('app_module_id', $module_id)->get();
     }
 }

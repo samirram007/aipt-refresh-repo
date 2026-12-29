@@ -4,39 +4,28 @@ namespace App\Modules\CentralModule\v1\HsnSacCode\Services;
 
 use App\Modules\CentralModule\v1\HsnSacCode\Contracts\HsnSacCodeServiceInterface;
 use App\Modules\CentralModule\v1\HsnSacCode\Models\HsnSacCode;
-use Illuminate\Database\Eloquent\Collection;
+use App\Modules\CentralModule\v1\HsnSacCode\Repositories\HsnSacCodeRepository;
+use App\Support\Crud\BaseService;
 
-class HsnSacCodeService implements HsnSacCodeServiceInterface
+class HsnSacCodeService extends BaseService implements HsnSacCodeServiceInterface
 {
-    protected $resource = [];
-
-    public function getAll(): Collection
+    public function __construct(HsnSacCodeRepository $repository)
     {
-        return HsnSacCode::with($this->resource)->get();
+        parent::__construct($repository);
     }
 
-    public function getById(string $id): ?HsnSacCode
+    public function getById(string $id): HsnSacCode
     {
-        return HsnSacCode::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): HsnSacCode
     {
-        return HsnSacCode::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): HsnSacCode
     {
-        $record = HsnSacCode::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
-    }
-
-    public function delete(string $id): bool
-    {
-        $record = HsnSacCode::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->update($id, $data);
     }
 }

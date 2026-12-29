@@ -41,7 +41,7 @@ class CompanyAccessService
 
         return Company::query()
             ->where('tenant_id', $tenant->id)
-            ->where('is_active', true)
+            ->where('status', 'active')
             ->when($companyIds !== null, fn ($query) => $query->whereIn('id', $companyIds))
             ->orderByDesc('created_at')
             ->get();

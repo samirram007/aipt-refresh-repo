@@ -3,8 +3,6 @@
 namespace App\Modules\BaseModules\v1\Auth\Services;
 
 use App\Modules\BaseModules\v1\Auth\Contracts\AuthInterface;
-use App\Modules\BaseModules\v1\Auth\DTOs\LoginDTO;
-use App\Modules\BaseModules\v1\Auth\DTOs\RegisterDTO;
 use App\Modules\BaseModules\v1\Auth\Repositories\AuthRepository;
 
 class AuthService implements AuthInterface
@@ -16,14 +14,14 @@ class AuthService implements AuthInterface
         $this->repository = $repository;
     }
 
-    public function login(LoginDTO $loginDTO): array
+    public function login(array $data): array
     {
-        return $this->repository->login($loginDTO);
+        return $this->repository->login($data);
     }
 
-    public function register(RegisterDTO $registerDTO): array
+    public function register(array $data): array
     {
-        return $this->repository->register($registerDTO);
+        return $this->repository->register($data);
     }
 
     public function logout(): bool

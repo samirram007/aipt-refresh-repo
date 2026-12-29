@@ -2,9 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\Auth\Controllers\Api;
 
-use App\Modules\BaseModules\v1\Auth\DTOs\LoginDTO;
-use App\Modules\BaseModules\v1\Auth\DTOs\RegisterDTO;
 use App\Modules\BaseModules\v1\Auth\Services\AuthService;
+use App\Modules\CentralModule\v1\Tenant\Requests\TenantLoginRequest;
+use App\Modules\CentralModule\v1\Tenant\Requests\TenantRegistrationRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -18,18 +18,14 @@ class AuthController extends Controller
         $this->service = $service;
     }
 
-    public function login(Request $request): JsonResponse
+    public function login(TenantLoginRequest $request): JsonResponse
     {
-        $dto = new LoginDTO($request->only('email', 'password'));
-
-        return $this->jsonResult($this->service->login($dto));
+        return $this->jsonResult($this->service->login($request->validated()));
     }
 
-    public function register(Request $request): JsonResponse
+    public function register(TenantRegistrationRequest $request): JsonResponse
     {
-        $dto = new RegisterDTO($request->all());
-
-        return $this->jsonResult($this->service->register($dto));
+        return $this->jsonResult($this->service->register($request->validated()));
     }
 
     public function logout(Request $request): JsonResponse

@@ -435,7 +435,7 @@ function RootInner() {
   return (
     <>
       <AuthenticatedLayout />
-      {!isAuthLoading && userFiscalYear === null && (
+      {!isAuthLoading && company !== null && userFiscalYear === null && (
         <FiscalYearPrompt companyName={company?.name} onSelected={() => refreshMe()} />
       )}
     </>

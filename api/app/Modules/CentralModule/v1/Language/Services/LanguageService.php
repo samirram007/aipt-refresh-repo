@@ -4,37 +4,28 @@ namespace App\Modules\CentralModule\v1\Language\Services;
 
 use App\Modules\CentralModule\v1\Language\Contracts\LanguageServiceInterface;
 use App\Modules\CentralModule\v1\Language\Models\Language;
-use Illuminate\Database\Eloquent\Collection;
+use App\Modules\CentralModule\v1\Language\Repositories\LanguageRepository;
+use App\Support\Crud\BaseService;
 
-class LanguageService implements LanguageServiceInterface
+class LanguageService extends BaseService implements LanguageServiceInterface
 {
-    public function getAll(): Collection
+    public function __construct(LanguageRepository $repository)
     {
-        return Language::all();
+        parent::__construct($repository);
     }
 
     public function getById(string $id): Language
     {
-        return Language::findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Language
     {
-        return Language::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Language
     {
-        $record = Language::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
-    }
-
-    public function delete(string $id): bool
-    {
-        $record = Language::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->update($id, $data);
     }
 }

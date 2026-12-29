@@ -1,59 +1,31 @@
 <?php
 
-use App\Modules\CentralModule\v1\Platform\Controllers\Api\CompanyController;
-use App\Modules\CentralModule\v1\Platform\Controllers\Api\CompanyProfileController;
-use App\Modules\CentralModule\v1\Platform\Controllers\Api\PlatformUserAdminController;
-use App\Modules\CentralModule\v1\Platform\Controllers\Api\PlatformUserAuthController;
-use App\Modules\CentralModule\v1\Platform\Controllers\Api\PlatformUserCompanyController;
-use App\Modules\CentralModule\v1\Platform\Controllers\Api\PlatformUserDashboardController;
+use App\Modules\CentralModule\v1\Tenant\Controllers\Api\TenantAuthController;
+use App\Modules\CentralModule\v1\Tenant\Controllers\Api\TenantController;
+use App\Modules\CentralModule\v1\Tenant\Controllers\Api\TenantDomainController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('api/v1/platform/auth')->group(function () {
-    Route::post('login', [PlatformUserAuthController::class, 'login']);
-
-    Route::middleware('auth:platform')->group(function () {
-        Route::get('me', [PlatformUserAuthController::class, 'me']);
-        Route::post('refresh', [PlatformUserAuthController::class, 'refresh']);
-        Route::post('logout', [PlatformUserAuthController::class, 'logout']);
-    });
+Route::middleware(['auth:jwt', 'context'])->prefix('platform/domains')->group(function () {
+    Route::get('/', [TenantDomainController::class, 'index']);
+    Route::get('check', [TenantDomainController::class, 'check']);
+    Route::post('/', [TenantDomainController::class, 'store']);
+    Route::delete('{id}', [TenantDomainController::class, 'destroy']);
 });
 
-// Reads are open to every platform user (admin, developer, maintainer).
-Route::middleware('auth:platform')->prefix('api/v1/platform/admin')->group(function () {
-    Route::get('dashboard', [PlatformUserDashboardController::class, 'show']);
-
-    Route::get('companies', [PlatformUserCompanyController::class, 'index']);
-    Route::get('companies/{companyId}', [PlatformUserCompanyController::class, 'show']);
-
-    Route::get('companies/{companyId}/sub-companies/{subCompanyId}/modules', [PlatformUserCompanyController::class, 'indexCompanyModules']);
-
-    Route::get('admins', [PlatformUserAdminController::class, 'index']);
+Route::prefix('tenant/auth')->group(function () {
+    Route::post('login', [TenantAuthController::class, 'login']);
+    Route::post('register', [TenantAuthController::class, 'register']);
+    Route::post('logout', [TenantAuthController::class, 'logout'])->middleware('auth:jwt');
 });
 
-// Writes to central data need a platform admin or developer.
-Route::middleware(['auth:platform', 'platform.writer'])->prefix('api/v1/platform/admin')->group(function () {
-    Route::post('companies', [PlatformUserCompanyController::class, 'store']);
-    Route::patch('companies/{companyId}', [PlatformUserCompanyController::class, 'update']);
-    Route::delete('companies/{companyId}', [PlatformUserCompanyController::class, 'destroy']);
-
-    Route::post('companies/{companyId}/sub-companies', [PlatformUserCompanyController::class, 'storeCompany']);
-    Route::patch('companies/{companyId}/sub-companies/{subCompanyId}', [PlatformUserCompanyController::class, 'updateCompany']);
-    Route::delete('companies/{companyId}/sub-companies/{subCompanyId}', [PlatformUserCompanyController::class, 'destroyCompany']);
-
-    Route::post('companies/{companyId}/sub-companies/{subCompanyId}/fiscal-years', [PlatformUserCompanyController::class, 'storeFiscalYear']);
-    Route::patch('companies/{companyId}/sub-companies/{subCompanyId}/fiscal-years/{fiscalYearId}', [PlatformUserCompanyController::class, 'updateFiscalYear']);
-
-    Route::patch('companies/{companyId}/sub-companies/{subCompanyId}/modules/{module}', [PlatformUserCompanyController::class, 'updateCompanyModule']);
-
-    Route::patch('companies/{companyId}/modules/{module}', [PlatformUserCompanyController::class, 'updateModule']);
-
-    Route::post('admins', [PlatformUserAdminController::class, 'store']);
-    Route::patch('admins/{adminId}', [PlatformUserAdminController::class, 'update']);
-    Route::delete('admins/{adminId}', [PlatformUserAdminController::class, 'destroy']);
+Route::middleware('auth:platform')->group(function () {
+    Route::get('tenants', [TenantController::class, 'index']);
+    Route::get('tenants/{id}', [TenantController::class, 'show']);
 });
 
-Route::middleware(['auth:jwt', 'context'])->prefix('api/v1/platform')->group(function () {
-    Route::get('company', [CompanyProfileController::class, 'show']);
-    Route::get('companies', [CompanyController::class, 'index']);
-    Route::post('companies', [CompanyController::class, 'store']);
+Route::middleware(['auth:platform', 'platform.writer'])->group(function () {
+    Route::post('tenants', [TenantController::class, 'store']);
+    Route::put('tenants/{id}', [TenantController::class, 'update']);
+    Route::patch('tenants/{id}', [TenantController::class, 'update']);
+    Route::delete('tenants/{id}', [TenantController::class, 'destroy']);
 });

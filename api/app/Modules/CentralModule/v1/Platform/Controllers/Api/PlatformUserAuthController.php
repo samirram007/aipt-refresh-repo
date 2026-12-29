@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use PHPOpenSourceSaver\JWTAuth\JWTGuard;
 
 class PlatformUserAuthController extends Controller
 {
@@ -70,7 +71,7 @@ class PlatformUserAuthController extends Controller
 
     public function refresh(Request $request): JsonResponse
     {
-        /** @var \PHPOpenSourceSaver\JWTAuth\JWTGuard $guard */
+        /** @var JWTGuard $guard */
         $guard = Auth::guard('platform');
         $token = $guard->refresh();
 

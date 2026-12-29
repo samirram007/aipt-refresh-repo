@@ -12,6 +12,11 @@ class LanguageResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'code' => $this->code,
+            'locale' => $this->locale,
+            'direction' => $this->direction,
+            'flag' => $this->flag,
+            'isDefault' => (bool) $this->is_default,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

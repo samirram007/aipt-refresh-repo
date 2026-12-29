@@ -11,7 +11,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::connection('central')->create('platform_companies', function (Blueprint $table) {
-            $table->uuid('id')->primary(); 
+            $table->uuid('id')->primary();
             $table->string('name');
             $table->string('code')->unique()->nullable();
             $table->string('domain')->nullable()->unique();

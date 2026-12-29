@@ -21,6 +21,7 @@ use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyDatabaseConnection;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
 use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
+use App\Modules\CentralModule\v1\Currency\Models\Currency;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -102,15 +103,19 @@ class TenantProvisioner
 
         $this->syncTenants($tenant->id);
 
+        $companyCode = $this->companyCodeFor($tenant->slug);
         $company = Company::query()->firstOrCreate(
             [
-                'company_id' => $tenant->id,
-                'code' => $this->companyCodeFor($tenant->slug),
+                'tenant_id' => $tenant->id,
+                'code' => $companyCode,
             ],
             [
                 'name' => $tenant->name,
-                'currency' => 'USD',
-                'is_active' => true,
+                'slug' => Str::slug($tenant->slug.'-'.$companyCode),
+                'schema_name' => Str::lower($companyCode),
+                'subdomain' => Str::lower($companyCode),
+                'currency_id' => Currency::query()->where('code', 'USD')->value('id'),
+                'status' => 'active',
             ],
         );
 
@@ -127,8 +132,8 @@ class TenantProvisioner
             ],
         );
 
-        $fiscal = $this->createDefaultFiscalYear( $company, $fiscalYear);
-        $registry = $this->createFiscalYearSchema( $company, $connection, [
+        $fiscal = $this->createDefaultFiscalYear($company, $fiscalYear);
+        $registry = $this->createFiscalYearSchema($tenant, $company, $connection, [
             'id' => $fiscal['id'],
             'name' => 'FY '.$fiscalYear,
             'start_date' => $fiscal['start_date'],
@@ -171,7 +176,7 @@ class TenantProvisioner
      * Provision an isolated PostgreSQL database and fiscal-year schema for an
      * additional company inside an existing tenant.
      */
-public function provisionCompany(
+    public function provisionCompany(
         Company $tenant,
         Company $company,
         ?int $year = null,
@@ -179,8 +184,7 @@ public function provisionCompany(
         ?string $endDate = null,
         ?User $ownerUser = null,
         string $timezone = 'Asia/Kolkata',
-    ): CompanyDatabaseConnection
-    {
+    ): CompanyDatabaseConnection {
         $existing = CompanyDatabaseConnection::query()->where('company_id', $company->id)->first();
 
         if ($existing) {
@@ -217,7 +221,6 @@ public function provisionCompany(
                 (new VoucherClassificationSeeder)->run();
             }
 
-
             $connection = CompanyDatabaseConnection::query()->create([
                 'tenant_id' => $tenant->id,
                 'company_id' => $company->id,
@@ -229,7 +232,7 @@ public function provisionCompany(
                 'last_verified_at' => now(),
             ]);
 
-            $fiscal = $this->createDefaultFiscalYear( $company, $resolvedYear, $resolvedStart, $resolvedEnd, $timezone);
+            $fiscal = $this->createDefaultFiscalYear($company, $resolvedYear, $resolvedStart, $resolvedEnd, $timezone);
             $registry = $this->createFiscalYearSchema($tenant, $company, $connection, [
                 'id' => $fiscal['id'],
                 'name' => 'FY '.$resolvedYear,
@@ -295,8 +298,8 @@ public function provisionCompany(
         try {
             $this->configureTenantConnection($connection->database_name);
 
-            $fiscal = $this->createDefaultFiscalYear( $company, $year, $startDate, $endDate);
-        $registry = $this->createFiscalYearSchema($tenant, $company, $connection, [
+            $fiscal = $this->createDefaultFiscalYear($company, $year, $startDate, $endDate);
+            $registry = $this->createFiscalYearSchema($tenant, $company, $connection, [
                 'id' => $fiscal['id'],
                 'name' => 'FY '.$year,
                 'start_date' => $fiscal['start_date'],
@@ -469,16 +472,9 @@ public function provisionCompany(
         }
     }
 
-
-
     /**
      * Make the tenant owner the first admin user of the new company database
      * and assign it the opening fiscal year.
-     *
-     * @param  User  $ownerUser
-     * @param  string  $fiscalYearId
-     * @param  string|null  $startDate
-     * @param  string|null  $endDate
      */
     private function syncTenantAdmin(User $ownerUser, string $companyId, string $fiscalYearId, ?string $startDate = null, ?string $endDate = null): void
     {
@@ -587,7 +583,7 @@ public function provisionCompany(
     /**
      * @return array{id: string, schema: string, start_date: string, end_date: string}
      */
-    private function createDefaultFiscalYear( Company $company, int $year, ?string $startDate = null, ?string $endDate = null, string $timezone = 'Asia/Kolkata'): array
+    private function createDefaultFiscalYear(Company $company, int $year, ?string $startDate = null, ?string $endDate = null, string $timezone = 'Asia/Kolkata'): array
     {
         $fiscalYearId = (string) Str::uuid7();
         $startDate = $startDate ?: sprintf('%04d-01-01', $year);

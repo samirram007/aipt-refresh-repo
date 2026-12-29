@@ -15,17 +15,16 @@ class StateRequest extends FormRequest
     {
         $rules = [
             'name' => ['required', 'string', 'max:255', 'unique:states,name'],
-            'code' => ['required', 'string', 'max:255', 'unique:states,code,'],
-            'country_id' => ['required', 'string', 'max:255'],
-            'gst_code' => ['sometimes', 'required', 'string', 'max:255'],
-
+            'code' => ['required', 'string', 'max:255', 'unique:states,code'],
+            'country_id' => ['required', 'uuid', 'exists:countries,id'],
+            'gst_code' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
 
-        // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $id = $this->route('state');
             $rules['name'] = ['sometimes', 'required', 'string', 'max:255', 'unique:states,name,'.$id];
-
+            $rules['code'] = ['sometimes', 'required', 'string', 'max:255', 'unique:states,code,'.$id];
+            $rules['country_id'] = ['sometimes', 'required', 'uuid', 'exists:countries,id'];
         }
 
         return $rules;
@@ -37,6 +36,10 @@ class StateRequest extends FormRequest
             'name.required' => 'The name field is required.',
             'name.string' => 'The name must be a string.',
             'name.max' => 'The name may not be greater than 255 characters.',
+            'name.unique' => 'The name has already been taken.',
+            'code.required' => 'The code field is required.',
+            'code.unique' => 'The code has already been taken.',
+            'country_id.exists' => 'The country does not exist.',
         ];
     }
 }

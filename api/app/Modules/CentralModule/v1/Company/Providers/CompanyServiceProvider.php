@@ -8,11 +8,13 @@ use Illuminate\Support\ServiceProvider;
 
 class CompanyServiceProvider extends ServiceProvider
 {
-    /**
-     * The Company module owns the company models. Company CRUD lives in the
-     * platform admin API, so this provider has no routes of its own.
-     */
-    public function boot(): void {
+    public function register(): void
+    {
         $this->app->bind(CompanyServiceInterface::class, CompanyService::class);
+    }
+
+    public function boot(): void
+    {
+        $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
     }
 }

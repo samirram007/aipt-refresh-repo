@@ -1,6 +1,5 @@
 <?php
 
-use App\Modules\CentralModule\v1\Company\Controller\Api\CompanyController;
 use App\Modules\CentralModule\v1\Platform\Controllers\Api\PlatformCompanyController;
 use App\Modules\CentralModule\v1\Platform\Controllers\Api\PlatformUserAdminController;
 use App\Modules\CentralModule\v1\Platform\Controllers\Api\PlatformUserAuthController;
@@ -49,9 +48,4 @@ Route::middleware(['auth:platform', 'platform.writer'])->prefix('api/v1/platform
     Route::post('admins', [PlatformUserAdminController::class, 'store']);
     Route::patch('admins/{adminId}', [PlatformUserAdminController::class, 'update']);
     Route::delete('admins/{adminId}', [PlatformUserAdminController::class, 'destroy']);
-});
-
-Route::middleware(['auth:jwt', 'context'])->prefix('api/v1/platform')->group(function () {
-    Route::get('companies', [CompanyController::class, 'index']);
-    Route::post('companies', [CompanyController::class, 'store']);
 });

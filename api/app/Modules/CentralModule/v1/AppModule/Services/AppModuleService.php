@@ -4,39 +4,28 @@ namespace App\Modules\CentralModule\v1\AppModule\Services;
 
 use App\Modules\CentralModule\v1\AppModule\Contracts\AppModuleServiceInterface;
 use App\Modules\CentralModule\v1\AppModule\Models\AppModule;
-use Illuminate\Database\Eloquent\Collection;
+use App\Modules\CentralModule\v1\AppModule\Repositories\AppModuleRepository;
+use App\Support\Crud\BaseService;
 
-class AppModuleService implements AppModuleServiceInterface
+class AppModuleService extends BaseService implements AppModuleServiceInterface
 {
-    protected $resource = ['app_module_features'];
-
-    public function getAll(): Collection
+    public function __construct(AppModuleRepository $repository)
     {
-        return AppModule::with($this->resource)->get();
+        parent::__construct($repository);
     }
 
-    public function getById(string $id): ?AppModule
+    public function getById(string $id): AppModule
     {
-        return AppModule::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): AppModule
     {
-        return AppModule::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): AppModule
     {
-        $record = AppModule::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
-    }
-
-    public function delete(string $id): bool
-    {
-        $record = AppModule::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->update($id, $data);
     }
 }

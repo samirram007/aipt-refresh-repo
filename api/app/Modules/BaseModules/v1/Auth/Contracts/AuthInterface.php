@@ -2,14 +2,11 @@
 
 namespace App\Modules\BaseModules\v1\Auth\Contracts;
 
-use App\Modules\BaseModules\v1\Auth\DTOs\LoginDTO;
-use App\Modules\BaseModules\v1\Auth\DTOs\RegisterDTO;
-
 interface AuthInterface
 {
-    public function login(LoginDTO $loginDTO): array;
+    public function login(array $data): array;
 
-    public function register(RegisterDTO $registerDTO): array;
+    public function register(array $data): array;
 
     public function logout(): bool;
 

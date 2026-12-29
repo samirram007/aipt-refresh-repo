@@ -4,39 +4,28 @@ namespace App\Modules\CentralModule\v1\UniqueQuantityCode\Services;
 
 use App\Modules\CentralModule\v1\UniqueQuantityCode\Contracts\UniqueQuantityCodeServiceInterface;
 use App\Modules\CentralModule\v1\UniqueQuantityCode\Models\UniqueQuantityCode;
-use Illuminate\Database\Eloquent\Collection;
+use App\Modules\CentralModule\v1\UniqueQuantityCode\Repositories\UniqueQuantityCodeRepository;
+use App\Support\Crud\BaseService;
 
-class UniqueQuantityCodeService implements UniqueQuantityCodeServiceInterface
+class UniqueQuantityCodeService extends BaseService implements UniqueQuantityCodeServiceInterface
 {
-    protected $resource = [];
-
-    public function getAll(): Collection
+    public function __construct(UniqueQuantityCodeRepository $repository)
     {
-        return UniqueQuantityCode::with($this->resource)->get();
+        parent::__construct($repository);
     }
 
-    public function getById(string $id): ?UniqueQuantityCode
+    public function getById(string $id): UniqueQuantityCode
     {
-        return UniqueQuantityCode::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): UniqueQuantityCode
     {
-        return UniqueQuantityCode::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): UniqueQuantityCode
     {
-        $record = UniqueQuantityCode::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
-    }
-
-    public function delete(string $id): bool
-    {
-        $record = UniqueQuantityCode::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->update($id, $data);
     }
 }

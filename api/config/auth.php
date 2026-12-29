@@ -2,7 +2,7 @@
 
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
-use App\Modules\CentralModule\v1\Platform\Models\Tenant;
+use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
 
 return [
 

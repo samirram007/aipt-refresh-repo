@@ -4,39 +4,28 @@ namespace App\Modules\CentralModule\v1\State\Services;
 
 use App\Modules\CentralModule\v1\State\Contracts\StateServiceInterface;
 use App\Modules\CentralModule\v1\State\Models\State;
-use Illuminate\Database\Eloquent\Collection;
+use App\Modules\CentralModule\v1\State\Repositories\StateRepository;
+use App\Support\Crud\BaseService;
 
-class StateService implements StateServiceInterface
+class StateService extends BaseService implements StateServiceInterface
 {
-    protected $resource = ['country'];
-
-    public function getAll(): Collection
+    public function __construct(StateRepository $repository)
     {
-        return State::with($this->resource)->get();
+        parent::__construct($repository);
     }
 
-    public function getById(string $id): ?State
+    public function getById(string $id): State
     {
-        return State::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): State
     {
-        return State::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): State
     {
-        $record = State::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
-    }
-
-    public function delete(string $id): bool
-    {
-        $record = State::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->update($id, $data);
     }
 }

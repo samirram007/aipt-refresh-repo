@@ -4,39 +4,28 @@ namespace App\Modules\CentralModule\v1\Country\Services;
 
 use App\Modules\CentralModule\v1\Country\Contracts\CountryServiceInterface;
 use App\Modules\CentralModule\v1\Country\Models\Country;
-use Illuminate\Database\Eloquent\Collection;
+use App\Modules\CentralModule\v1\Country\Repositories\CountryRepository;
+use App\Support\Crud\BaseService;
 
-class CountryService implements CountryServiceInterface
+class CountryService extends BaseService implements CountryServiceInterface
 {
-    protected $resource = ['states'];
-
-    public function getAll(): Collection
+    public function __construct(CountryRepository $repository)
     {
-        return Country::with($this->resource)->get();
+        parent::__construct($repository);
     }
 
-    public function getById(string $id): ?Country
+    public function getById(string $id): Country
     {
-        return Country::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Country
     {
-        return Country::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Country
     {
-        $record = Country::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
-    }
-
-    public function delete(string $id): bool
-    {
-        $record = Country::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->update($id, $data);
     }
 }

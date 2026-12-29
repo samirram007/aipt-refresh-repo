@@ -88,9 +88,9 @@ export const API = {
       email: string;
       password: string;
       passwordConfirmation: string;
-      tenantName: string;
-      tenantSlug: string;
-      fiscalYear: number;
+      tenantName?: string;
+      tenantSlug?: string;
+      fiscalYear?: number;
       domain?: string | null;
       plan?: string | null;
     }) => unwrap(api.post<{
@@ -112,6 +112,10 @@ export const API = {
   userFiscalYears: {
     create: (data: { fiscal_year_id: string; start_date?: string; end_date?: string }) =>
       unwrap(api.post<{ data: AuthUserFiscalYear }>('/user_fiscal_years', data)),
+  },
+
+  currencies: {
+    list: () => unwrap(api.get<{ data: any[] }>('/currencies')),
   },
 
   platform: {

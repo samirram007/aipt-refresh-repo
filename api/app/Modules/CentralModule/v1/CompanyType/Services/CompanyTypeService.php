@@ -4,39 +4,28 @@ namespace App\Modules\CentralModule\v1\CompanyType\Services;
 
 use App\Modules\CentralModule\v1\CompanyType\Contracts\CompanyTypeServiceInterface;
 use App\Modules\CentralModule\v1\CompanyType\Models\CompanyType;
-use Illuminate\Database\Eloquent\Collection;
+use App\Modules\CentralModule\v1\CompanyType\Repositories\CompanyTypeRepository;
+use App\Support\Crud\BaseService;
 
-class CompanyTypeService implements CompanyTypeServiceInterface
+class CompanyTypeService extends BaseService implements CompanyTypeServiceInterface
 {
-    protected $resource = ['companies'];
-
-    public function getAll(): Collection
+    public function __construct(CompanyTypeRepository $repository)
     {
-        return CompanyType::with($this->resource)->get();
+        parent::__construct($repository);
     }
 
     public function getById(string $id): CompanyType
     {
-        return CompanyType::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): CompanyType
     {
-        return CompanyType::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): CompanyType
     {
-        $record = CompanyType::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
-    }
-
-    public function delete(string $id): bool
-    {
-        $record = CompanyType::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->update($id, $data);
     }
 }

@@ -19,12 +19,11 @@ class CountryRequest extends FormRequest
             'iso_code' => ['required', 'string', 'max:255'],
         ];
 
-        // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $id = $this->route('country');
             $rules['name'] = ['sometimes', 'required', 'string', 'max:255', 'unique:countries,name,'.$id];
-            // $rules['code'] = ['sometimes', 'required', 'string', 'max:255', 'unique:countries,code,' . $id];
-
+            $rules['phone_code'] = ['sometimes', 'required', 'string', 'max:255'];
+            $rules['iso_code'] = ['sometimes', 'required', 'string', 'max:255'];
         }
 
         return $rules;
@@ -36,6 +35,7 @@ class CountryRequest extends FormRequest
             'name.required' => 'The name field is required.',
             'name.string' => 'The name must be a string.',
             'name.max' => 'The name may not be greater than 255 characters.',
+            'name.unique' => 'The name has already been taken.',
         ];
     }
 }
