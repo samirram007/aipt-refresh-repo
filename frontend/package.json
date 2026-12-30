@@ -15,9 +15,9 @@
   "devDependencies": {
     "@tanstack/router-plugin": "^1.170.3",
     "@types/node": "^26.6.12",
-    "turbo": "^2.4.4"
+    "turbo": "^2.11.18"
   },
-   "pnpm": {
+  "pnpm": {
     "overrides": {
       "@turbo/repository": "0.0.1-canary.31"
     }
