@@ -25,6 +25,7 @@ export function LoginForm() {
     onSubmit: async ({ value }) => {
       setFormError('')
       try {
+        
         await login(value)
         navigate({ to: '/dashboard' })
       } catch (err) {

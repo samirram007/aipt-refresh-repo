@@ -137,7 +137,10 @@ export const API = {
 
   tenant: {
     auth: {
-      login: (data: { email: string; password: string }) => unwrap(api.post<{ token?: string; accessToken?: string; user?: any; tenant?: any }>('/tenants/auth/login', data)),
+      login: (data: 
+        { email: string; password: string 
+          
+        }) => unwrap(api.post<{ token?: string; accessToken?: string; user?: any; tenant?: any }>('/tenants/auth/login', data)),
       register: (data: { name: string; email: string; password: string; passwordConfirmation: string }) => unwrap(api.post<{ token?: string; accessToken?: string; user?: any; tenant?: any }>('/tenants/auth/register', data)),
       logout: () => unwrap(api.post('/tenants/auth/logout')),
       me: () => unwrap(api.get<{ tenant?: Tenant }>('/tenants/auth/me')),
@@ -150,8 +153,7 @@ export const API = {
         code: string;
         domain?: string;
         currency?: string;
-        isActive?: boolean;
-        fiscalYear?: number;
+        isActive?: boolean; 
       }) => unwrap(api.post<{ data: any }>('/tenant/companies', data)),
       domains: {
         list: (companyId: string) =>

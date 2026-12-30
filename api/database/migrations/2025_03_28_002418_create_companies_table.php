@@ -33,10 +33,9 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->string('subdomain')->unique()->nullable();
             $table->string('domain')->unique()->nullable();
-            $table->string('tenant_database')->nullable();
+            $table->string('database_name')->nullable();
             $table->string('schema_name')->default('public');
-            $table->string('plan')->default('starter');
-            $table->integer('fiscal_year')->nullable();
+            $table->string('plan')->default('starter'); 
 
             $table->string('owner_name')->nullable();
             $table->string('owner_email')->nullable();

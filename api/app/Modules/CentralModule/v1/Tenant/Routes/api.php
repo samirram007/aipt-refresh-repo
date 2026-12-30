@@ -17,6 +17,7 @@ Route::prefix('tenants/auth')->group(function () {
     Route::post('login', [TenantAuthController::class, 'login']);
     Route::post('register', [TenantAuthController::class, 'register']);
     Route::post('logout', [TenantAuthController::class, 'logout'])->middleware('auth:tenant');
+    Route::get('me', [TenantAuthController::class, 'me'])->middleware('auth:tenant');
 });
 
 Route::middleware('auth:platform')->group(function () {

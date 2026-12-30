@@ -34,6 +34,11 @@ class Tenant extends Authenticatable implements JWTSubject
         return $this->hasMany(Company::class, 'tenant_id', 'id');
     }
 
+    public function tenantModules(): HasMany
+    {
+        return $this->hasMany(TenantModule::class, 'tenant_id', 'id');
+    }
+
     public function getTenantIdAttribute(): ?string
     {
         return Company::query()

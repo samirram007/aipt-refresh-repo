@@ -26,4 +26,14 @@ class TenantModule extends CentralBaseModel
             'is_enabled' => 'boolean',
         ];
     }
+
+    public function isEnabled(): bool
+    {
+        return (bool) $this->is_enabled;
+    }
+
+    public function tenant(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
 }

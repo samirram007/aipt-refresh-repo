@@ -7,12 +7,9 @@ use App\Modules\BaseModules\v1\Auth\Repositories\AuthRepository;
 
 class AuthService implements AuthInterface
 {
-    protected $repository;
+    
 
-    public function __construct(AuthRepository $repository)
-    {
-        $this->repository = $repository;
-    }
+    public function __construct(protected AuthRepository $repository)    {    }
 
     public function login(array $data): array
     {

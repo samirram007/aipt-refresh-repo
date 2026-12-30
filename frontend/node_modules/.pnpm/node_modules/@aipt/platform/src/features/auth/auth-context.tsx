@@ -102,6 +102,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loginMutation = useMutation({
     mutationFn: (values: LoginValues) => API.tenant.auth.login(values),
     onSuccess: async (data) => {
+      console.log('loginMutation onSuccess data', data)
+     
       const nextToken = data.token ?? data.accessToken ?? ''
       if (!nextToken) {
         throw new Error('Login failed: the server did not return a token.')

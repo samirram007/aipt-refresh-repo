@@ -17,6 +17,7 @@ class CompanyController extends Controller
     public function index(Request $request): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
+        dd($context);
         $tenant = $context->tenantId !== '' ? Company::query()->find($context->tenantId) : null;
 
         if (! $tenant) {
