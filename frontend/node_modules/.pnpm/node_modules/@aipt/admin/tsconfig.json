@@ -16,7 +16,8 @@
     "jsx": "react-jsx",
     "noEmit": true,
     "paths": {
-      "@aipt/shared": ["../../packages/shared/src"]
+      "@aipt/shared": ["../../packages/shared/src"],
+      "@aipt/shared/*": ["../../packages/shared/src/*"]
     }
   },
   "include": ["src"]
