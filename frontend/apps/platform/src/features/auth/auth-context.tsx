@@ -11,7 +11,7 @@ import {
 const TOKEN_KEY = 'token'
 const TENANT_KEY = 'tenant'
 
-interface AuthContextValue {
+export interface AuthContextValue {
   token: string | null
   tenant: Tenant | null
   isAuthenticated: boolean
@@ -23,7 +23,9 @@ interface AuthContextValue {
   logout: () => Promise<void>
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null)
+export type AuthContextType = AuthContextValue
+
+export const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function useAuth() {
   const ctx = useContext(AuthContext)

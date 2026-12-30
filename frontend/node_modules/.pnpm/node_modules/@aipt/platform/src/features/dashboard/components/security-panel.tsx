@@ -3,10 +3,10 @@ import { useForm } from '@tanstack/react-form'
 import { useMutation } from '@tanstack/react-query'
 import { API } from '@aipt/shared'
 import { changePasswordSchema, type ChangePasswordValues } from '@/features/auth/auth-schema'
-import { getApiErrorMessage } from '@/features/lib/api-error'
-import { Button } from '@/features/ui/button'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/features/ui/field'
-import { Input } from '@/features/ui/input'
+import { getApiErrorMessage } from '@aipt/shared/lib/api-error'
+import { Button } from '@aipt/shared/components/ui/button'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@aipt/shared/components/ui/field'
+import { Input } from '@aipt/shared/components/ui/input'
 
 export function SecurityPanel() {
   const [error, setError] = useState('')

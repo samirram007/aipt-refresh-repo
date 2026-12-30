@@ -9,10 +9,10 @@ import {
   useCurrencies,
   useTenantCompanies,
 } from '@/features/companies/company-queries'
-import { getApiErrorMessage } from '@/features/lib/api-error'
-import { Button } from '@/features/ui/button'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/features/ui/field'
-import { Input } from '@/features/ui/input'
+import { getApiErrorMessage } from '@aipt/shared/lib/api-error'
+import { Button } from '@aipt/shared/components/ui/button'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@aipt/shared/components/ui/field'
+import { Input } from '@aipt/shared/components/ui/input'
 
 // The company app sign-in page. The user must log in again in the company app.
 function companyDashboardUrl(domain?: string | null, subdomain?: string | null): string {

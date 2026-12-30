@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { useAuth } from '@/features/auth/auth-context'
-import { Button } from '@/features/ui/button'
+import { Button } from '@aipt/shared/components/ui/button'
 
 const navItems = [
   { label: 'Overview', href: '#overview' },

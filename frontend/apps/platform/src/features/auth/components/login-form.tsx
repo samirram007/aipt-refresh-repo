@@ -3,10 +3,10 @@ import { useForm } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
 import { loginSchema, type LoginValues } from '@/features/auth/auth-schema'
 import { useAuth } from '@/features/auth/auth-context'
-import { getApiErrorMessage } from '@/features/lib/api-error'
-import { Button } from '@/features/ui/button'
-import { Input } from '@/features/ui/input'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/features/ui/field'
+import { getApiErrorMessage } from '@aipt/shared/lib/api-error'
+import { Button } from '@aipt/shared/components/ui/button'
+import { Input } from '@aipt/shared/components/ui/input'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@aipt/shared/components/ui/field'
 
 export function LoginForm() {
   const { login } = useAuth()

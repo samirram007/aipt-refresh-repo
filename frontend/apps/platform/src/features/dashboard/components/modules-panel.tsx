@@ -8,10 +8,10 @@ import {
   type TenantModule,
 } from '@/features/auth/auth-schema'
 import { tenantModulesQueryKey, useTenantModules } from '@/features/companies/company-queries'
-import { getApiErrorMessage } from '@/features/lib/api-error'
-import { Button } from '@/features/ui/button'
-import { Field, FieldError, FieldLabel } from '@/features/ui/field'
-import { Input } from '@/features/ui/input'
+import { getApiErrorMessage } from '@aipt/shared/lib/api-error'
+import { Button } from '@aipt/shared/components/ui/button'
+import { Field, FieldError, FieldLabel } from '@aipt/shared/components/ui/field'
+import { Input } from '@aipt/shared/components/ui/input'
 
 interface ModuleMutationVariables {
   module: string

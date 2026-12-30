@@ -135,6 +135,10 @@ export declare const API: {
                 user?: any;
                 tenant?: any;
             }>;
+            logout: () => Promise<any>;
+            me: () => Promise<{
+                tenant?: Tenant;
+            }>;
         };
         companies: {
             list: () => Promise<{
@@ -146,7 +150,6 @@ export declare const API: {
                 domain?: string;
                 currency?: string;
                 isActive?: boolean;
-                fiscalYear?: number;
             }) => Promise<{
                 data: any;
             }>;
