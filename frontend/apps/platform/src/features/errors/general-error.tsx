@@ -1,6 +1,6 @@
 import { Button } from '@aipt/shared/components/ui/button'
 import { cn } from '@aipt/shared/lib/utils'
-import { ServerCrash, RefreshCcw } from 'lucide-react'
+import { ServerCrash, RefreshCcw } from '@aipt/shared/ui/icons'
 import { ErrorActions } from './error-actions'
 import { ErrorDetails } from './error-details'
 import { useAuthSafe } from './use-auth-safe'

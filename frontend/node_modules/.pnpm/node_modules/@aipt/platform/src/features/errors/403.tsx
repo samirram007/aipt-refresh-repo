@@ -1,6 +1,6 @@
 import { cn } from '@aipt/shared/lib/utils'
 import { permissionLabel, type ForbiddenDetails } from '@/lib/forbidden-details'
-import { ShieldX, Lock } from 'lucide-react'
+import { ShieldX, Lock } from '@aipt/shared/ui/icons'
 import { ErrorActions } from './error-actions'
 import { ErrorDetails } from './error-details'
 import { useAuthSafe } from './use-auth-safe'

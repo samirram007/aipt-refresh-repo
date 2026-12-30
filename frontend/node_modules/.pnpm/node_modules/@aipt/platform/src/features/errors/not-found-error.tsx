@@ -1,5 +1,5 @@
 import { cn } from '@aipt/shared/lib/utils'
-import { MapPin } from 'lucide-react'
+import { MapPin } from '@aipt/shared/ui/icons'
 import { ErrorActions } from './error-actions'
 import { ErrorDetails } from './error-details'
 import { useAuthSafe } from './use-auth-safe'

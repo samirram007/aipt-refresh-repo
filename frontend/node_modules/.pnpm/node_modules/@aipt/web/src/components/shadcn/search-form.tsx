@@ -5,7 +5,7 @@ import {
   SidebarGroupContent,
   SidebarInput,
 } from '@/components/shadcn/ui/sidebar'
-import { SearchIcon } from 'lucide-react'
+import { SearchIcon } from '@aipt/shared/ui/icons'
 
 interface SearchFormProps extends Omit<ComponentProps<'form'>, 'onChange'> {
   value: string

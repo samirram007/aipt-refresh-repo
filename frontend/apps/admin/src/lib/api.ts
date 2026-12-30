@@ -51,7 +51,7 @@ import {
   UniqueQuantityCodeListResponseSchema as PlatformUniqueQuantityCodeListResponseSchema,
   UniqueQuantityCodeUpdateSchema as PlatformUniqueQuantityCodeUpdateSchema,
 } from '@aipt/shared';
-import axios, { AxiosError } from 'axios';
+import { axios, AxiosError } from '@aipt/shared'
 import type { ZodType } from 'zod';
 import { authStore } from './auth';
 

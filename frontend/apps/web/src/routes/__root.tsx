@@ -13,7 +13,7 @@ import {
   SunIcon,
   MoonIcon,
   type LucideIcon,
-} from 'lucide-react'
+} from '@aipt/shared/ui/icons'
 import { AuthProvider, useAuth } from '../lib/authProvider'
 import { AppSidebar } from '@/components/shadcn/app-sidebar'
 import { ProfileMenu } from '@/components/shadcn/profile-menu'

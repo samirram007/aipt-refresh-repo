@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router'
-import { FileCode2 } from 'lucide-react'
+import { FileCode2 } from '@aipt/shared/ui/icons'
 import { useState, type ReactNode } from 'react'
 import { cn } from '@aipt/shared/lib/utils'
 

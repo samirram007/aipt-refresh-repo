@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Mail, User } from 'lucide-react'
+import { Mail, User } from '@aipt/shared/ui/icons'
 import { API } from '@aipt/shared'
 import { Button } from '@/components/shadcn/ui/button'
 import { Input } from '@/components/shadcn/ui/input'

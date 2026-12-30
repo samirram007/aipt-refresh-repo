@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import * as LucideIcons from 'lucide-react';
+import * as LucideIcons from '@aipt/shared/ui/icons';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal, SelectSheet, toast } from '@aipt/shared';

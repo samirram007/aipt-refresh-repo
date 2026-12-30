@@ -4,7 +4,7 @@ import {
   ChevronRightIcon,
   GalleryVerticalEndIcon,
   LogOutIcon,
-} from 'lucide-react'
+} from '@aipt/shared/ui/icons'
 
 import {
   Collapsible,

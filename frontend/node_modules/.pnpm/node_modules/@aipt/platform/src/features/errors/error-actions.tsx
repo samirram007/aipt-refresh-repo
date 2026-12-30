@@ -1,7 +1,7 @@
 import { Button } from '@aipt/shared/components/ui/button'
 import { useAuthSafe } from './use-auth-safe'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { Home, LayoutGrid, LifeBuoy, LogIn, LogOut, Undo2 } from 'lucide-react'
+import { Home, LayoutGrid, LifeBuoy, LogIn, LogOut, Undo2 } from '@aipt/shared/ui/icons'
 import { useState, type ReactNode } from 'react'
 
 interface ErrorActionsProps {

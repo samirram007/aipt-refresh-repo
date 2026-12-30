@@ -18,6 +18,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@aipt/shared": ["../../packages/shared/src"],
+      "@aipt/shared/*": ["../../packages/shared/src/*"],
       "@aipt/erp": ["../../packages/erp/src"]
     }
   },

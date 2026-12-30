@@ -17,7 +17,6 @@
     "@aipt/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "1.172.1",
-    "axios": "^1.7.9",
     "zod": "^4.6.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

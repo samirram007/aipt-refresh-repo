@@ -1,4 +1,7 @@
 import axios, { type AxiosResponse } from 'axios';
+
+export { default as axios } from 'axios';
+export { AxiosError } from 'axios';
 import type { AuthCompany, AuthUserFiscalYear, Document, DocumentListMeta, DocumentMeta, Tenant, ShareableUser, TenantDomain, User } from './erp-types';
 
 /**
