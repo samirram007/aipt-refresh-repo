@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\Branch\Services;
 
 use App\Modules\BaseModules\v1\Branch\Contracts\BranchServiceInterface;
 use App\Modules\BaseModules\v1\Branch\Models\Branch;
+use App\Modules\BaseModules\v1\Branch\Repositories\BranchRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class BranchService implements BranchServiceInterface
+class BranchService extends BaseService implements BranchServiceInterface
 {
-    protected $resource = [];
+    public function __construct(BranchRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return Branch::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?Branch
     {
-        return Branch::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Branch
     {
-        return Branch::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Branch
     {
-        $record = Branch::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Branch::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

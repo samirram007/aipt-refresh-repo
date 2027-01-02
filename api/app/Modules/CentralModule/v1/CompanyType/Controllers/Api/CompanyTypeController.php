@@ -3,7 +3,8 @@
 namespace App\Modules\CentralModule\v1\CompanyType\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\CentralModule\v1\CompanyType\Contracts\CompanyTypeServiceInterface;
+use App\Http\Resources\SuccessResource;
+use App\Modules\CentralModule\v1\CompanyType\Facades\CompanyTypeFacade;
 use App\Modules\CentralModule\v1\CompanyType\Requests\CompanyTypeRequest;
 use App\Modules\CentralModule\v1\CompanyType\Resources\CompanyTypeCollection;
 use App\Modules\CentralModule\v1\CompanyType\Resources\CompanyTypeResource;
@@ -14,18 +15,16 @@ class CompanyTypeController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected CompanyTypeServiceInterface $service) {}
-
     public function index(): JsonResponse
     {
-        $data = $this->service->getAll();
+        $data = CompanyTypeFacade::getAll();
 
         return (new CompanyTypeCollection($data))->response();
     }
 
     public function show(string $id): JsonResponse
     {
-        $data = $this->service->getById($id);
+        $data = CompanyTypeFacade::getById($id);
 
         return $this->resourceResponse(
             new CompanyTypeResource($data),
@@ -35,7 +34,7 @@ class CompanyTypeController extends Controller
 
     public function store(CompanyTypeRequest $request): JsonResponse
     {
-        $data = $this->service->store($request->validated());
+        $data = CompanyTypeFacade::store($request->validated());
 
         return $this->resourceResponse(
             new CompanyTypeResource($data),
@@ -46,7 +45,7 @@ class CompanyTypeController extends Controller
 
     public function update(CompanyTypeRequest $request, string $id): JsonResponse
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = CompanyTypeFacade::update($request->validated(), $id);
 
         return $this->resourceResponse(
             new CompanyTypeResource($data),
@@ -54,15 +53,10 @@ class CompanyTypeController extends Controller
         );
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
-        $result = $this->service->delete($id);
+        $result = CompanyTypeFacade::delete($id);
 
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'CompanyType deleted successfully' : 'CompanyType not found',
-        ]);
-
+        return new SuccessResource(null, $result ? 'CompanyType deleted successfully' : 'CompanyType not found', $result ? 200 : 404);
     }
 }

@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\StockItemBatch\Services;
 
 use App\Modules\BaseModules\v1\StockItemBatch\Contracts\StockItemBatchServiceInterface;
 use App\Modules\BaseModules\v1\StockItemBatch\Models\StockItemBatch;
+use App\Modules\BaseModules\v1\StockItemBatch\Repositories\StockItemBatchRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class StockItemBatchService implements StockItemBatchServiceInterface
+class StockItemBatchService extends BaseService implements StockItemBatchServiceInterface
 {
-    protected $resource = [];
+    public function __construct(StockItemBatchRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return StockItemBatch::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?StockItemBatch
     {
-        return StockItemBatch::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): StockItemBatch
     {
-        return StockItemBatch::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): StockItemBatch
     {
-        $record = StockItemBatch::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = StockItemBatch::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

@@ -7,6 +7,11 @@ use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
 
 class TenantService implements TenantServiceInterface
 {
+    public function allTenants()
+    {
+        return Tenant::query()->orderBy('name')->get();
+    }
+
     public function getTenantById(string $tenantId): ?Tenant
     {
         return Tenant::query()->find($tenantId);
@@ -40,5 +45,10 @@ class TenantService implements TenantServiceInterface
         $tenant = Tenant::query()->find($tenantId);
 
         return $tenant ? (bool) $tenant->delete() : false;
+    }
+
+    public function domainExists(string $domain): bool
+    {
+        return Tenant::query()->where('domain', $domain)->exists();
     }
 }

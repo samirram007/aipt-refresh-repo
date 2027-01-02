@@ -29,7 +29,7 @@ export default function ForbiddenError({
   minimal = false,
   details,
 }: ForbiddenErrorProps) {
-  const { user, isAuthenticated } = useAuthSafe()
+  const { tenant, isAuthenticated } = useAuthSafe()
 
   const missingCodes = details?.permissionCodes?.length
     ? details.permissionCodes
@@ -65,10 +65,10 @@ export default function ForbiddenError({
           Access Denied
         </h2>
 
-        {isAuthenticated && user ? (
+        {isAuthenticated && tenant ? (
           <p className="mb-3 w-full max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
             Sorry{' '}
-            <span className="font-medium text-foreground">{user.name}</span>,
+            <span className="font-medium text-foreground">{tenant.name}</span>,
             your account doesn&apos;t have permission to view{' '}
             {pageName ? (
               <>
@@ -99,7 +99,7 @@ export default function ForbiddenError({
           </p>
         )}
 
-        <ErrorDetails code="403" path={details?.attemptedPath}>
+        <ErrorDetails code="403" path={details?.attemptedPath ?? undefined}>
           {missingCodes ? (
             missingCodes.length === 1 ? (
               <li>

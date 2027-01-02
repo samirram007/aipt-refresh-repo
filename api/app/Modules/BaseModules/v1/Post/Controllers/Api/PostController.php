@@ -3,7 +3,8 @@
 namespace App\Modules\BaseModules\v1\Post\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\BaseModules\v1\Post\Contracts\PostServiceInterface;
+use App\Http\Resources\SuccessResource;
+use App\Modules\BaseModules\v1\Post\Facades\PostFacade;
 use App\Modules\BaseModules\v1\Post\Requests\PostRequest;
 use App\Modules\BaseModules\v1\Post\Resources\PostCollection;
 use App\Modules\BaseModules\v1\Post\Resources\PostResource;
@@ -14,18 +15,16 @@ class PostController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected PostServiceInterface $service) {}
-
     public function index(): JsonResponse
     {
-        $data = $this->service->getAll();
+        $data = PostFacade::getAll();
 
         return (new PostCollection($data))->response();
     }
 
     public function show(string $id): JsonResponse
     {
-        $data = $this->service->getById($id);
+        $data = PostFacade::getById($id);
 
         return $this->resourceResponse(
             new PostResource($data),
@@ -35,7 +34,7 @@ class PostController extends Controller
 
     public function store(PostRequest $request): JsonResponse
     {
-        $data = $this->service->store($request->validated());
+        $data = PostFacade::store($request->validated());
 
         return $this->resourceResponse(
             new PostResource($data),
@@ -46,7 +45,7 @@ class PostController extends Controller
 
     public function update(PostRequest $request, string $id): JsonResponse
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = PostFacade::update($request->validated(), $id);
 
         return $this->resourceResponse(
             new PostResource($data),
@@ -54,14 +53,10 @@ class PostController extends Controller
         );
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
-        $result = $this->service->delete($id);
+        $result = PostFacade::delete($id);
 
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Post deleted successfully' : 'Post not found',
-        ]);
+        return new SuccessResource(null, $result ? 'Post deleted successfully' : 'Post not found', $result ? 200 : 404);
     }
 }

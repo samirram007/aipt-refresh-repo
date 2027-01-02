@@ -2,8 +2,10 @@
 
 namespace App\Modules\CentralModule\v1\Tenant\Controllers\Api;
 
+use App\Http\Resources\SuccessResource;
+use App\Modules\CentralModule\v1\Company\Facades\CompanyFacade;
+use App\Modules\CentralModule\v1\Company\Facades\TenantModuleFacade;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Services\TenantModuleService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,21 +14,14 @@ use Illuminate\Validation\ValidationException;
 
 class TenantModuleController extends Controller
 {
-    public function __construct(private TenantModuleService $modules) {}
-
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|SuccessResource
     {
         $tenant = $this->tenant($request);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Modules fetched successfully',
-            'data' => $this->modules->list($tenant),
-        ]);
+        return new SuccessResource(TenantModuleFacade::list($tenant), 'Modules fetched successfully', 200);
     }
 
-    public function update(Request $request, string $module): JsonResponse
+    public function update(Request $request, string $module): JsonResponse|SuccessResource
     {
         $tenant = $this->tenant($request);
 
@@ -42,18 +37,13 @@ class TenantModuleController extends Controller
             ]);
         }
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Module updated successfully',
-            'data' => $this->modules->update($tenant, $key, (bool) $data['enabled']),
-        ]);
+        return new SuccessResource(TenantModuleFacade::update($tenant, $key, (bool) $data['enabled']), 'Module updated successfully', 200);
     }
 
     private function tenant(Request $request): Company
     {
         $context = TenantContext::fromRequest($request);
-        $tenant = Company::query()->find($context->tenantId);
+        $tenant = CompanyFacade::resolveTenant($context->tenantId);
 
         if (! $tenant) {
             abort(404, 'Company not found.');

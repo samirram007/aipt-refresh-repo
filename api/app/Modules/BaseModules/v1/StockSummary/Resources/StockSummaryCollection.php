@@ -3,17 +3,14 @@
 namespace App\Modules\BaseModules\v1\StockSummary\Resources;
 
 use App\Http\Resources\SuccessCollection;
-use Illuminate\Http\Request;
 
 class StockSummaryCollection extends SuccessCollection
 {
-    /**
-     * Transform the resource collection into an array.
-     *
-     * @return array<int|string, mixed>
-     */
-    public function toArray(Request $request): array
+    public function __construct($resource, ?string $message = null)
     {
-        return parent::toArray($request);
+        parent::__construct(
+            StockSummaryResource::collection($resource),
+            $message ?? 'StockSummary records fetched successfully'
+        );
     }
 }

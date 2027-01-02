@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\RolePermission\Services;
 
 use App\Modules\BaseModules\v1\RolePermission\Contracts\RolePermissionServiceInterface;
 use App\Modules\BaseModules\v1\RolePermission\Models\RolePermission;
+use App\Modules\BaseModules\v1\RolePermission\Repositories\RolePermissionRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class RolePermissionService implements RolePermissionServiceInterface
+class RolePermissionService extends BaseService implements RolePermissionServiceInterface
 {
-    protected $resource = ['role', 'feature.module'];
+    public function __construct(RolePermissionRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return RolePermission::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?RolePermission
     {
-        return RolePermission::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): RolePermission
     {
-        return RolePermission::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): RolePermission
     {
-        $record = RolePermission::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = RolePermission::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

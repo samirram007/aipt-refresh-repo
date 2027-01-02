@@ -3,17 +3,14 @@
 namespace App\Modules\BaseModules\v1\CostCategory\Resources;
 
 use App\Http\Resources\SuccessCollection;
-use Illuminate\Http\Request;
 
 class CostCategoryCollection extends SuccessCollection
 {
-    /**
-     * Transform the resource collection into an array.
-     *
-     * @return array<int|string, mixed>
-     */
-    public function toArray(Request $request): array
+    public function __construct($resource, ?string $message = null)
     {
-        return parent::toArray($request);
+        parent::__construct(
+            CostCategoryResource::collection($resource),
+            $message ?? 'CostCategory records fetched successfully'
+        );
     }
 }

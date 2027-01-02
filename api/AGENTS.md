@@ -163,3 +163,48 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+# Project data flow reference
+
+## Central database (`central` connection, PostgreSQL `erp_central`)
+- `companies`: tenant root row and company rows. Root company stores tenant metadata; company rows store `database_name`, `schema_name`, `domain`, `subdomain`, `settings`, `fiscal_year`.
+- Unique rules: company name per `tenant_id`; domain and `database_name` across companies. `code` is no longer globally unique.
+- Timezone: only `companies.settings->timezone` is authoritative. Read with `Company::resolvedTimezone()`; write via CompanyService/PlatformUserService helpers. Fallback: `database_timezone`, then `Asia/Kolkata`.
+- `fiscal_year_registry` was dropped. Never use central fiscal-year metadata as source of truth.
+- `tenants`: tenant auth users (JWT guard `tenant`).
+
+## Company database (`company` connection, one PostgreSQL database per company)
+- `public.fiscal_years`: fiscal-year source of truth. Columns include `id`, `company_id`, `name`, `schema_name`, `start_date`, `end_date`, `assessment_year`, `status` (active/inactive).
+- API maps `status` open/closed to active/inactive. `isActive` = active.
+- `public.users` and `public.user_fiscal_years`: company users and selected fiscal year.
+- Fiscal-year schemas `fy_*`: hold transactional/fiscal tables. `TenantSchemaManager` creates schemas and runs migrations.
+- Postgres session search path is `<fiscal_schema>, public`; PHP/Laravel/PG session timezone comes from company `settings.timezone`.
+
+## File map
+- `app/Http/Middleware/ResolveTenant.php`: host/domain/header resolution.
+- `app/Http/Middleware/EnsureTenantTokenDomain.php`: domain-locked JWT validation.
+- `app/Http/Middleware/ResolveContext.php`: binds company and configures DB context.
+- `app/Services/TenantDatabaseManager.php`: selects company DB + fiscal schema from `public.fiscal_years`.
+- `app/Services/TenantProvisioner.php`: creates company DB/schema/fiscal year; `withCompanyDatabase()` runs callbacks against a company DB.
+- `app/Services/DatabaseBackupService.php`: JSON backup/restore of company DB (public + fy_* schemas) into `storage/app/database-backups/{companyId}/`.
+- `app/Modules/CentralModule/v1/Company/Controllers/Api/DatabaseBackupController.php`: tenant and current-company backup APIs.
+- `app/Modules/CentralModule/v1/Company/Services/CompanyService.php`: tenant company CRUD/database/fiscal year operations.
+- `app/Modules/CentralModule/v1/Platform/Services/PlatformUserService.php`: platform admin company/fiscal year operations and dashboard stats.
+- `app/Modules/BaseModules/v1/FiscalYear/Services/FiscalYearService.php`: fiscal-year creation through TenantProvisioner.
+- `app/Modules/TransactionModules/v1/ERP/Services/FiscalYearService.php`: fiscal-year row/schema creation in company DB.
+- `app/Console/Commands/TenantMigrate.php`: reads schema from company `public.fiscal_years`.
+- `app/Http/Resources/SuccessResource.php` / `SuccessCollection.php`: standard `{status, code, message, data}` success responses.
+- `bootstrap/app.php`: standardized API exception rendering `{status: false, code, message, errors?}`.
+
+## API endpoints added
+- `GET|POST /api/v1/tenant/companies/{company}/database/backups`
+- `POST /api/v1/tenant/companies/{company}/database/backups/{backup}/restore`
+- `GET /api/v1/tenant/companies/{company}/database/backups/{backup}/download`
+- `GET|POST /api/v1/company/database/backups`
+- `POST /api/v1/company/database/backups/{backup}/restore`
+- `GET /api/v1/company/database/backups/{backup}/download`
+
+## Frontend locations
+- Tenant dashboard backup panel: `frontend/apps/platform/src/features/dashboard/components/database-backup-panel.tsx` inside `company-config-panel.tsx`.
+- ERP backup page: `frontend/apps/web/src/routes/backups.tsx`; menu item `Database Backup` under Administration in `frontend/apps/web/src/lib/navigation.ts`.
+- API client methods: `API.tenant.companies.database.backups/createBackup/restoreBackup/downloadBackup` and `API.companyDatabase.*` in `frontend/packages/shared/src/api.ts`.

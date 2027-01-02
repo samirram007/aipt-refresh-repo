@@ -46,12 +46,22 @@ export const userSchema = z.object({
 export type AuthUser = z.infer<typeof userSchema>
 
 // AuthRepository::tenantPayload()
-// `domain` is the tenant domain column on the tenants table.
+// `domain` is the primary domain for the tenant.
 export const tenantSchema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string().nullable().optional(), 
+  slug: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  subdomain: z.string().nullable().optional(),
+  tenantDatabase: z.string().nullable().optional(),
+  schemaName: z.string().nullable().optional(),
+  plan: z.string().nullable().optional(),
+  status: z.string().nullable().optional(),
+  fiscalYear: z.union([z.number(), z.string()]).nullable().optional(),
+  ownerName: z.string().nullable().optional(),
+  ownerEmail: z.string().nullable().optional(),
   domain: z.string().nullable().optional(),
+  domainUrl: z.string().nullable().optional(),
   role: z.string().nullable().optional(),
   createdAt: z.string().nullable().optional(),
 })
@@ -101,8 +111,15 @@ export const companySchema = z.object({
   code: z.string(),
   currency: z.string().nullable(),
   isActive: z.boolean(),
+  isDeleted: z.boolean().optional(),
+  deletedAt: z.string().nullable().optional(),
   subdomain: z.string().nullable(),
-  domain: z.string().nullable(), 
+  domain: z.string().nullable(),
+  databaseName: z.string().nullable().optional(),
+  schemaName: z.string().nullable().optional(),
+  timezone: z.string().nullable().optional(),
+  databaseTimezone: z.string().nullable().optional(),
+  suggestedDatabaseName: z.string().nullable().optional(),
   fiscalYears: z.array(fiscalYearSchema).optional(),
   createdAt: z.string().nullable().optional(),
   updatedAt: z.string().nullable().optional(),
@@ -112,11 +129,24 @@ export type Company = z.infer<typeof companySchema>
 
 export const companyListSchema = z.array(companySchema)
 
+// CompanyModuleController index/update payload
+export const companyModuleSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  tenantEnabled: z.boolean().optional(),
+  enabled: z.boolean(),
+  default: z.boolean().optional(),
+})
+
+export type CompanyModule = z.infer<typeof companyModuleSchema>
+
+export const companyModuleListSchema = z.array(companyModuleSchema)
+
 // CompanyController::store() rules
 export const companyFormSchema = z.object({
   name: z.string().trim().min(1, 'Company name is required.').max(255, 'Company name is too long.'),
   code: z.string().trim().min(1, 'Code is required.').max(20, 'Code must be 20 characters or less.'),
-  currencyId: z.string().trim().min(1, 'Currency is required.'),
+  currency: z.string().trim().min(1, 'Currency is required.'),
   domain: domainValueSchema.optional().or(z.literal('')),
 
 })

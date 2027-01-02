@@ -37,6 +37,6 @@ abstract class BaseModel extends Model
      */
     protected function resolveDefaultConnection(): string
     {
-        return 'tenant';
+        return 'company';
     }
 }

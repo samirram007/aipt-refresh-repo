@@ -6,10 +6,13 @@ import {
   FiscalYearSchema,
   PartySchema,
   StockItemSchema,
+  StockMovementSchema,
+  StockDocumentPayloadSchema,
   VoucherSchema,
   type PartyCreateInput,
   type StockItemCreateInput,
   type VoucherCreateInput,
+  type StockDocumentPayload,
 } from './models';
 
 const listOf = <T extends z.ZodTypeAny>(schema: T) => z.object({ data: z.array(schema) });
@@ -75,6 +78,23 @@ export function createErpClient(http: AxiosInstance) {
         await http.delete(`/vouchers/${id}`);
       },
       printUrl: (id: string) => `/vouchers/${id}/print`,
+      openingStockStatus: () => get('/vouchers/opening-stock/status', z.object({}).passthrough()),
+      previousYearClosing: () => get('/vouchers/opening-stock/previous-year-closing', z.object({}).passthrough()),
+      stockMovements: async (params?: ListParams): Promise<z.infer<typeof StockMovementSchema>[]> => {
+        const response = await http.get('/stock-movements', { params });
+        const raw = response.data?.data ?? response.data;
+        return z.array(StockMovementSchema).parse(raw) as z.infer<typeof StockMovementSchema>[];
+      },
+      createStockDocument: async (input: StockDocumentPayload) => {
+        const payload = StockDocumentPayloadSchema.parse(input);
+        const response = await http.post('/vouchers', payload);
+        return VoucherSchema.parse(response.data?.data ?? response.data);
+      },
+      updateStockDocument: async (id: string, input: StockDocumentPayload) => {
+        const payload = StockDocumentPayloadSchema.parse(input);
+        const response = await http.patch(`/vouchers/${id}`, payload);
+        return VoucherSchema.parse(response.data?.data ?? response.data);
+      },
     },
     companies: {
       list: (params?: ListParams) => list('/platform/companies', CompanyOptionSchema, params),
@@ -94,6 +114,10 @@ export function createErpClient(http: AxiosInstance) {
         patch(`/${moduleKey}/${id}`, input, BaseModuleRecordSchema),
       remove: async (moduleKey: string, id: string) => {
         await http.delete(`/${moduleKey}/${id}`);
+      },
+      config: async (moduleKey: string, id: string) => {
+        const response = await http.get(`/${moduleKey}/${id}/config`);
+        return (response.data?.data ?? response.data) as Record<string, unknown>;
       },
       options: async (endpoint: string): Promise<BaseModuleOption[]> => {
         const response = await http.get(`/${endpoint}`);

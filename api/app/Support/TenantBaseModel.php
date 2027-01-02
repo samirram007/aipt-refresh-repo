@@ -8,10 +8,10 @@ namespace App\Support;
  */
 abstract class TenantBaseModel extends BaseModel
 {
-    protected $connection = 'tenant';
+    protected $connection = 'company';
 
     protected function resolveDefaultConnection(): string
     {
-        return 'tenant';
+        return 'company';
     }
 }

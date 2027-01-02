@@ -37,4 +37,11 @@ interface DocumentServiceInterface
      * @return array{document: Document, path: string, name: string}
      */
     public function download(TenantContext $context, string $id): array;
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function meta(TenantContext $context): array;
+
+    public function shareableUsers(TenantContext $context, string $search = ''): array;
 }

@@ -3,37 +3,22 @@
 namespace App\Modules\BaseModules\v1\VoucherConfig\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\BaseModules\v1\VoucherConfig\Models\VoucherClass;
-use App\Modules\BaseModules\v1\VoucherConfig\Models\VoucherClassificationGroup;
-use App\Modules\BaseModules\v1\VoucherConfig\Models\VoucherClassVersion;
-use App\Modules\BaseModules\v1\VoucherConfig\Models\VoucherNumberAllocation;
-use App\Modules\BaseModules\v1\VoucherConfig\Models\VoucherNumberingPolicy;
-use App\Modules\BaseModules\v1\VoucherConfig\Models\VoucherNumberingSeries;
-use App\Modules\BaseModules\v1\VoucherConfig\Services\VoucherClassService;
-use App\Modules\BaseModules\v1\VoucherConfig\Services\VoucherConfigurationResolver;
-use App\Modules\BaseModules\v1\VoucherConfig\Services\VoucherConfigurationVersionService;
-use App\Modules\BaseModules\v1\VoucherConfig\Services\VoucherEntrySchemaService;
-use App\Modules\BaseModules\v1\VoucherConfig\Services\VoucherNumberingService;
-use App\Modules\BaseModules\v1\VoucherConfig\Services\VoucherTypeCustomizationService;
-use App\Modules\BaseModules\v1\VoucherType\Models\VoucherType;
+use App\Modules\BaseModules\v1\VoucherConfig\Facades\VoucherClassFacade;
+use App\Modules\BaseModules\v1\VoucherConfig\Facades\VoucherConfigRepositoryFacade;
+use App\Modules\BaseModules\v1\VoucherConfig\Facades\VoucherConfigurationResolverFacade;
+use App\Modules\BaseModules\v1\VoucherConfig\Facades\VoucherConfigurationVersionFacade;
+use App\Modules\BaseModules\v1\VoucherConfig\Facades\VoucherEntrySchemaFacade;
+use App\Modules\BaseModules\v1\VoucherConfig\Facades\VoucherNumberingFacade;
+use App\Modules\BaseModules\v1\VoucherConfig\Facades\VoucherTypeCustomizationFacade;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class VoucherConfigController extends Controller
 {
-    public function __construct(
-        private VoucherClassService $classes,
-        private VoucherTypeCustomizationService $types,
-        private VoucherConfigurationVersionService $versions,
-        private VoucherConfigurationResolver $resolver,
-        private VoucherEntrySchemaService $schema,
-        private VoucherNumberingService $numbering,
-    ) {}
-
     public function classifications(): JsonResponse
     {
-        $groups = VoucherClassificationGroup::query()->orderBy('name')->get();
+        $groups = VoucherConfigRepositoryFacade::classificationGroups();
 
         if ($groups->isEmpty()) {
             $groups = collect((array) config('voucher_configuration.classifications', []))
@@ -41,6 +26,7 @@ class VoucherConfigController extends Controller
         }
 
         return $this->success($groups->map(fn ($group) => [
+            'id' => $group->id ?? null,
             'code' => $group->code,
             'name' => $group->name,
             'icon' => $group->icon ?? null,
@@ -50,10 +36,8 @@ class VoucherConfigController extends Controller
 
     public function indexTypes(): JsonResponse
     {
-        $types = VoucherType::query()
-            ->orderBy('name')
-            ->get()
-            ->map(fn (VoucherType $type) => [
+        $types = VoucherConfigRepositoryFacade::voucherTypes()
+            ->map(fn ($type) => [
                 'id' => $type->id,
                 'name' => $type->name,
                 'code' => $type->code,
@@ -82,7 +66,7 @@ class VoucherConfigController extends Controller
             'status' => ['sometimes', 'required', 'in:active,inactive'],
         ]);
 
-        $override = $this->types->customize($type, $this->companyId($request), $data, $this->userId($request));
+        $override = VoucherTypeCustomizationFacade::customize($type, $this->companyId($request), $data, $this->userId($request));
 
         return $this->success([
             'id' => $override->id,
@@ -106,7 +90,7 @@ class VoucherConfigController extends Controller
             'capabilities' => ['sometimes', 'nullable', 'array'],
         ]);
 
-        $clone = $this->types->clone($type, $this->companyId($request), $data, $this->userId($request));
+        $clone = VoucherTypeCustomizationFacade::clone($type, $this->companyId($request), $data, $this->userId($request));
 
         return $this->success(['id' => $clone->id, 'name' => $clone->name, 'code' => $clone->code], 'Voucher type cloned successfully', 201);
     }
@@ -115,12 +99,8 @@ class VoucherConfigController extends Controller
     {
         $type = $this->voucherType($typeId);
 
-        $classes = VoucherClass::query()
-            ->where('voucher_type_id', $type->id)
-            ->orderByDesc('is_default')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (VoucherClass $class) => $this->classPayload($class))
+        $classes = VoucherConfigRepositoryFacade::classesForType((string) $type->id)
+            ->map(fn ($class) => $this->classPayload($class))
             ->values()
             ->all();
 
@@ -140,7 +120,36 @@ class VoucherConfigController extends Controller
             'capabilities' => ['sometimes', 'nullable', 'array'],
         ]);
 
-        $class = $this->classes->create($type, $this->companyId($request), $data, $this->userId($request));
+        $class = VoucherClassFacade::create($type, $this->companyId($request), $data, $this->userId($request));
+
+        return $this->success($this->classPayload($class), 'Voucher class created successfully', 201);
+    }
+
+    public function indexAllClasses(Request $request): JsonResponse
+    {
+        $classes = VoucherConfigRepositoryFacade::allClasses($request->query('voucher_type_id'))
+            ->map(fn ($class) => $this->classPayload($class))
+            ->values()
+            ->all();
+
+        return $this->success($classes, 'Voucher classes fetched successfully');
+    }
+
+    public function storeClassGeneric(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'voucher_type_id' => ['required', 'uuid', 'exists:voucher_types,id'],
+            'name' => ['required', 'string', 'max:255'],
+            'code' => ['required', 'string', 'max:50'],
+            'description' => ['nullable', 'string'],
+            'is_default' => ['sometimes', 'boolean'],
+            'status' => ['sometimes', 'in:active,inactive'],
+            'capabilities' => ['sometimes', 'nullable', 'array'],
+        ]);
+
+        $type = $this->voucherType($data['voucher_type_id']);
+
+        $class = VoucherClassFacade::create($type, $this->companyId($request), $data, $this->userId($request));
 
         return $this->success($this->classPayload($class), 'Voucher class created successfully', 201);
     }
@@ -162,8 +171,31 @@ class VoucherConfigController extends Controller
         ]);
 
         return $this->success(
-            $this->classPayload($this->classes->update($class, $data, $this->userId($request))),
+            $this->classPayload(VoucherClassFacade::update($class, $data, $this->userId($request))),
             'Voucher class updated successfully',
+        );
+    }
+
+    public function deleteClass(Request $request, string $classId): JsonResponse
+    {
+        $class = $this->voucherClass($classId);
+
+        $result = VoucherClassFacade::delete($class, $this->userId($request));
+
+        return $this->success(
+            ['deleted' => $result],
+            $result ? 'Voucher class deleted successfully' : 'Voucher class not found',
+            $result ? 200 : 404,
+        );
+    }
+
+    public function setDefaultClass(Request $request, string $classId): JsonResponse
+    {
+        $class = $this->voucherClass($classId);
+
+        return $this->success(
+            $this->classPayload(VoucherClassFacade::setDefault($class, $this->userId($request))),
+            'Default voucher class updated successfully',
         );
     }
 
@@ -177,7 +209,7 @@ class VoucherConfigController extends Controller
         ]);
 
         return $this->success(
-            $this->classPayload($this->classes->clone($class, $data, $this->userId($request))),
+            $this->classPayload(VoucherClassFacade::clone($class, $data, $this->userId($request))),
             'Voucher class cloned successfully',
             201,
         );
@@ -187,7 +219,7 @@ class VoucherConfigController extends Controller
     {
         $class = $this->voucherClass($classId);
         $draft = $request->boolean('draft');
-        $resolved = $this->resolver->resolve($class->voucherType, $class, $this->companyId($request), null, $draft);
+        $resolved = VoucherConfigurationResolverFacade::resolve($class->voucherType, $class, $this->companyId($request), null, $draft);
 
         return $this->success($resolved, 'Voucher class configuration fetched successfully');
     }
@@ -197,8 +229,8 @@ class VoucherConfigController extends Controller
         $class = $this->voucherClass($classId);
         $data = $request->validate(['configuration' => ['required', 'array']]);
 
-        $draft = $this->versions->draftFor($class, $this->userId($request));
-        $version = $this->versions->updateDraft($draft, $data['configuration'], $this->userId($request));
+        $draft = VoucherConfigurationVersionFacade::draftFor($class, $this->userId($request));
+        $version = VoucherConfigurationVersionFacade::updateDraft($draft, $data['configuration'], $this->userId($request));
 
         return $this->success($this->versionPayload($version), 'Draft configuration saved successfully');
     }
@@ -206,7 +238,7 @@ class VoucherConfigController extends Controller
     public function validateVersion(Request $request, string $versionId): JsonResponse
     {
         $version = $this->version($versionId);
-        $this->versions->validate($version, $this->userId($request));
+        VoucherConfigurationVersionFacade::validate($version, $this->userId($request));
 
         return $this->success($this->versionPayload($version->fresh()), 'Configuration validated');
     }
@@ -214,7 +246,7 @@ class VoucherConfigController extends Controller
     public function publishVersion(Request $request, string $versionId): JsonResponse
     {
         $version = $this->version($versionId);
-        $published = $this->versions->publish($version, $this->userId($request));
+        $published = VoucherConfigurationVersionFacade::publish($version, $this->userId($request));
 
         return $this->success($this->versionPayload($published), 'Configuration published successfully');
     }
@@ -223,8 +255,8 @@ class VoucherConfigController extends Controller
     {
         $class = $this->voucherClass($classId);
 
-        $versions = $this->versions->versions($class)
-            ->map(fn (VoucherClassVersion $version) => $this->versionPayload($version))
+        $versions = VoucherConfigurationVersionFacade::versions($class)
+            ->map(fn ($version) => $this->versionPayload($version))
             ->values()
             ->all();
 
@@ -254,7 +286,7 @@ class VoucherConfigController extends Controller
         ];
 
         return $this->success(
-            $this->schema->build($type, $class, $this->companyId($request), $context, (bool) ($data['draft'] ?? false)),
+            VoucherEntrySchemaFacade::build($type, $class, $this->companyId($request), $context, (bool) ($data['draft'] ?? false)),
             'Voucher entry schema fetched successfully',
         );
     }
@@ -264,11 +296,8 @@ class VoucherConfigController extends Controller
         $class = $this->voucherClass($classId);
 
         return $this->success([
-            'policy' => VoucherNumberingPolicy::query()->where('voucher_class_id', $class->id)->first(),
-            'series' => VoucherNumberingSeries::query()
-                ->where('voucher_class_id', $class->id)
-                ->orderBy('priority')
-                ->get(),
+            'policy' => VoucherConfigRepositoryFacade::numberingPolicy((string) $class->id),
+            'series' => VoucherConfigRepositoryFacade::numberingSeries((string) $class->id),
         ], 'Numbering configuration fetched successfully');
     }
 
@@ -290,7 +319,7 @@ class VoucherConfigController extends Controller
         ]);
 
         return $this->success(
-            $this->numbering->ensurePolicy($class, $data),
+            VoucherNumberingFacade::ensurePolicy($class, $data),
             'Numbering policy saved successfully',
         );
     }
@@ -300,7 +329,7 @@ class VoucherConfigController extends Controller
         $class = $this->voucherClass($classId);
 
         return $this->success(
-            $this->numbering->upsertSeries($class, $this->seriesPayload($request)),
+            VoucherNumberingFacade::upsertSeries($class, $this->seriesPayload($request)),
             'Numbering series saved successfully',
             201,
         );
@@ -308,22 +337,22 @@ class VoucherConfigController extends Controller
 
     public function updateSeries(Request $request, string $seriesId): JsonResponse
     {
-        $series = VoucherNumberingSeries::query()->findOrFail($seriesId);
+        $series = VoucherConfigRepositoryFacade::findSeries($seriesId);
 
         return $this->success(
-            $this->numbering->upsertSeries($series->voucherClass, array_merge($this->seriesPayload($request), ['id' => $series->id])),
+            VoucherNumberingFacade::upsertSeries($series->voucherClass, array_merge($this->seriesPayload($request), ['id' => $series->id])),
             'Numbering series updated successfully',
         );
     }
 
     public function previewSeries(Request $request, string $seriesId): JsonResponse
     {
-        $series = VoucherNumberingSeries::query()->findOrFail($seriesId);
+        $series = VoucherConfigRepositoryFacade::findSeries($seriesId);
         $context = $this->numberingContext($request);
 
         return $this->success([
             'series_id' => $series->id,
-            'preview' => $this->numbering->preview($series, $context),
+            'preview' => VoucherNumberingFacade::preview($series, $context),
             'preview_only' => true,
             'message' => 'Preview only. This number is not reserved.',
         ], 'Numbering preview generated');
@@ -331,7 +360,7 @@ class VoucherConfigController extends Controller
 
     public function allocateSeries(Request $request, string $seriesId): JsonResponse
     {
-        $series = VoucherNumberingSeries::query()->findOrFail($seriesId);
+        $series = VoucherConfigRepositoryFacade::findSeries($seriesId);
 
         $data = $request->validate([
             'manual_number' => ['sometimes', 'nullable', 'string', 'max:100'],
@@ -340,7 +369,7 @@ class VoucherConfigController extends Controller
             'reason' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
 
-        $result = $this->numbering->allocate(
+        $result = VoucherNumberingFacade::allocate(
             $series->voucherClass,
             $this->numberingContext($request),
             array_merge($data, [
@@ -358,18 +387,14 @@ class VoucherConfigController extends Controller
 
     public function allocations(string $seriesId): JsonResponse
     {
-        $allocations = VoucherNumberAllocation::query()
-            ->where('series_id', $seriesId)
-            ->orderByDesc('allocated_at')
-            ->limit(100)
-            ->get();
+        $allocations = VoucherConfigRepositoryFacade::allocations($seriesId);
 
         return $this->success($allocations, 'Number allocations fetched successfully');
     }
 
-    private function classPayload(VoucherClass $class): array
+    private function classPayload(mixed $class): array
     {
-        $published = $this->resolver->versionFor($class);
+        $published = VoucherConfigurationResolverFacade::versionFor($class);
 
         return [
             'id' => $class->id,
@@ -386,7 +411,7 @@ class VoucherConfigController extends Controller
         ];
     }
 
-    private function versionPayload(VoucherClassVersion $version): array
+    private function versionPayload(mixed $version): array
     {
         return [
             'id' => $version->id,
@@ -399,19 +424,19 @@ class VoucherConfigController extends Controller
         ];
     }
 
-    private function voucherType(string $id): VoucherType
+    private function voucherType(string $id): mixed
     {
-        return VoucherType::query()->findOrFail($id);
+        return VoucherConfigRepositoryFacade::findVoucherType($id);
     }
 
-    private function voucherClass(string $id): VoucherClass
+    private function voucherClass(string $id): mixed
     {
-        return VoucherClass::query()->findOrFail($id);
+        return VoucherConfigRepositoryFacade::findVoucherClass($id);
     }
 
-    private function version(string $id): VoucherClassVersion
+    private function version(string $id): mixed
     {
-        return VoucherClassVersion::query()->findOrFail($id);
+        return VoucherConfigRepositoryFacade::findClassVersion($id);
     }
 
     private function companyId(Request $request): ?string

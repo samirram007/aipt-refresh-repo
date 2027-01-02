@@ -40,15 +40,15 @@ class TenantRegistrationTest extends TestCase
         $this->assertSame('http://acme-corp.localhost', $payload['domainUrl']);
         $this->assertNull($payload['database']);
         $this->assertSame('Acme Corp', $payload['tenant']['name']);
-        $this->assertArrayNotHasKey('tenant_database', $payload['tenant']);
+        $this->assertArrayNotHasKey('database_name', $payload['tenant']);
         $this->assertSame('acme-corp.localhost', $payload['tenant']['domain']);
         $this->assertSame('Jane Owner', $payload['user']['name']);
         $this->assertArrayNotHasKey('company_id', $payload['user']);
-        $this->assertArrayNotHasKey('tenant_database', $payload['tenant']);
+        $this->assertArrayNotHasKey('database_name', $payload['tenant']);
 
         $tenant = Company::query()->where('slug', 'acme-corp')->firstOrFail();
         $this->assertSame('active', $tenant->status);
-        $this->assertNull($tenant->tenant_database);
+        $this->assertNull($tenant->database_name);
         $this->assertSame('public', $tenant->schema_name);
         $this->assertSame('acme-corp', $tenant->subdomain);
         $this->assertNull($tenant->fiscal_year);
@@ -63,8 +63,8 @@ class TenantRegistrationTest extends TestCase
         );
 
         // No tenant database is provisioned at registration time.
-        $this->assertFalse(Schema::connection('tenant')->hasTable('documents'));
-        $this->assertFalse(Schema::connection('tenant')->hasTable('fiscal_years'));
+        $this->assertFalse(Schema::connection('company')->hasTable('documents'));
+        $this->assertFalse(Schema::connection('company')->hasTable('fiscal_years'));
     }
 
     public function test_registration_rejects_duplicate_slug_and_domain(): void

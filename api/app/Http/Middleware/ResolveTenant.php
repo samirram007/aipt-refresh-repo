@@ -32,9 +32,7 @@ class ResolveTenant
                 ->first();
 
             if ($company) {
-                $tenant = $company->tenant_id
-                    ? Company::query()->find($company->tenant_id)
-                    : $company;
+                $tenant = $this->rootCompanyFor($company);
             }
 
             // Tenant-level domain (tenants.domain).
@@ -66,6 +64,26 @@ class ResolveTenant
             }
         }
 
+        // Resolve the company from the browser host sent by the frontend.
+        if (! $tenant) {
+            $domainHeader = strtolower(trim((string) $request->header('X-Tenant-Domain', '')));
+            $headerCandidates = array_values(array_unique(array_filter([
+                $domainHeader,
+                $this->withoutLocalDomain($domainHeader),
+            ])));
+
+            if ($headerCandidates !== []) {
+                $company = Company::query()
+                    ->whereIn('domain', $headerCandidates)
+                    ->where('status', 'active')
+                    ->first();
+
+                if ($company) {
+                    $tenant = $this->rootCompanyFor($company);
+                }
+            }
+        }
+
         // Try to resolve from subdomain (e.g., acme.yourdomain.com)
         if (! $tenant) {
             $parts = explode('.', $host);
@@ -76,12 +94,8 @@ class ResolveTenant
                     ?: Company::where('slug', $subdomain)->where('status', 'active')->first();
 
                 if ($matched) {
-                    if ($matched->tenant_id) {
-                        $company = $matched;
-                        $tenant = Company::query()->find($matched->tenant_id);
-                    } else {
-                        $tenant = $matched;
-                    }
+                    $company = $matched;
+                    $tenant = $this->rootCompanyFor($matched);
                 }
             }
         }
@@ -93,7 +107,22 @@ class ResolveTenant
 
         // Try to resolve from subdomain header (X-Tenant-Slug)
         if (! $tenant && $slug = $request->header('X-Tenant-Slug')) {
-            $tenant = Company::where('slug', $slug)->where('status', 'active')->first();
+            $slug = strtolower(trim((string) $slug));
+            $matched = Company::query()
+                ->where('status', 'active')
+                ->where(function ($query) use ($slug) {
+                    $query->where('slug', $slug)
+                        ->orWhere('subdomain', $slug)
+                        ->orWhere('domain', $slug);
+                })
+                ->first();
+
+            if ($matched) {
+                $company = $matched;
+                $tenant = $this->rootCompanyFor($matched);
+            } else {
+                $tenant = Company::where('slug', $slug)->where('status', 'active')->first();
+            }
         }
 
         // Try to resolve from the X-Tenant-Id header (legacy alias of the tenant company id)
@@ -118,6 +147,28 @@ class ResolveTenant
      * company subdomain such as freight.blueharbor.demo.localhost resolves
      * through the stored freight.blueharbor.demo domain.
      */
+    private function rootCompanyFor(Company $company): Company
+    {
+        if ($company->tenant_id) {
+            $root = Company::query()->find($company->tenant_id);
+
+            if ($root) {
+                return $root;
+            }
+
+            $root = Company::query()
+                ->where('tenant_id', $company->tenant_id)
+                ->orderBy('created_at')
+                ->first();
+
+            if ($root) {
+                return $root;
+            }
+        }
+
+        return $company;
+    }
+
     private function withoutLocalDomain(string $host): string
     {
         return (string) preg_replace('/\.localhost$/i', '', strtolower($host));

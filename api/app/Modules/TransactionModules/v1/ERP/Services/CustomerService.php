@@ -17,7 +17,7 @@ class CustomerService
 
     public function list(string $tenantId, array $filters = []): array
     {
-        $query = DB::connection('tenant')->table('erp_customers')->where('tenant_id', $tenantId);
+        $query = DB::connection('company')->table('erp_customers')->where('tenant_id', $tenantId);
 
         if (! empty($filters['company_id'])) {
             $query->where('company_id', $filters['company_id']);
@@ -35,7 +35,7 @@ class CustomerService
 
     public function find(string $tenantId, string $id): ?object
     {
-        return DB::connection('tenant')->table('erp_customers')
+        return DB::connection('company')->table('erp_customers')
             ->where('tenant_id', $tenantId)
             ->where('id', $id)
             ->first();
@@ -48,7 +48,7 @@ class CustomerService
     {
         $this->companies->assertAccessible($tenantId, $companyId);
 
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         return $db->transaction(function () use ($db, $tenantId, $companyId, $data, $correlationId) {
             $existing = null;
@@ -115,7 +115,7 @@ class CustomerService
 
     public function block(string $tenantId, string $id, ?string $reason = null): object
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         return $db->transaction(function () use ($db, $tenantId, $id, $reason) {
             $customer = $db->table('erp_customers')->where('tenant_id', $tenantId)->where('id', $id)->first();

@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\Holiday\Services;
 
 use App\Modules\BaseModules\v1\Holiday\Contracts\HolidayServiceInterface;
 use App\Modules\BaseModules\v1\Holiday\Models\Holiday;
+use App\Modules\BaseModules\v1\Holiday\Repositories\HolidayRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class HolidayService implements HolidayServiceInterface
+class HolidayService extends BaseService implements HolidayServiceInterface
 {
-    protected $resource = [];
+    public function __construct(HolidayRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return Holiday::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?Holiday
     {
-        return Holiday::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Holiday
     {
-        return Holiday::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Holiday
     {
-        $record = Holiday::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Holiday::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

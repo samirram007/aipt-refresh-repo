@@ -19,8 +19,8 @@ class MigrationConstraintTest extends TestCase
         parent::setUp();
 
         Artisan::call('migrate', ['--database' => 'central', '--path' => 'database/migrations', '--force' => true]);
-        Artisan::call('migrate', ['--database' => 'tenant', '--path' => 'database/module_migrations/master', '--force' => true]);
-        Artisan::call('migrate', ['--database' => 'tenant', '--path' => 'database/module_migrations/fiscal', '--force' => true]);
+        Artisan::call('migrate', ['--database' => 'company', '--path' => 'database/module_migrations/master', '--force' => true]);
+        Artisan::call('migrate', ['--database' => 'company', '--path' => 'database/module_migrations/fiscal', '--force' => true]);
     }
 
     public function test_central_foreign_keys_point_to_existing_tables_and_columns(): void
@@ -32,13 +32,12 @@ class MigrationConstraintTest extends TestCase
             'tenants',
             'platform_companies',
             'company_database_connections',
-            'fiscal_year_registry',
         ]);
     }
 
     public function test_tenant_master_foreign_keys_point_to_existing_tables_and_columns(): void
     {
-        $this->assertForeignKeysValid('tenant', [
+        $this->assertForeignKeysValid('company', [
             'voucher_classes',
             'voucher_class_versions',
             'voucher_numbering_policies',
@@ -56,11 +55,11 @@ class MigrationConstraintTest extends TestCase
         $this->assertUniqueIndex('central', 'tenant_modules', ['tenant_id', 'module']);
         $this->assertUniqueIndex('central', 'platform_companies', ['company_id', 'code']);
 
-        $this->assertUniqueIndex('tenant', 'voucher_classes', ['company_id', 'voucher_type_id', 'code']);
-        $this->assertUniqueIndex('tenant', 'voucher_class_versions', ['voucher_class_id', 'version']);
-        $this->assertUniqueIndex('tenant', 'voucher_numbering_series', ['voucher_class_id', 'series_code']);
-        $this->assertUniqueIndex('tenant', 'voucher_number_sequences', ['series_id', 'scope_key']);
-        $this->assertUniqueIndex('tenant', 'voucher_number_allocations', ['series_id', 'scope_key', 'allocated_number']);
+        $this->assertUniqueIndex('company', 'voucher_classes', ['company_id', 'voucher_type_id', 'code']);
+        $this->assertUniqueIndex('company', 'voucher_class_versions', ['voucher_class_id', 'version']);
+        $this->assertUniqueIndex('company', 'voucher_numbering_series', ['voucher_class_id', 'series_code']);
+        $this->assertUniqueIndex('company', 'voucher_number_sequences', ['series_id', 'scope_key']);
+        $this->assertUniqueIndex('company', 'voucher_number_allocations', ['series_id', 'scope_key', 'allocated_number']);
     }
 
     public function test_no_foreign_key_references_the_removed_tenants_table(): void
@@ -139,10 +138,9 @@ class MigrationConstraintTest extends TestCase
             'slug' => 'constraint-'.substr($id, -8),
             'subdomain' => 'constraint-'.substr($id, -8),
             'schema_name' => 'public',
-            'tenant_database' => 'tenant_constraint',
+            'database_name' => 'tenant_constraint',
             'plan' => 'starter',
             'status' => 'active',
-            'fiscal_year' => 2026,
             'is_group_company' => false,
             'created_at' => now(),
             'updated_at' => now(),

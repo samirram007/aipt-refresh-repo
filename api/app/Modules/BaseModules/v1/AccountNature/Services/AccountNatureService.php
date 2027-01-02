@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\AccountNature\Services;
 
 use App\Modules\BaseModules\v1\AccountNature\Contracts\AccountNatureServiceInterface;
 use App\Modules\BaseModules\v1\AccountNature\Models\AccountNature;
+use App\Modules\BaseModules\v1\AccountNature\Repositories\AccountNatureRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class AccountNatureService implements AccountNatureServiceInterface
+class AccountNatureService extends BaseService implements AccountNatureServiceInterface
 {
-    protected $resource = [];
+    public function __construct(AccountNatureRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return AccountNature::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?AccountNature
     {
-        return AccountNature::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): AccountNature
     {
-        return AccountNature::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): AccountNature
     {
-        $record = AccountNature::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = AccountNature::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

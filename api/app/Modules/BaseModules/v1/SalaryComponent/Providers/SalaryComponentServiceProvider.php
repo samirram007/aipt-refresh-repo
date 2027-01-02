@@ -2,7 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\SalaryComponent\Providers;
 
+use App\Modules\BaseModules\v1\SalaryComponent\Contracts\SalaryComponentRepositoryInterface;
 use App\Modules\BaseModules\v1\SalaryComponent\Contracts\SalaryComponentServiceInterface;
+use App\Modules\BaseModules\v1\SalaryComponent\Repositories\SalaryComponentRepository;
 use App\Modules\BaseModules\v1\SalaryComponent\Services\SalaryComponentService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -12,6 +14,7 @@ class SalaryComponentServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(SalaryComponentServiceInterface::class, SalaryComponentService::class);
+        $this->app->bind(SalaryComponentRepositoryInterface::class, SalaryComponentRepository::class);
     }
 
     public function boot(): void

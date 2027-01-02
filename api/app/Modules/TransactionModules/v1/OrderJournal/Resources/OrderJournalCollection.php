@@ -3,17 +3,14 @@
 namespace App\Modules\TransactionModules\v1\OrderJournal\Resources;
 
 use App\Http\Resources\SuccessCollection;
-use Illuminate\Http\Request;
 
 class OrderJournalCollection extends SuccessCollection
 {
-    /**
-     * Transform the resource collection into an array.
-     *
-     * @return array<int|string, mixed>
-     */
-    public function toArray(Request $request): array
+    public function __construct($resource, ?string $message = null)
     {
-        return parent::toArray($request);
+        parent::__construct(
+            OrderJournalResource::collection($resource),
+            $message ?? 'OrderJournal records fetched successfully'
+        );
     }
 }

@@ -5,29 +5,26 @@ namespace App\Modules\BaseModules\v1\Supplier\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
-use App\Modules\BaseModules\v1\Supplier\Contracts\SupplierServiceInterface;
+use App\Modules\BaseModules\v1\Supplier\Facades\SupplierFacade;
 use App\Modules\BaseModules\v1\Supplier\Requests\SupplierRequest;
 use App\Modules\BaseModules\v1\Supplier\Resources\SupplierCollection;
 use App\Modules\BaseModules\v1\Supplier\Resources\SupplierResource;
 use App\Traits\ApiResponseTrait;
-use Illuminate\Http\JsonResponse;
 
 class SupplierController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected SupplierServiceInterface $service) {}
-
     public function index(): SuccessCollection
     {
-        $data = $this->service->getAll();
+        $data = SupplierFacade::getAll();
 
         return new SupplierCollection($data);
     }
 
     public function show(string $id): SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = SupplierFacade::getById($id);
 
         return new SupplierResource($data);
     }
@@ -35,27 +32,22 @@ class SupplierController extends Controller
     public function store(SupplierRequest $request): SuccessResource
     {
 
-        $data = $this->service->store($request->validated());
+        $data = SupplierFacade::store($request->validated());
 
         return new SupplierResource($data, $messages = 'Supplier created successfully');
     }
 
     public function update(SupplierRequest $request, string $id): SuccessResource
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = SupplierFacade::update($request->validated(), $id);
 
         return new SupplierResource($data, $messages = 'Supplier updated successfully');
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
+        $result = SupplierFacade::delete($id);
 
-        $result = $this->service->delete($id);
-
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Supplier deleted successfully' : 'Supplier not found',
-        ]);
+        return new SuccessResource(null, $result ? 'Supplier deleted successfully' : 'Supplier not found', $result ? 200 : 404);
     }
 }

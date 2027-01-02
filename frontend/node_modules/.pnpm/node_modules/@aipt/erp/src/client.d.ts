@@ -1,6 +1,7 @@
 import type { AxiosInstance } from 'axios';
+import { z } from 'zod';
 import { type BaseModuleOption } from './base-modules';
-import { type PartyCreateInput, type StockItemCreateInput, type VoucherCreateInput } from './models';
+import { StockMovementSchema, type PartyCreateInput, type StockItemCreateInput, type VoucherCreateInput, type StockDocumentPayload } from './models';
 type ListParams = Record<string, string | number | boolean | undefined>;
 /**
  * Typed client for the tenant ERP API (stock items, parties, vouchers,
@@ -169,6 +170,37 @@ export declare function createErpClient(http: AxiosInstance): {
         }>;
         remove: (id: string) => Promise<void>;
         printUrl: (id: string) => string;
+        openingStockStatus: () => Promise<{
+            [x: string]: unknown;
+        }>;
+        previousYearClosing: () => Promise<{
+            [x: string]: unknown;
+        }>;
+        stockMovements: (params?: ListParams) => Promise<z.infer<typeof StockMovementSchema>[]>;
+        createStockDocument: (input: StockDocumentPayload) => Promise<{
+            [x: string]: unknown;
+            id: string | number;
+            voucher_no?: string | null | undefined;
+            voucher_date?: string | null | undefined;
+            reference_no?: string | null | undefined;
+            remarks?: string | null | undefined;
+            status?: string | null | undefined;
+            voucher_type_id?: string | number | null | undefined;
+            fiscal_year_id?: string | number | null | undefined;
+            company_id?: string | number | null | undefined;
+        }>;
+        updateStockDocument: (id: string, input: StockDocumentPayload) => Promise<{
+            [x: string]: unknown;
+            id: string | number;
+            voucher_no?: string | null | undefined;
+            voucher_date?: string | null | undefined;
+            reference_no?: string | null | undefined;
+            remarks?: string | null | undefined;
+            status?: string | null | undefined;
+            voucher_type_id?: string | number | null | undefined;
+            fiscal_year_id?: string | number | null | undefined;
+            company_id?: string | number | null | undefined;
+        }>;
     };
     companies: {
         list: (params?: ListParams) => Promise<{
@@ -222,6 +254,7 @@ export declare function createErpClient(http: AxiosInstance): {
             id: string | number;
         }>;
         remove: (moduleKey: string, id: string) => Promise<void>;
+        config: (moduleKey: string, id: string) => Promise<Record<string, unknown>>;
         options: (endpoint: string) => Promise<BaseModuleOption[]>;
     };
 };

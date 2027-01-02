@@ -3,7 +3,7 @@
 namespace App\Modules\BaseModules\v1\Auth\Resources;
 
 use Illuminate\Http\Request;
-use Illuminate\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResource extends JsonResource
 {
@@ -15,6 +15,8 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role,
             'tenantId' => $this->company_id,
+            'avatar' => $this->avatar,
+            'avatarUrl' => $this->avatar ? '/api/v1/auth/avatar/'.$this->id : null,
             'tenant' => $this->whenLoaded('tenant'),
             'createdAt' => $this->created_at,
         ];

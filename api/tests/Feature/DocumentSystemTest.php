@@ -31,10 +31,9 @@ class DocumentSystemTest extends TestCase
             $table->string('slug')->unique();
             $table->string('subdomain')->nullable()->unique();
             $table->string('schema_name')->nullable();
-            $table->string('tenant_database')->nullable();
+            $table->string('database_name')->nullable();
             $table->string('plan')->default('starter');
             $table->string('status')->default('active');
-            $table->integer('fiscal_year')->nullable();
             $table->string('owner_name')->nullable();
             $table->string('owner_email')->nullable();
             $table->json('settings')->nullable();
@@ -78,7 +77,7 @@ class DocumentSystemTest extends TestCase
 
     private function createTenantTables(): void
     {
-        Schema::connection('tenant')->create('documents', function (Blueprint $table) {
+        Schema::connection('company')->create('documents', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->uuid('tenant_id')->index();
             $table->string('title');
@@ -101,7 +100,7 @@ class DocumentSystemTest extends TestCase
             $table->softDeletes();
         });
 
-        Schema::connection('tenant')->create('document_users', function (Blueprint $table) {
+        Schema::connection('company')->create('document_users', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->uuid('tenant_id')->index();
             $table->uuid('document_id')->index();
@@ -125,9 +124,8 @@ class DocumentSystemTest extends TestCase
             'slug' => $slug,
             'subdomain' => $slug,
             'schema_name' => 'public',
-            'tenant_database' => 'tenant_'.$slug,
+            'database_name' => 'tenant_'.$slug,
             'status' => 'active',
-            'fiscal_year' => 2026,
         ]);
 
         $admin = User::query()->create([
@@ -191,7 +189,7 @@ class DocumentSystemTest extends TestCase
 
         $this->getJson('/api/v1/documents/'.$data['id'])->assertStatus(404);
 
-        $this->assertSame(1, DB::connection('tenant')->table('documents')->where('id', $data['id'])->where('tenant_id', $tenant->id)->count());
+        $this->assertSame(1, DB::connection('company')->table('documents')->where('id', $data['id'])->where('tenant_id', $tenant->id)->count());
     }
 
     public function test_validation_errors_use_camel_case_keys(): void
@@ -314,7 +312,7 @@ class DocumentSystemTest extends TestCase
         $this->actingAs($sales, 'jwt');
         $this->getJson('/api/v1/documents/'.$id)->assertStatus(404);
 
-        $this->assertSame(0, DB::connection('tenant')->table('document_users')->where('document_id', $id)->where('user_id', $sales->id)->where('tenant_id', $tenant->id)->count());
+        $this->assertSame(0, DB::connection('company')->table('document_users')->where('document_id', $id)->where('user_id', $sales->id)->where('tenant_id', $tenant->id)->count());
     }
 
     public function test_tenant_isolation(): void

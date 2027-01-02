@@ -15,17 +15,17 @@ class CompanyAccessService
     /**
      * @param  array<string, mixed>  $data
      */
-    public function grant(Company $tenant, Company $company, string $userId, array $data = []): mixed
+    public function grant(Company $company, string $tenantId, array $data = []): mixed
     {
         return null;
     }
 
-    public function revoke(Company $tenant, Company $company, string $userId): bool
+    public function revoke(Company $company, string $tenantId): bool
     {
         return false;
     }
 
-    public function hasExplicitGrants(Company $tenant, string $userId): bool
+    public function hasExplicitGrants(Company $company, string $tenantId): bool
     {
         return false;
     }
@@ -33,16 +33,16 @@ class CompanyAccessService
     /**
      * @return Collection<int, Company>
      */
-    public function companiesForUser(Company $tenant, string $userId): Collection
+    public function companiesForUser(Company $company, string $tenantId): Collection
     {
-        $companyIds = $this->hasExplicitGrants($tenant, $userId)
-            ? null
-            : null;
+        $ownerId = $tenantId !== '' ? $tenantId : $this->tenantOwnerId($company);
 
         return Company::query()
-            ->where('tenant_id', $tenant->id)
+            ->where(function ($query) use ($ownerId, $company) {
+                $query->where('tenant_id', $ownerId)
+                    ->orWhere('id', $company->id);
+            })
             ->where('status', 'active')
-            ->when($companyIds !== null, fn ($query) => $query->whereIn('id', $companyIds))
             ->orderByDesc('created_at')
             ->get();
     }
@@ -68,7 +68,8 @@ class CompanyAccessService
             return $company;
         }
 
-        $companies = $this->companiesForUser($tenant, $userId);
+        $ownerId = $userId !== '' ? $userId : $this->tenantOwnerId($tenant);
+        $companies = $this->companiesForUser($tenant, $ownerId);
 
         if ($companies->isEmpty()) {
             return null;
@@ -98,8 +99,21 @@ class CompanyAccessService
 
     public function assertCompanyBelongsTo(Company $tenant, Company $company): void
     {
-        if ((string) $company->tenant_id !== (string) $tenant->id) {
+        $tenantId = (string) $tenant->id;
+        $tenantOwnerId = $this->tenantOwnerId($tenant);
+        $companyTenantId = (string) $company->tenant_id;
+
+        if (
+            (string) $company->id !== $tenantId
+            && $companyTenantId !== $tenantId
+            && $companyTenantId !== $tenantOwnerId
+        ) {
             abort(404, 'Company not found for this tenant.');
         }
+    }
+
+    private function tenantOwnerId(Company $tenant): string
+    {
+        return (string) ($tenant->tenant_id ?: $tenant->id);
     }
 }

@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\StockCategory\Services;
 
 use App\Modules\BaseModules\v1\StockCategory\Contracts\StockCategoryServiceInterface;
 use App\Modules\BaseModules\v1\StockCategory\Models\StockCategory;
+use App\Modules\BaseModules\v1\StockCategory\Repositories\StockCategoryRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class StockCategoryService implements StockCategoryServiceInterface
+class StockCategoryService extends BaseService implements StockCategoryServiceInterface
 {
-    protected $resource = ['parent'];
+    public function __construct(StockCategoryRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return StockCategory::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?StockCategory
     {
-        return StockCategory::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): StockCategory
     {
-        return StockCategory::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): StockCategory
     {
-        $record = StockCategory::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = StockCategory::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

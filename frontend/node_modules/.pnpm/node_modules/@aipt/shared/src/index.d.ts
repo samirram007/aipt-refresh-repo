@@ -14,4 +14,5 @@ export * from './components/ui/input';
 export * from './components/ui/field';
 export * from './lib/utils';
 export * from './lib/api-error';
+export * from './lib/theme';
 //# sourceMappingURL=index.d.ts.map

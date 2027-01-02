@@ -4,7 +4,6 @@ namespace App\Modules\TransactionModules\v1\ERP\Services;
 
 use App\Enums\ActiveInactive;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Services\TenantSchemaManager;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +28,7 @@ class FiscalYearService
 
         $connection = $company;
 
-        return $this->withCompanyDatabase($tenant, $connection, function () use ($tenantId, $companyId, $connection, $data) {
+        return $this->withCompanyDatabase($tenant, $connection, function () use ($companyId, $data) {
             $id = (string) Str::uuid7();
             $startDate = (string) $data['start_date'];
             $endDate = (string) $data['end_date'];
@@ -56,29 +55,16 @@ class FiscalYearService
                 'updated_at' => now(),
             ];
 
-            $db = DB::connection('tenant');
+            $db = DB::connection('company');
 
-            if (Schema::connection('tenant')->hasTable('fiscal_years')) {
+            if (Schema::connection('company')->hasTable('fiscal_years')) {
                 $db->table('fiscal_years')->insert($record);
             }
 
             $this->schemas->createSchemaAndMigrate($schema);
 
-            $registry = FiscalYearRegistry::query()->updateOrCreate(
-                ['company_id' => $companyId, 'fiscal_year_id' => $id],
-                [
-                    'tenant_id' => $tenantId,
-                    'company_database_connection_id' => $connection?->id,
-                    'name' => $data['name'],
-                    'start_date' => $startDate,
-                    'end_date' => $endDate,
-                    'status' => $apiStatus,
-                    'is_active' => true,
-                ],
-            );
-
-            if (Schema::connection('tenant')->hasTable('fiscal_years')) {
-                DB::connection('tenant')->table('fiscal_years')
+            if (Schema::connection('company')->hasTable('fiscal_years')) {
+                DB::connection('company')->table('fiscal_years')
                     ->where('id', $id)
                     ->update(['schema_name' => $schema]);
             }
@@ -86,21 +72,20 @@ class FiscalYearService
             return (object) array_merge($record, [
                 'status' => $apiStatus,
                 'schema_name' => $schema,
-                'registry_id' => $registry->id,
             ]);
         });
     }
 
     private function withCompanyDatabase(Company $tenant, ?Company $connection, callable $callback): mixed
     {
-        $previousTenantConfig = (array) config('database.connections.tenant');
+        $previousTenantConfig = (array) config('database.connections.company');
         $previousDefault = (string) config('database.default');
-        $driver = config('database.connections.tenant.driver');
+        $driver = config('database.connections.company.driver');
 
         if ($driver === 'pgsql') {
             $config = $previousTenantConfig;
-            $config['database'] = $connection?->tenant_database
-                ?: ($tenant->tenant_database ?: 'tenant_'.$tenant->slug);
+            $config['database'] = $connection?->database_name
+                ?: ($tenant->database_name ?: 'tenant_'.$tenant->slug);
             $config['search_path'] = 'public';
 
             if ($connection?->host) {
@@ -119,17 +104,17 @@ class FiscalYearService
                 $config['password'] = $connection->password;
             }
 
-            Config::set('database.connections.tenant', $config);
-            Config::set('database.default', 'tenant');
-            DB::purge('tenant');
+            Config::set('database.connections.company', $config);
+            Config::set('database.default', 'company');
+            DB::purge('company');
         }
 
         try {
             return $callback();
         } finally {
             if ($driver === 'pgsql') {
-                Config::set('database.connections.tenant', $previousTenantConfig);
-                DB::purge('tenant');
+                Config::set('database.connections.company', $previousTenantConfig);
+                DB::purge('company');
             }
 
             Config::set('database.default', $previousDefault);
@@ -138,7 +123,7 @@ class FiscalYearService
 
     public function findOpenForCompany(string $tenantId, string $companyId, ?string $fiscalYearId = null): ?object
     {
-        $query = DB::connection('tenant')->table('fiscal_years')->where('company_id', $companyId);
+        $query = DB::connection('company')->table('fiscal_years')->where('company_id', $companyId);
 
         if ($fiscalYearId) {
             $query->where('id', $fiscalYearId);

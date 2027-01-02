@@ -4,53 +4,39 @@ namespace App\Modules\TransactionModules\v1\VoucherDispatchDetail\Services;
 
 use App\Modules\TransactionModules\v1\VoucherDispatchDetail\Contracts\VoucherDispatchDetailServiceInterface;
 use App\Modules\TransactionModules\v1\VoucherDispatchDetail\Models\VoucherDispatchDetail;
+use App\Modules\TransactionModules\v1\VoucherDispatchDetail\Repositories\VoucherDispatchDetailRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Log;
 
-class VoucherDispatchDetailService implements VoucherDispatchDetailServiceInterface
+class VoucherDispatchDetailService extends BaseService implements VoucherDispatchDetailServiceInterface
 {
-    protected $resource = [];
+    public function __construct(VoucherDispatchDetailRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return VoucherDispatchDetail::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?VoucherDispatchDetail
     {
-        return VoucherDispatchDetail::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): VoucherDispatchDetail
     {
-        if ($data['voucher_id']) {
-            // ensure only one dispatch detail per voucher
-            // Log::info("Checking existing dispatch detail for voucher ID {$data['voucher_id']}");
-            $existing = VoucherDispatchDetail::where('voucher_id', $data['voucher_id'])->first();
-            if ($existing) {
-                $existing->update($data);
-
-                return $existing->fresh();
-                // throw new \Exception("Dispatch detail for voucher ID {$data['voucher_id']} already exists.");
-            }
-        }
-
-        // Log::info("Creating dispatch detail for voucher ID {$data['voucher_id']}");
-        return VoucherDispatchDetail::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): VoucherDispatchDetail
     {
-        $record = VoucherDispatchDetail::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = VoucherDispatchDetail::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

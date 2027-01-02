@@ -15,4 +15,8 @@ interface TenantServiceInterface
     public function updateTenant(string $tenantId, array $data): ?Tenant;
 
     public function deleteTenant(string $tenantId): bool;
+
+    public function allTenants();
+
+    public function domainExists(string $domain): bool;
 }

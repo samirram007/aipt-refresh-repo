@@ -35,19 +35,20 @@ class CompanyResource extends JsonResource
             'subdomain' => $this->subdomain,
             'databaseName' => $this->database_name,
             'schemaName' => $this->schema_name,
+            'timezone' => $this->resolvedTimezone(),
             'plan' => $this->plan,
             'ownerName' => $this->owner_name,
             'ownerEmail' => $this->owner_email,
             'settings' => $this->settings,
             'limits' => $this->limits,
             'trialEndsAt' => $this->trial_ends_at?->toISOString(),
-            
+
             'status' => $this->status,
             'isGroupCompany' => (bool) ($this->is_group_company ?? false),
             'createdAt' => $this->created_at?->toISOString(),
             'updatedAt' => $this->updated_at?->toISOString(),
             'tenantId' => $this->tenant_id,
-            'tenant' =>  TenantResource::make($this->whenLoaded('tenant'))  , 
+            'tenant' => TenantResource::make($this->whenLoaded('tenant')),
         ];
     }
 }

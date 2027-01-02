@@ -3,7 +3,8 @@
 namespace App\Modules\BaseModules\v1\Setting\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\BaseModules\v1\Setting\Contracts\SettingServiceInterface;
+use App\Http\Resources\SuccessResource;
+use App\Modules\BaseModules\v1\Setting\Facades\SettingFacade;
 use App\Modules\BaseModules\v1\Setting\Requests\SettingRequest;
 use App\Modules\BaseModules\v1\Setting\Resources\SettingCollection;
 use App\Modules\BaseModules\v1\Setting\Resources\SettingResource;
@@ -14,18 +15,16 @@ class SettingController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected SettingServiceInterface $service) {}
-
     public function index(): JsonResponse
     {
-        $data = $this->service->getAll();
+        $data = SettingFacade::getAll();
 
         return (new SettingCollection($data))->response();
     }
 
     public function show(string $id): JsonResponse
     {
-        $data = $this->service->getById($id);
+        $data = SettingFacade::getById($id);
 
         return $this->resourceResponse(
             new SettingResource($data),
@@ -35,7 +34,7 @@ class SettingController extends Controller
 
     public function store(SettingRequest $request): JsonResponse
     {
-        $data = $this->service->store($request->validated());
+        $data = SettingFacade::store($request->validated());
 
         return $this->resourceResponse(
             new SettingResource($data),
@@ -46,7 +45,7 @@ class SettingController extends Controller
 
     public function update(SettingRequest $request, string $id): JsonResponse
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = SettingFacade::update($request->validated(), $id);
 
         return $this->resourceResponse(
             new SettingResource($data),
@@ -54,14 +53,10 @@ class SettingController extends Controller
         );
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
-        $result = $this->service->delete($id);
+        $result = SettingFacade::delete($id);
 
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Setting deleted successfully' : 'Setting not found',
-        ]);
+        return new SuccessResource(null, $result ? 'Setting deleted successfully' : 'Setting not found', $result ? 200 : 404);
     }
 }

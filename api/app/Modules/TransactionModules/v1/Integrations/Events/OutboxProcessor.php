@@ -18,7 +18,7 @@ class OutboxProcessor
      */
     public function process(int $limit = 100): array
     {
-        $connection = DB::connection('tenant');
+        $connection = DB::connection('company');
         $maxAttempts = (int) config('erp.outbox.max_attempts', 5);
         $retryBase = (int) config('erp.outbox.retry_base_seconds', 30);
 

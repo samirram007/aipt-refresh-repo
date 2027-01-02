@@ -12,7 +12,7 @@ class StockCategorySeeder extends Seeder
     public function run(): void
     {
         // StockCategory::create(['name' => 'Sample StockCategory']);
-        DB::connection('tenant')->table('stock_categories')->truncate();
+        DB::connection('company')->table('stock_categories')->truncate();
 
         $rows = [
             [
@@ -92,6 +92,6 @@ class StockCategorySeeder extends Seeder
             $row['parent_id'] = $row['parent_id'] !== null ? ($idMap[$row['parent_id']] ?? null) : null;
         }
 
-        DB::connection('tenant')->table('stock_categories')->insert($rows);
+        DB::connection('company')->table('stock_categories')->insert($rows);
     }
 }

@@ -18,6 +18,7 @@ class AppModuleFeatureResource extends SuccessResource
             'status' => $this->status,
             'description' => $this->description,
             'action' => $this->action,
+            'icon' => $this->icon,
             'appModuleId' => $this->app_module_id,
             'appModule' => AppModuleResource::make($this->whenLoaded('module')),
             'rolePermission' => $this->when(

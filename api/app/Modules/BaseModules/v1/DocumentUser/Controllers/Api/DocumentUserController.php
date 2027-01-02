@@ -3,7 +3,7 @@
 namespace App\Modules\BaseModules\v1\DocumentUser\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\BaseModules\v1\DocumentUser\Contracts\DocumentUserServiceInterface;
+use App\Modules\BaseModules\v1\DocumentUser\Facades\DocumentUserFacade;
 use App\Modules\BaseModules\v1\DocumentUser\Requests\DocumentUserRequest;
 use App\Modules\BaseModules\v1\DocumentUser\Resources\DocumentUserResource;
 use App\Support\TenantContext;
@@ -12,12 +12,10 @@ use Illuminate\Http\Request;
 
 class DocumentUserController extends Controller
 {
-    public function __construct(protected DocumentUserServiceInterface $service) {}
-
     public function index(Request $request, string $documentId): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $shares = $this->service->listForDocument($context, $documentId);
+        $shares = DocumentUserFacade::listForDocument($context, $documentId);
 
         return response()->json([
             'status' => true,
@@ -30,7 +28,7 @@ class DocumentUserController extends Controller
     public function store(DocumentUserRequest $request, string $documentId): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $share = $this->service->share($context, $documentId, $request->validated());
+        $share = DocumentUserFacade::share($context, $documentId, $request->validated());
 
         return response()->json([
             'status' => true,
@@ -43,7 +41,7 @@ class DocumentUserController extends Controller
     public function update(DocumentUserRequest $request, string $documentId, string $userId): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $share = $this->service->updateShare($context, $documentId, $userId, $request->validated());
+        $share = DocumentUserFacade::updateShare($context, $documentId, $userId, $request->validated());
 
         return response()->json([
             'status' => true,
@@ -56,7 +54,7 @@ class DocumentUserController extends Controller
     public function destroy(Request $request, string $documentId, string $userId): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $result = $this->service->removeShare($context, $documentId, $userId);
+        $result = DocumentUserFacade::removeShare($context, $documentId, $userId);
 
         return response()->json([
             'status' => $result,

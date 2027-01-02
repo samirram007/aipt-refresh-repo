@@ -2,11 +2,9 @@
 
 namespace App\Modules\CentralModule\v1\Company\Controllers\Api;
 
+use App\Http\Resources\SuccessResource;
+use App\Modules\CentralModule\v1\Company\Facades\CompanyDomainFacade;
 use App\Modules\CentralModule\v1\Company\Facades\CompanyFacade;
-use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
-use App\Modules\CentralModule\v1\Company\Services\CompanyDomainService;
-use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,12 +12,10 @@ use Illuminate\Routing\Controller;
 
 class CompanyProfileController extends Controller
 {
-    public function __construct(private CompanyDomainService $domains) {}
-
-    public function show(Request $request): JsonResponse
+    public function show(Request $request): JsonResponse|SuccessResource
     {
         $context = TenantContext::fromRequest($request);
-        $tenant = Company::query()->find($context->tenantId);
+        $tenant = CompanyFacade::resolveTenant($context->tenantId);
 
         if (! $tenant) {
             abort(404, 'Company not found.');
@@ -27,8 +23,8 @@ class CompanyProfileController extends Controller
 
         $tenant->loadMissing(['companies']);
 
-        $domain = $this->domains->tenantDomainFor($tenant) ?? $tenant->subdomain;
-        if ($domain && ! Tenant::query()->where('domain', $domain)->exists()) {
+        $domain = CompanyDomainFacade::tenantDomainFor($tenant) ?? $tenant->subdomain;
+        if ($domain && ! CompanyFacade::tenantDomainExists($domain)) {
             $domain = null;
         }
 
@@ -45,12 +41,7 @@ class CompanyProfileController extends Controller
 
         $payload = $this->tenantPayload($tenant, $domain, $domains);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Company fetched successfully',
-            'data' => $payload,
-        ]);
+        return new SuccessResource($payload, 'Company fetched successfully', 200);
     }
 
     /**
@@ -60,7 +51,7 @@ class CompanyProfileController extends Controller
      * @param  array<int, array<string, mixed>>  $domains
      * @return array<string, mixed>
      */
-    private function tenantPayload(Company $tenant, ?string $domain, array $domains): array
+    private function tenantPayload(mixed $tenant, ?string $domain, array $domains): array
     {
         $companyIds = collect([$tenant->id])
             ->merge($tenant->companies->pluck('id'))
@@ -68,18 +59,14 @@ class CompanyProfileController extends Controller
             ->values()
             ->all();
 
-        $enabledModulesCount = CompanyModule::query()
-            ->whereIn('company_id', $companyIds)
-            ->where('is_enabled', true)
-            ->distinct('module')
-            ->count('module');
+        $enabledModulesCount = CompanyFacade::enabledModulesCount($companyIds);
 
         return [
             'id' => $tenant->id,
             'name' => $tenant->name,
             'slug' => $tenant->slug,
             'subdomain' => $tenant->subdomain,
-            'tenantDatabase' => $tenant->tenant_database,
+            'tenantDatabase' => $tenant->database_name,
             'schemaName' => $tenant->schema_name,
             'plan' => $tenant->plan,
             'status' => $tenant->status,
@@ -97,7 +84,7 @@ class CompanyProfileController extends Controller
             'domainUrl' => $domain ? $this->domainUrl($domain) : null,
             'domains' => $domains,
             'companies' => $tenant->companies
-                ->map(fn (Company $company) => CompanyFacade::companyPayload($company))
+                ->map(fn ($company) => CompanyFacade::companyPayload($company))
                 ->values()
                 ->all(),
         ];

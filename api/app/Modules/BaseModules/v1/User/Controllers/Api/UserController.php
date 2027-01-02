@@ -3,7 +3,8 @@
 namespace App\Modules\BaseModules\v1\User\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\BaseModules\v1\User\Contracts\UserServiceInterface;
+use App\Http\Resources\SuccessResource;
+use App\Modules\BaseModules\v1\User\Facades\UserFacade;
 use App\Modules\BaseModules\v1\User\Requests\UserRequest;
 use App\Modules\BaseModules\v1\User\Resources\UserCollection;
 use App\Modules\BaseModules\v1\User\Resources\UserResource;
@@ -14,18 +15,16 @@ class UserController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected UserServiceInterface $service) {}
-
     public function index(): JsonResponse
     {
-        $data = $this->service->getAll();
+        $data = UserFacade::getAll();
 
         return (new UserCollection($data))->response();
     }
 
     public function show(string $id): JsonResponse
     {
-        $data = $this->service->getById($id);
+        $data = UserFacade::getById($id);
 
         return $this->resourceResponse(
             new UserResource($data),
@@ -35,7 +34,7 @@ class UserController extends Controller
 
     public function store(UserRequest $request): JsonResponse
     {
-        $data = $this->service->store($request->validated());
+        $data = UserFacade::store($request->validated());
 
         return $this->resourceResponse(
             new UserResource($data),
@@ -46,7 +45,7 @@ class UserController extends Controller
 
     public function update(UserRequest $request, string $id): JsonResponse
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = UserFacade::update($request->validated(), $id);
 
         return $this->resourceResponse(
             new UserResource($data),
@@ -54,14 +53,10 @@ class UserController extends Controller
         );
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
-        $result = $this->service->delete($id);
+        $result = UserFacade::delete($id);
 
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'User deleted successfully' : 'User not found',
-        ]);
+        return new SuccessResource(null, $result ? 'User deleted successfully' : 'User not found', $result ? 200 : 404);
     }
 }

@@ -11,14 +11,23 @@ class SuccessCollection extends ResourceCollection
 
     protected int $successCode;
 
+    protected ?int $httpStatus;
+
     public function __construct(
         $resource,
         ?string $message = null,
-        int $successCode = 200
+        int $successCode = 200,
+        ?int $httpStatus = null
     ) {
         parent::__construct($resource);
         $this->message = $message ?? 'Records fetched successfully';
         $this->successCode = $successCode;
+        $this->httpStatus = $httpStatus ?? $successCode;
+    }
+
+    public function toResponse($request)
+    {
+        return parent::toResponse($request)->setStatusCode($this->httpStatus ?? $this->successCode);
     }
 
     public function toArray(Request $request): array

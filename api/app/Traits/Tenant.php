@@ -7,7 +7,7 @@ trait Tenant
     protected static function bootTenant(): void
     {
         static::addGlobalScope('tenant', function ($builder) {
-            $builder->connection('tenant');
+            $builder->connection('company');
         });
     }
 
@@ -17,7 +17,7 @@ trait Tenant
             return $query;
         }
 
-        $connection = $this->getConnectionName() ?: 'tenant';
+        $connection = $this->getConnectionName() ?: 'company';
 
         return $this->newBaseQueryBuilder()->setConnection($connection);
     }

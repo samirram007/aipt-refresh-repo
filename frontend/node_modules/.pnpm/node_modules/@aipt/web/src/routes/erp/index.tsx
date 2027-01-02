@@ -37,7 +37,7 @@ function ErpOverview() {
 
   return (
     <div>
-      {error && <p style={{ color: '#b91c1c' }}>{error instanceof Error ? error.message : 'Could not load ERP data.'}</p>}
+      {error && <p style={{ color: 'var(--destructive)' }}>{error instanceof Error ? error.message : 'Could not load ERP data.'}</p>}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.75rem' }}>
         {cards.map((card) => (

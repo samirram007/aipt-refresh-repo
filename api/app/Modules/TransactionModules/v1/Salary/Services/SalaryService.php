@@ -4,39 +4,39 @@ namespace App\Modules\TransactionModules\v1\Salary\Services;
 
 use App\Modules\TransactionModules\v1\Salary\Contracts\SalaryServiceInterface;
 use App\Modules\TransactionModules\v1\Salary\Models\Salary;
+use App\Modules\TransactionModules\v1\Salary\Repositories\SalaryRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class SalaryService implements SalaryServiceInterface
+class SalaryService extends BaseService implements SalaryServiceInterface
 {
-    protected $resource = [];
+    public function __construct(SalaryRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return Salary::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?Salary
     {
-        return Salary::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Salary
     {
-        return Salary::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Salary
     {
-        $record = Salary::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Salary::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

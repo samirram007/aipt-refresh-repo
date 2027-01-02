@@ -2,27 +2,19 @@
 
 namespace App\Modules\CentralModule\v1\Tenant\Repositories;
 
-use App\Modules\BaseModules\v1\Auth\Contracts\AuthInterface;
- 
 use App\Modules\BaseModules\v1\UserFiscalYear\Models\UserFiscalYear;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Currency\Models\Currency;
 use App\Modules\CentralModule\v1\Tenant\Contracts\TenantAuthServiceInterface;
 use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
-use App\Services\TenantDatabaseManager;
-use App\Services\TenantProvisioner;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use PHPOpenSourceSaver\JWTAuth\Exceptions\JWTException;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 
 class TenantAuthRepository implements TenantAuthServiceInterface
 {
     public function __construct(
-       
-    ) {
-        
-    }
+
+    ) {}
 
     public function login(array $data): string|array
     {
@@ -46,10 +38,10 @@ class TenantAuthRepository implements TenantAuthServiceInterface
         // $tenant = Tenant::query()
         //     ->with('companies')
         //     ->find(JWTAuth::user()->getKey());
-  return $token;
-        // return [ 
+        return $token;
+        // return [
         //     'tenant' => $this->tenantPayload($tenant),
-        //     'token' => $token, 
+        //     'token' => $token,
         //     'status' => 200,
         // ];
     }
@@ -70,15 +62,15 @@ class TenantAuthRepository implements TenantAuthServiceInterface
             'role' => 'admin',
         ]);
 
-      
         $tenant->save();
 
         $token = JWTAuth::fromUser($tenant);
-return $token;
-        // return [ 
+
+        return $token;
+        // return [
         //     'tenant' => $tenant->only(['id', 'name', 'email', 'slug', 'domain', 'role']),
         //     'token' => $token,
-            
+
         //     ...$this->authContextPayload($tenant),
         //     'status' => 201,
         // ];
@@ -129,14 +121,14 @@ return $token;
         }
 
         $tenant = Tenant::query()
-            ->with(['companies','tenantModules'])
+            ->with(['companies', 'tenantModules'])
             ->find($authTenant->getAuthIdentifier());
 
         if (! $tenant) {
             return ['error' => ['message' => 'Unauthenticated.'], 'status' => 401];
         }
 
-        return  $tenant ;
+        return $tenant;
     }
 
     public function resetPassword(string $email): bool
@@ -174,9 +166,4 @@ return $token;
      *
      * @return array{company: array<string, mixed>|null, userFiscalYear: array<string, mixed>|null}
      */
-   
-
-     
-
-   
 }

@@ -16,10 +16,11 @@ class AppModuleFeatureRequest extends FormRequest
     {
         $rules = [
             // 'name' => ['required', 'string', 'max:255', 'unique:app_module_features,name'],
-            'code' => ['sometimes', 'required', 'string', 'max:255', 'unique:app_module_features,code'],
-            'description' => ['sometimes', 'required', 'string', 'max:255'],
+            'code' => ['sometimes', 'required', 'string', 'max:255', 'unique:central.app_module_features,code'],
+            'description' => ['nullable', 'string', 'max:255'],
+            'icon' => ['nullable', 'string', 'max:255'],
             'status' => ['sometimes', 'required', 'string', 'max:255'],
-            'app_module_id' => ['required', 'numeric', 'exists:app_modules,id'],
+            'app_module_id' => ['required', 'uuid', 'exists:central.app_modules,id'],
         ];
         $rules['name'] = [
             'required',

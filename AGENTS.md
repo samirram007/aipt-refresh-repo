@@ -40,3 +40,35 @@ Full-stack app: Laravel 13 API (`api/`) + React 19 pnpm/turbo monorepo (`fronten
 - All frontend models mapped using Zod schemas
 - Routes only pre-load data via `useQueryOptions` imported from `features/`, with error/warning handling
 - Auth via auth context provider consumed through TanStack Router (not prop drilling)
+
+## Working data flow and database associations
+- Central PostgreSQL database (`central` connection):
+  - `companies` stores the tenant root row (`tenant_id` = owner/tenant user id) and each company row (`tenant_id` = root company id). It stores `database_name`, `schema_name`, `domain`, `subdomain`, `settings` JSON, and `fiscal_year`.
+  - Company timezone lives only in `companies.settings.timezone` (fallback `database_timezone`, then `Asia/Kolkata`). There is no `companies.timezone` column.
+  - `fiscal_year_registry` is removed. Fiscal years live only in each company database. Do not add central fiscal-year metadata copies.
+  - `tenants` is the tenant user table used by JWT auth.
+- Each company has its own PostgreSQL database on the `company` connection:
+  - `public.fiscal_years` is the single source of truth for fiscal years (`id`, `company_id`, `name`, `schema_name`, dates, `status` active/inactive). API `open/closed` maps from active/inactive.
+  - `public.users` and `public.user_fiscal_years` store company users and each user's selected fiscal year.
+  - Each fiscal year has a schema such as `fy_2026_27`; fiscal tables live in that schema (search path `<schema>, public`).
+- Request/context flow:
+  - `api/app/Http/Middleware/ResolveTenant.php` resolves tenant/company from host, `X-Tenant-Domain`, or `X-Tenant-Slug`.
+  - `api/app/Http/Middleware/EnsureTenantTokenDomain.php` checks the JWT domain against the resolved company/domain. Platform tokens are exempt.
+  - `api/app/Http/Middleware/ResolveContext.php` binds the request to the domain company and calls `TenantDatabaseManager::configure()`.
+  - `api/app/Services/TenantDatabaseManager.php` selects the company database and active fiscal-year schema, and applies company PHP/Laravel/PostgreSQL session timezone.
+- Company and fiscal-year writes:
+  - `api/app/Services/TenantProvisioner.php` creates company databases, schemas, default fiscal years, and `withCompanyDatabase()` temporary connections.
+  - `api/app/Modules/CentralModule/v1/Company/Services/CompanyService.php` handles tenant company CRUD, database start/update/remove, and fiscal years read/write through `withCompanyDatabase()`.
+  - `api/app/Modules/CentralModule/v1/Platform/Services/PlatformUserService.php` handles platform admin company/fiscal-year operations and dashboard counts from company databases.
+  - `api/app/Modules/BaseModules/v1/FiscalYear/Services/FiscalYearService.php` and `api/app/Modules/TransactionModules/v1/ERP/Services/FiscalYearService.php` create fiscal-year rows/schemas in the company database.
+  - `api/app/Console/Commands/TenantMigrate.php` resolves the fiscal-year schema from company DB `public.fiscal_years`.
+- Database backup and restore:
+  - API service: `api/app/Services/DatabaseBackupService.php` stores JSON snapshots under `api/storage/app/database-backups/{companyId}/` (all `public` tables and `fy_*` schemas).
+  - API controller: `api/app/Modules/CentralModule/v1/Company/Controllers/Api/DatabaseBackupController.php`.
+  - Tenant/company endpoints: `/api/v1/tenant/companies/{company}/database/backups` (list/create/restore/download).
+  - ERP current-company endpoints: `/api/v1/company/database/backups` (list/create/restore/download).
+  - Frontend: tenant dashboard company Configure panel (`frontend/apps/platform/src/features/dashboard/components/database-backup-panel.tsx`) and ERP menu page `/backups` (`frontend/apps/web/src/routes/backups.tsx`, nav item in `frontend/apps/web/src/lib/navigation.ts`).
+- API responses and errors:
+  - Use `api/app/Http/Resources/SuccessResource.php` and `SuccessCollection.php` for API data responses. Both return `{status, code, message, data}` and use the body code as HTTP status by default.
+  - API exceptions are rendered as `{status: false, code, message, errors?}` with matching HTTP status in `api/bootstrap/app.php` (422 validation, 401 auth, 403 authz, 404 missing, 405 method, 429 throttle, 500 unknown).
+- Recent schema migrations: `2026_12_30_030000_remove_timezone_column_from_companies_table`, `2026_12_30_040000_drop_fiscal_year_registry_table`, `2026_12_30_050000_drop_code_unique_from_companies`, `2026_12_30_060000_add_fiscal_year_to_companies_table`.

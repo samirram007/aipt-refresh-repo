@@ -5,7 +5,7 @@ namespace App\Modules\BaseModules\v1\UserRole\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
-use App\Modules\BaseModules\v1\UserRole\Contracts\UserRoleServiceInterface;
+use App\Modules\BaseModules\v1\UserRole\Facades\UserRoleFacade;
 use App\Modules\BaseModules\v1\UserRole\Requests\UserRoleRequest;
 use App\Modules\BaseModules\v1\UserRole\Resources\UserRoleCollection;
 use App\Modules\BaseModules\v1\UserRole\Resources\UserRoleResource;
@@ -16,25 +16,23 @@ class UserRoleController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected UserRoleServiceInterface $service) {}
-
     public function index(): SuccessCollection
     {
-        $data = $this->service->getAll();
+        $data = UserRoleFacade::getAll();
 
         return new UserRoleCollection($data);
     }
 
     public function show(string $id): SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = UserRoleFacade::getById($id);
 
         return new UserRoleResource($data);
     }
 
     public function store(UserRoleRequest $request): SuccessResource|JsonResponse
     {
-        $data = $this->service->store($request->validated());
+        $data = UserRoleFacade::store($request->validated());
 
         if ($data) {
             return new UserRoleResource($data ?? [], $messages = 'Role assigned successfully');
@@ -50,20 +48,15 @@ class UserRoleController extends Controller
 
     public function update(UserRoleRequest $request, string $id): SuccessResource
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = UserRoleFacade::update($request->validated(), $id);
 
         return new UserRoleResource($data, $messages = 'UserRole updated successfully');
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
+        $result = UserRoleFacade::delete($id);
 
-        $result = $this->service->delete($id);
-
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'UserRole deleted successfully' : 'UserRole not found',
-        ]);
+        return new SuccessResource(null, $result ? 'UserRole deleted successfully' : 'UserRole not found', $result ? 200 : 404);
     }
 }

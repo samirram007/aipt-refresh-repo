@@ -20,7 +20,7 @@ class SalesOrderService
 
     public function find(string $tenantId, string $id): ?array
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
         $order = $db->table('erp_sales_orders')->where('tenant_id', $tenantId)->where('id', $id)->first();
 
         if (! $order) {
@@ -35,7 +35,7 @@ class SalesOrderService
     public function createFromRequest(string $tenantId, string $companyId, array $data, ?string $idempotencyKey = null, string $userId = '', ?string $correlationId = null): array
     {
         $this->companies->assertAccessible($tenantId, $companyId);
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         if ($idempotencyKey) {
             $existing = $db->table('erp_sales_orders')->where('idempotency_key', $idempotencyKey)->first();
@@ -185,7 +185,7 @@ class SalesOrderService
 
     public function cancel(string $tenantId, string $id): array
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         return $db->transaction(function () use ($db, $tenantId, $id) {
             $order = $this->find($tenantId, $id);
@@ -215,7 +215,7 @@ class SalesOrderService
 
     public function fulfill(string $tenantId, string $id): array
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         return $db->transaction(function () use ($db, $tenantId, $id) {
             $order = $this->find($tenantId, $id);

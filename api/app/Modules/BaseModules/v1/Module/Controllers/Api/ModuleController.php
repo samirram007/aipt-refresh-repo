@@ -3,7 +3,8 @@
 namespace App\Modules\BaseModules\v1\Module\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\BaseModules\v1\Module\Contracts\ModuleServiceInterface;
+use App\Http\Resources\SuccessResource;
+use App\Modules\BaseModules\v1\Module\Facades\ModuleFacade;
 use App\Modules\BaseModules\v1\Module\Requests\ModuleRequest;
 use App\Modules\BaseModules\v1\Module\Resources\ModuleCollection;
 use App\Modules\BaseModules\v1\Module\Resources\ModuleResource;
@@ -14,18 +15,16 @@ class ModuleController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected ModuleServiceInterface $service) {}
-
     public function index(): JsonResponse
     {
-        $data = $this->service->getAll();
+        $data = ModuleFacade::getAll();
 
         return (new ModuleCollection($data))->response();
     }
 
     public function show(string $id): JsonResponse
     {
-        $data = $this->service->getById($id);
+        $data = ModuleFacade::getById($id);
 
         return $this->resourceResponse(
             new ModuleResource($data),
@@ -35,7 +34,7 @@ class ModuleController extends Controller
 
     public function store(ModuleRequest $request): JsonResponse
     {
-        $data = $this->service->store($request->validated());
+        $data = ModuleFacade::store($request->validated());
 
         return $this->resourceResponse(
             new ModuleResource($data),
@@ -46,7 +45,7 @@ class ModuleController extends Controller
 
     public function update(ModuleRequest $request, string $id): JsonResponse
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = ModuleFacade::update($request->validated(), $id);
 
         return $this->resourceResponse(
             new ModuleResource($data),
@@ -54,14 +53,10 @@ class ModuleController extends Controller
         );
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
-        $result = $this->service->delete($id);
+        $result = ModuleFacade::delete($id);
 
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Module deleted successfully' : 'Module not found',
-        ]);
+        return new SuccessResource(null, $result ? 'Module deleted successfully' : 'Module not found', $result ? 200 : 404);
     }
 }

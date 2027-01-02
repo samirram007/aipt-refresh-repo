@@ -4,39 +4,39 @@ namespace App\Modules\TransactionModules\v1\OrderJournal\Services;
 
 use App\Modules\TransactionModules\v1\OrderJournal\Contracts\OrderJournalServiceInterface;
 use App\Modules\TransactionModules\v1\OrderJournal\Models\OrderJournal;
+use App\Modules\TransactionModules\v1\OrderJournal\Repositories\OrderJournalRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class OrderJournalService implements OrderJournalServiceInterface
+class OrderJournalService extends BaseService implements OrderJournalServiceInterface
 {
-    protected $resource = [];
+    public function __construct(OrderJournalRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return OrderJournal::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?OrderJournal
     {
-        return OrderJournal::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): OrderJournal
     {
-        return OrderJournal::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): OrderJournal
     {
-        $record = OrderJournal::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = OrderJournal::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

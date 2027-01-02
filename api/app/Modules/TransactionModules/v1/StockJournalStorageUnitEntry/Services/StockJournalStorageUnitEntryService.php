@@ -4,39 +4,39 @@ namespace App\Modules\TransactionModules\v1\StockJournalStorageUnitEntry\Service
 
 use App\Modules\TransactionModules\v1\StockJournalStorageUnitEntry\Contracts\StockJournalStorageUnitEntryServiceInterface;
 use App\Modules\TransactionModules\v1\StockJournalStorageUnitEntry\Models\StockJournalStorageUnitEntry;
+use App\Modules\TransactionModules\v1\StockJournalStorageUnitEntry\Repositories\StockJournalStorageUnitEntryRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class StockJournalStorageUnitEntryService implements StockJournalStorageUnitEntryServiceInterface
+class StockJournalStorageUnitEntryService extends BaseService implements StockJournalStorageUnitEntryServiceInterface
 {
-    protected $resource = [];
+    public function __construct(StockJournalStorageUnitEntryRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return StockJournalStorageUnitEntry::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?StockJournalStorageUnitEntry
     {
-        return StockJournalStorageUnitEntry::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): StockJournalStorageUnitEntry
     {
-        return StockJournalStorageUnitEntry::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): StockJournalStorageUnitEntry
     {
-        $record = StockJournalStorageUnitEntry::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = StockJournalStorageUnitEntry::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 #[Fillable([
     'name',
@@ -53,6 +54,42 @@ class AccountLedger extends TenantBaseModel
     public function ledgerable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * Morph aliases that represent a party ledger.
+     *
+     * @var array<int, string>
+     */
+    public const PARTY_LEDGER_ALIASES = [
+        'customer', 'supplier', 'distributor', 'transporter', 'employee', 'vendor', 'agent',
+    ];
+
+    /**
+     * Stored type values for party ledgers (aliases and legacy class names).
+     *
+     * @return array<int, string>
+     */
+    public static function partyLedgerTypeValues(): array
+    {
+        $classes = array_map(
+            fn (string $alias) => (string) (Relation::getMorphedModel($alias) ?? ''),
+            self::PARTY_LEDGER_ALIASES
+        );
+
+        return array_values(array_unique(array_merge(self::PARTY_LEDGER_ALIASES, array_filter($classes))));
+    }
+
+    public function isPartyLedger(): bool
+    {
+        $type = (string) $this->ledgerable_type;
+
+        if ($type === '') {
+            return false;
+        }
+
+        return in_array($type, self::partyLedgerTypeValues(), true)
+            || in_array(strtolower(class_basename($type)), self::PARTY_LEDGER_ALIASES, true);
     }
 
     public function account_nature(): HasOneThrough

@@ -2,8 +2,8 @@
 
 namespace App\Modules\CentralModule\v1\Tenant\Services;
 
-use App\Modules\BaseModules\v1\Auth\Contracts\AuthInterface;
 use App\Modules\CentralModule\v1\Tenant\Contracts\TenantAuthServiceInterface;
+use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
 use App\Modules\CentralModule\v1\Tenant\Repositories\TenantAuthRepository;
 
 class TenantAuthService implements TenantAuthServiceInterface
@@ -21,7 +21,7 @@ class TenantAuthService implements TenantAuthServiceInterface
         return $this->auth->register($data);
     }
 
-    public function me(): \App\Modules\CentralModule\v1\Tenant\Models\Tenant|array
+    public function me(): Tenant|array
     {
         return $this->auth->me();
     }

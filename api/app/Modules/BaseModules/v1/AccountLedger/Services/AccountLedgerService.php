@@ -4,91 +4,73 @@ namespace App\Modules\BaseModules\v1\AccountLedger\Services;
 
 use App\Modules\BaseModules\v1\AccountLedger\Contracts\AccountLedgerServiceInterface;
 use App\Modules\BaseModules\v1\AccountLedger\Models\AccountLedger;
+use App\Modules\BaseModules\v1\AccountLedger\Repositories\AccountLedgerRepository;
 use App\Modules\BaseModules\v1\UserFiscalYear\Contracts\UserFiscalYearServiceInterface;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 
 class AccountLedgerService implements AccountLedgerServiceInterface
 {
-    protected $resource = [
-        'account_group.account_nature',
-    ];
-
-    protected $ledgerable_resource = [
+    protected array $ledgerableResource = [
         'account_group.account_nature',
         'ledgerable.address.state',
         'ledgerable.address.country',
     ];
 
-    protected $userFiscalYearService;
+    public function __construct(
+        protected UserFiscalYearServiceInterface $userFiscalYearService,
+        protected AccountLedgerRepository $repository,
+    ) {}
 
-    public function __construct(UserFiscalYearServiceInterface $userFiscalYearService)
-    {
-        $this->userFiscalYearService = $userFiscalYearService;
-    }
-
-    // /**
-    //  * Define the resources and their relations to be resolved
-    //  *
-    //  * @var array<string|array<string,callable>>
-    //  */
-    // protected $resource = [
-    //     'account_group.account_nature', // Simple nested relation
-    //     'ledgerable.address' => fn($resolved) => $resolved instanceof \Illuminate\Database\Eloquent\Model
-    //         ? $resolved->load(['state', 'country'])
-    //         : $resolved, // Transform resolved resource
-    // ];
     public function getAll(): Collection
     {
-        return AccountLedger::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): AccountLedger
     {
-        return AccountLedger::with($this->resource)->findOrFail($id);
+        /** @var AccountLedger $record */
+        $record = $this->repository->findOrFail($id);
+
+        return $record;
     }
 
     public function store(array $data): AccountLedger
     {
-        return AccountLedger::create($data);
+        /** @var AccountLedger $record */
+        $record = $this->repository->create($data);
+
+        return $record->load($this->repository->getWith());
     }
 
     public function update(array $data, string $id): AccountLedger
     {
-        // dd($data);
-        $record = AccountLedger::findOrFail($id);
+        /** @var AccountLedger $record */
+        $record = $this->repository->update($id, $data);
 
-        $record->update($data);
-
-        return $record->fresh();
+        return $record->load($this->repository->getWith());
     }
 
     public function delete(string $id): bool
     {
-        $record = AccountLedger::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 
     public function getLedgerBalance(string $id): ?array
     {
-
-        $ledger = AccountLedger::with('account_nature')->find($id);
-        // dd($ledger->toArray());
+        $ledger = AccountLedger::with('account_group.account_nature')->find($id);
 
         if (! $ledger) {
             return null;
         }
 
         $balance = $this->calculateLedgerBalance($ledger);
-        $nature = strtolower($ledger->account_nature->accounting_effect); // "debit" or "credit"
+        $effect = $ledger->account_group?->account_nature?->accounting_effect ?? 'debit';
+        $nature = strtolower($effect);
 
-        // Default (normal behavior)
         $drCr = $nature === 'debit' ? 'DR' : 'CR';
 
-        // If balance is negative → reverse the sign & flip DR/CR
         if ($balance < 0) {
-            $balance = $balance ? abs($balance) : 0;
+            $balance = abs($balance);
             $drCr = $drCr === 'DR' ? 'CR' : 'DR';
         }
 
@@ -101,9 +83,15 @@ class AccountLedgerService implements AccountLedgerServiceInterface
 
     private function calculateLedgerBalance(AccountLedger $ledger): float
     {
-        // dd($ledger->toArray());
+        if (! auth()->check()) {
+            return 0.0;
+        }
 
-        $userFiscalYear = $this->userFiscalYearService->getByUserId(auth()->user()->id);
+        $userFiscalYear = $this->userFiscalYearService->getByUserId(auth()->id());
+
+        if (! $userFiscalYear) {
+            return 0.0;
+        }
 
         $totals = $ledger->voucher_entries()
             ->whereHas('voucher', function ($q) use ($userFiscalYear) {
@@ -111,47 +99,32 @@ class AccountLedgerService implements AccountLedgerServiceInterface
             })
             ->selectRaw('SUM(debit) as debitTotal, SUM(credit) as creditTotal')
             ->first();
-        // dd($userFiscalYear, $ledger->id);
-        //     $totals = DB::table('voucher_entries')
-        //         ->join('vouchers', 'vouchers.id', '=', 'voucher_entries.voucher_id')
-        //         ->where('voucher_entries.account_ledger_id', $ledger->id)
-        //         ->where('vouchers.fiscal_year_id', $userFiscalYear->fiscal_year_id)
-        //         ->selectRaw('
-        //     SUM(voucher_entries.debit) as debitTotal,
-        //     SUM(voucher_entries.credit) as creditTotal
-        // ')->first();
 
-        // dd($totals);
-        return ($totals->debitTotal ?? 0) - ($totals->creditTotal ?? 0);
+        return (float) (($totals->debitTotal ?? 0) - ($totals->creditTotal ?? 0));
     }
 
     public function getPurchaseLedgers(): Collection
     {
-        return AccountLedger::with($this->resource)
-            ->where('account_group_id', 40004)->orderBy('name')->get();
+        return $this->repository->getByGroupCodes(['PA']);
     }
 
     public function getSaleLedgers(): Collection
     {
-        return AccountLedger::with($this->resource)
-            ->where('account_group_id', 30004)->orderBy('name')->get();
+        return $this->repository->getByGroupCodes(['SA']);
     }
 
     public function getSupplierLedgers(): Collection
     {
-        return AccountLedger::with($this->ledgerable_resource)
-            ->where('account_group_id', 20003)->orderBy('name')->get();
+        return $this->repository->getByGroupCodes(['SC'], $this->ledgerableResource);
     }
 
     public function getDistributorLedgers(): Collection
     {
-        return AccountLedger::with($this->ledgerable_resource)
-            ->where('account_group_id', 10008)->orderBy('name')->get();
+        return $this->repository->getByGroupCodes(['SD'], $this->ledgerableResource);
     }
 
     public function getStockInHandLedgers(): Collection
     {
-        return AccountLedger::with($this->resource)
-            ->where('account_group_id', 10009)->orderBy('name')->get();
+        return $this->repository->getByGroupCodes(['SIH']);
     }
 }

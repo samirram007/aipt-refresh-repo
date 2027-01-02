@@ -5,56 +5,48 @@ namespace App\Modules\BaseModules\v1\Transporter\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
-use App\Modules\BaseModules\v1\Transporter\Contracts\TransporterServiceInterface;
+use App\Modules\BaseModules\v1\Transporter\Facades\TransporterFacade;
 use App\Modules\BaseModules\v1\Transporter\Requests\TransporterRequest;
 use App\Modules\BaseModules\v1\Transporter\Resources\TransporterCollection;
 use App\Modules\BaseModules\v1\Transporter\Resources\TransporterResource;
 use App\Traits\ApiResponseTrait;
-use Illuminate\Http\JsonResponse;
 
 class TransporterController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected TransporterServiceInterface $service) {}
-
     public function index(): SuccessCollection
     {
-        $data = $this->service->getAll();
+        $data = TransporterFacade::getAll();
 
         return new TransporterCollection($data);
     }
 
     public function show(string $id): SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = TransporterFacade::getById($id);
 
         return new TransporterResource($data);
     }
 
     public function store(TransporterRequest $request): SuccessResource
     {
-        $data = $this->service->store($request->validated());
+        $data = TransporterFacade::store($request->validated());
 
         return new TransporterResource($data, $messages = 'Transporter created successfully');
     }
 
     public function update(TransporterRequest $request, string $id): SuccessResource
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = TransporterFacade::update($request->validated(), $id);
 
         return new TransporterResource($data, $messages = 'Transporter updated successfully');
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
+        $result = TransporterFacade::delete($id);
 
-        $result = $this->service->delete($id);
-
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Transporter deleted successfully' : 'Transporter not found',
-        ]);
+        return new SuccessResource(null, $result ? 'Transporter deleted successfully' : 'Transporter not found', $result ? 200 : 404);
     }
 }

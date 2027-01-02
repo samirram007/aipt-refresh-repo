@@ -6,11 +6,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    protected $connection = 'tenant';
+    protected $connection = 'company';
 
     public function up(): void
     {
-        $schema = Schema::connection('tenant');
+        $schema = Schema::connection('company');
 
         $schema->create('integration_outbox', function (Blueprint $table) {
             $table->uuid('id')->primary();
@@ -106,7 +106,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        $schema = Schema::connection('tenant');
+        $schema = Schema::connection('company');
         foreach ([
             'integration_failures', 'integration_mappings', 'integration_deliveries',
             'integration_inbox', 'integration_events', 'integration_outbox',

@@ -3,7 +3,8 @@
 namespace App\Modules\CentralModule\v1\Language\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\CentralModule\v1\Language\Contracts\LanguageServiceInterface;
+use App\Http\Resources\SuccessResource;
+use App\Modules\CentralModule\v1\Language\Facades\LanguageFacade;
 use App\Modules\CentralModule\v1\Language\Requests\LanguageRequest;
 use App\Modules\CentralModule\v1\Language\Resources\LanguageCollection;
 use App\Modules\CentralModule\v1\Language\Resources\LanguageResource;
@@ -14,18 +15,16 @@ class LanguageController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected LanguageServiceInterface $service) {}
-
     public function index(): JsonResponse
     {
-        $data = $this->service->getAll();
+        $data = LanguageFacade::getAll();
 
         return (new LanguageCollection($data))->response();
     }
 
     public function show(string $id): JsonResponse
     {
-        $data = $this->service->getById($id);
+        $data = LanguageFacade::getById($id);
 
         return $this->resourceResponse(
             new LanguageResource($data),
@@ -35,7 +34,7 @@ class LanguageController extends Controller
 
     public function store(LanguageRequest $request): JsonResponse
     {
-        $data = $this->service->store($request->validated());
+        $data = LanguageFacade::store($request->validated());
 
         return $this->resourceResponse(
             new LanguageResource($data),
@@ -46,7 +45,7 @@ class LanguageController extends Controller
 
     public function update(LanguageRequest $request, string $id): JsonResponse
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = LanguageFacade::update($request->validated(), $id);
 
         return $this->resourceResponse(
             new LanguageResource($data),
@@ -54,14 +53,10 @@ class LanguageController extends Controller
         );
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
-        $result = $this->service->delete($id);
+        $result = LanguageFacade::delete($id);
 
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Language deleted successfully' : 'Language not found',
-        ]);
+        return new SuccessResource(null, $result ? 'Language deleted successfully' : 'Language not found', $result ? 200 : 404);
     }
 }

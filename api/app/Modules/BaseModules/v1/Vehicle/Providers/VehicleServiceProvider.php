@@ -2,7 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\Vehicle\Providers;
 
+use App\Modules\BaseModules\v1\Vehicle\Contracts\VehicleRepositoryInterface;
 use App\Modules\BaseModules\v1\Vehicle\Contracts\VehicleServiceInterface;
+use App\Modules\BaseModules\v1\Vehicle\Repositories\VehicleRepository;
 use App\Modules\BaseModules\v1\Vehicle\Services\VehicleService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -12,6 +14,7 @@ class VehicleServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(VehicleServiceInterface::class, VehicleService::class);
+        $this->app->bind(VehicleRepositoryInterface::class, VehicleRepository::class);
     }
 
     public function boot(): void

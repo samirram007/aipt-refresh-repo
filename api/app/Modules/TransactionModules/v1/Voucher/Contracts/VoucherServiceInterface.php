@@ -11,7 +11,7 @@ interface VoucherServiceInterface
 
     public function getByModule(string $module): Collection;
 
-    public function getByVoucherType(int $voucherTypeId): Collection;
+    public function getByVoucherType(string $voucherTypeId): Collection;
 
     public function getById(string $id): ?Voucher;
 
@@ -22,4 +22,12 @@ interface VoucherServiceInterface
     public function delete(string $id): bool;
 
     public function attachLedgerInfo(Voucher $voucher): Voucher;
+
+    public function getOpeningStockVoucherType(): array;
+
+    public function getOpeningStockStatus(): array;
+
+    public function getPreviousYearClosingStock(): array;
+
+    public function stockMovements(array $filters = []): \Illuminate\Support\Collection;
 }

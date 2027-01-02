@@ -16,11 +16,12 @@ use App\Modules\BaseModules\v1\StorageUnit\Database\Seeders\StorageUnitSeeder;
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\BaseModules\v1\VoucherCategory\Database\Seeders\VoucherCategorySeeder;
 use App\Modules\BaseModules\v1\VoucherClassification\Database\Seeders\VoucherClassificationSeeder;
+use App\Modules\BaseModules\v1\VoucherConfig\Database\Seeders\VoucherClassSeeder;
 use App\Modules\BaseModules\v1\VoucherType\Database\Seeders\VoucherTypeSeeder;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
-use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Currency\Models\Currency;
+use App\Modules\TransactionModules\v1\Taxation\Database\Seeders\TaxationDemoSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,10 @@ use RuntimeException;
  */
 class TenantProvisioner
 {
-    public function __construct(private TenantSchemaManager $schemas) {}
+    public function __construct(
+        private TenantSchemaManager $schemas,
+        private CompanyAccessProvisioner $access,
+    ) {}
 
     public function databaseNameFor(string $slug): string
     {
@@ -54,7 +58,11 @@ class TenantProvisioner
         $candidate = $base;
         $counter = 1;
 
-        while (Company::query()->where('tenant_database', $candidate)->exists()) {
+        while (
+            Company::withTrashed()
+                ->whereRaw('LOWER(database_name) = ?', [strtolower($candidate)])
+                ->exists()
+        ) {
             $counter++;
             $candidate = $base.'_'.$counter;
         }
@@ -71,21 +79,24 @@ class TenantProvisioner
 
     /**
      * @param  array<string, mixed>  $options
-     * @return array{tenant: Tenant, company: Company, domain: string, database: string, domainUrl: string, connection: Company, fiscalYear: FiscalYearRegistry}
+     * @return array{tenant: Tenant, company: Company, domain: string, database: string, domainUrl: string, connection: Company, fiscalYear: array<string, mixed>}
      */
     public function provision(Company $tenant, User $owner, array $options = []): array
     {
-        $database = $tenant->tenant_database ?: $this->databaseNameFor($tenant->slug);
+        $database = $tenant->database_name ?: $this->databaseNameFor($tenant->slug);
         $fiscalYear = (int) ($options['fiscalYear'] ?? $tenant->fiscal_year ?? date('Y'));
+        $timezone = trim((string) ($options['timezone'] ?? '')) ?: $tenant->resolvedTimezone();
         $customDomain = isset($options['domain']) && $options['domain'] !== ''
             ? Str::lower((string) $options['domain'])
             : null;
         $domainName = $customDomain ?: $this->defaultDomainFor($tenant->slug);
 
         $this->createTenantDatabase($database);
-        $this->configureTenantConnection($database);
+        $this->configureTenantConnection($database, $timezone);
         $this->runMigrations('master');
-        $this->configureTenantConnection($database);
+        $this->configureTenantConnection($database, $timezone);
+
+        $this->access->seedCentral();
 
         (new AccountNatureSeeder)->run();
         (new AccountGroupSeeder)->run();
@@ -99,6 +110,7 @@ class TenantProvisioner
         (new VoucherCategorySeeder)->run();
         (new VoucherTypeSeeder)->run();
         (new VoucherClassificationSeeder)->run();
+        (new VoucherClassSeeder)->run();
 
         $this->syncTenants($tenant->id);
 
@@ -119,21 +131,25 @@ class TenantProvisioner
         );
 
         $company->forceFill([
-            'tenant_database' => $database,
+            'database_name' => $database,
             'schema_name' => 'public',
         ])->save();
 
-        $fiscal = $this->createDefaultFiscalYear($company, $fiscalYear);
-        $registry = $this->createFiscalYearSchema($tenant, $company, $company, [
+        $this->access->seedCompany((string) $company->id);
+
+        $fiscal = $this->createDefaultFiscalYear($company, $fiscalYear, null, null, $timezone);
+        $this->createFiscalYearSchema($company, $company, [
             'id' => $fiscal['id'],
             'name' => 'FY '.$fiscalYear,
             'start_date' => $fiscal['start_date'],
             'end_date' => $fiscal['end_date'],
         ], $fiscal['schema']);
 
-        $this->configureTenantConnection($database);
+        $this->configureTenantConnection($database, $timezone);
 
-        $this->syncTenantAdmin($owner, $company->id, $registry->fiscal_year_id, $fiscal['start_date'], $fiscal['end_date']);
+        $this->syncTenantAdmin($owner, $company->id, $fiscal['id'], $fiscal['start_date'], $fiscal['end_date']);
+
+        (new TaxationDemoSeeder((string) $company->id))->run();
 
         $domain = $domainName;
 
@@ -146,10 +162,14 @@ class TenantProvisioner
             );
         }
 
+        $tenantSettings = (array) ($tenant->settings ?? []);
+        $tenantSettings['timezone'] = $timezone;
+        unset($tenantSettings['database_timezone']);
+
         $tenant->forceFill([
             'subdomain' => Str::lower($tenant->slug),
-            'tenant_database' => $database,
             'schema_name' => 'public',
+            'settings' => $tenantSettings,
             'fiscal_year' => $fiscalYear,
             'status' => 'active',
         ])->save();
@@ -161,7 +181,7 @@ class TenantProvisioner
             'database' => $database,
             'domainUrl' => $this->domainUrl($domainName),
             'connection' => $company,
-            'fiscalYear' => $registry,
+            'fiscalYear' => $fiscal,
         ];
     }
 
@@ -177,27 +197,36 @@ class TenantProvisioner
         ?string $endDate = null,
         ?User $ownerUser = null,
         string $timezone = 'Asia/Kolkata',
+        ?string $databaseName = null,
+        bool $createFiscalYear = true,
+        ?string $fiscalYearName = null,
     ): Company {
-        if ($company->tenant_database) {
+        if ($company->database_name) {
             return $company;
         }
 
-        $previousTenantConfig = (array) config('database.connections.tenant');
+        $previousTenantConfig = (array) config('database.connections.company');
         $previousDefault = (string) config('database.default');
-        $driver = (string) config('database.connections.tenant.driver');
+        $driver = (string) config('database.connections.company.driver');
 
         try {
-            $database = $this->companyDatabaseNameFor($tenant, $company);
+            $database = $databaseName ?: $this->companyDatabaseNameFor($tenant, $company);
+            $companySettings = (array) ($company->settings ?? []);
+            $timezone = array_key_exists('timezone', $companySettings)
+                ? $company->resolvedTimezone()
+                : (trim((string) $timezone) ?: $tenant->resolvedTimezone());
             $resolvedYear = $year ?? (int) ($tenant->fiscal_year ?: date('Y', strtotime($startDate ?: 'now')));
             $resolvedStart = $startDate ?: sprintf('%04d-01-01', $resolvedYear);
             $resolvedEnd = $endDate ?: sprintf('%04d-12-31', $resolvedYear);
 
             $this->createTenantDatabase($database);
-            $this->configureTenantConnection($database);
+            $this->configureTenantConnection($database, $timezone);
             $this->runMigrations('master');
-            $this->configureTenantConnection($database);
+            $this->configureTenantConnection($database, $timezone);
 
-            if (DB::connection('tenant')->table('account_natures')->count() === 0) {
+            $this->access->seedCentral();
+
+            if (DB::connection('company')->table('account_natures')->count() === 0) {
                 (new AccountNatureSeeder)->run();
                 (new AccountGroupSeeder)->run();
                 (new AccountLedgerSeeder)->run();
@@ -210,32 +239,46 @@ class TenantProvisioner
                 (new VoucherCategorySeeder)->run();
                 (new VoucherTypeSeeder)->run();
                 (new VoucherClassificationSeeder)->run();
+                (new VoucherClassSeeder)->run();
             }
+
+            $this->access->seedCompany((string) $company->id);
+
+            $companySettings['timezone'] = $timezone;
+            unset($companySettings['database_timezone']);
 
             $company->forceFill([
-                'tenant_database' => $database,
+                'database_name' => $database,
                 'schema_name' => 'public',
+                'settings' => $companySettings,
             ])->save();
 
-            $fiscal = $this->createDefaultFiscalYear($company, $resolvedYear, $resolvedStart, $resolvedEnd, $timezone);
-            $registry = $this->createFiscalYearSchema($tenant, $company, $company, [
-                'id' => $fiscal['id'],
-                'name' => 'FY '.$resolvedYear,
-                'start_date' => $fiscal['start_date'],
-                'end_date' => $fiscal['end_date'],
-            ], $fiscal['schema']);
+            if ($createFiscalYear) {
+                $resolvedName = trim((string) $fiscalYearName) ?: 'FY '.$resolvedYear;
+                $fiscal = $this->createDefaultFiscalYear($company, $resolvedYear, $resolvedStart, $resolvedEnd, $timezone, $resolvedName);
+                $this->createFiscalYearSchema($company, $company, [
+                    'id' => $fiscal['id'],
+                    'name' => $resolvedName,
+                    'start_date' => $fiscal['start_date'],
+                    'end_date' => $fiscal['end_date'],
+                ], $fiscal['schema']);
 
-            $this->configureTenantConnection($database);
+                $this->configureTenantConnection($database, $timezone);
 
-            if ($ownerUser !== null) {
-                $this->syncTenantAdmin($ownerUser, $company->id, $registry->fiscal_year_id, $resolvedStart, $resolvedEnd);
+                if ($ownerUser !== null) {
+                    $this->syncTenantAdmin($ownerUser, $company->id, $fiscal['id'], $resolvedStart, $resolvedEnd);
+                }
+            } elseif ($ownerUser !== null) {
+                $this->syncTenantAdmin($ownerUser, $company->id, null);
             }
+
+            (new TaxationDemoSeeder((string) $company->id))->run();
 
             return $company->fresh();
         } finally {
             if ($driver === 'pgsql') {
-                Config::set('database.connections.tenant', $previousTenantConfig);
-                DB::purge('tenant');
+                Config::set('database.connections.company', $previousTenantConfig);
+                DB::purge('company');
             }
 
             Config::set('database.default', $previousDefault);
@@ -243,8 +286,9 @@ class TenantProvisioner
     }
 
     /**
-     * Create the schema and registry row for one more fiscal year of a company
-     * that already has a database connection. Safe to call again for the same year.
+     * Create the schema and fiscal_years row for one more fiscal year of a
+     * company that already has a database connection. Safe to call again for
+     * the same year.
      */
     public function provisionFiscalYear(
         Company $tenant,
@@ -254,50 +298,77 @@ class TenantProvisioner
         bool $isActive = true,
         ?string $startDate = null,
         ?string $endDate = null,
-    ): FiscalYearRegistry {
-
-        $existing = FiscalYearRegistry::query()
-            ->where('name', 'FY '.$year)
-            ->first();
-
-        $connection = $company->tenant_database ? $company : null;
-
-        if ($existing) {
-            if ($connection) {
-                $this->repairFiscalYear($company, $connection, $existing, $year);
-            }
-
-            $existing->forceFill(['status' => $status, 'is_active' => $isActive])->save();
-
-            return $existing->fresh();
-        }
+        ?string $name = null,
+    ): FiscalYear {
+        $fiscalName = trim((string) $name) ?: 'FY '.$year;
+        $connection = $company->database_name ? $company : null;
 
         if (! $connection) {
             throw new RuntimeException('Company database connection not found. Provision the company first.');
         }
 
-        $previousTenantConfig = (array) config('database.connections.tenant');
+        $previousTenantConfig = (array) config('database.connections.company');
         $previousDefault = (string) config('database.default');
-        $driver = (string) config('database.connections.tenant.driver');
+        $driver = (string) config('database.connections.company.driver');
 
         try {
-            $this->configureTenantConnection($connection->tenant_database);
+            $timezone = $company->resolvedTimezone();
+            $this->configureTenantConnection($connection->database_name, $timezone);
 
-            $fiscal = $this->createDefaultFiscalYear($company, $year, $startDate, $endDate);
-            $registry = $this->createFiscalYearSchema($tenant, $company, $connection, [
+            if (! Schema::connection('company')->hasTable('fiscal_years')) {
+                throw new RuntimeException('The company fiscal_years table does not exist.');
+            }
+
+            $statusValue = ($status === 'closed' || ! $isActive)
+                ? ActiveInactive::Inactive->value
+                : ActiveInactive::Active->value;
+
+            $existing = DB::connection('company')->table('fiscal_years')
+                ->where('company_id', $company->id)
+                ->where('name', $fiscalName)
+                ->first();
+
+            if ($existing) {
+                $schema = (string) ($existing->schema_name ?: $this->schemas->schemaNameFor($existing->start_date, $existing->end_date));
+
+                if ($driver === 'pgsql') {
+                    $present = DB::connection('company')->selectOne(
+                        'select 1 as present from pg_namespace where nspname = ?',
+                        [$schema],
+                    );
+
+                    if (! $present) {
+                        $this->schemas->createSchemaAndMigrate($schema);
+                    }
+                }
+
+                $update = ['status' => $statusValue, 'updated_at' => now()];
+                if (empty($existing->schema_name)) {
+                    $update['schema_name'] = $schema;
+                }
+
+                DB::connection('company')->table('fiscal_years')->where('id', $existing->id)->update($update);
+
+                return FiscalYear::query()->findOrFail($existing->id);
+            }
+
+            $fiscal = $this->createDefaultFiscalYear($company, $year, $startDate, $endDate, $timezone, $fiscalName);
+            $this->createFiscalYearSchema($company, $connection, [
                 'id' => $fiscal['id'],
-                'name' => 'FY '.$year,
+                'name' => $fiscalName,
                 'start_date' => $fiscal['start_date'],
                 'end_date' => $fiscal['end_date'],
             ], $fiscal['schema']);
 
-            $registry->forceFill(['status' => $status, 'is_active' => $isActive])->save();
+            DB::connection('company')->table('fiscal_years')
+                ->where('id', $fiscal['id'])
+                ->update(['status' => $statusValue]);
 
-            return $registry->fresh();
+            return FiscalYear::query()->findOrFail($fiscal['id']);
         } finally {
             if ($driver === 'pgsql') {
-                Config::set('database.connections.tenant', $previousTenantConfig);
-                DB::purge('tenant');
+                Config::set('database.connections.company', $previousTenantConfig);
+                DB::purge('company');
             }
 
             Config::set('database.default', $previousDefault);
@@ -305,82 +376,132 @@ class TenantProvisioner
     }
 
     /**
-     * Make sure the schema and the tenant `fiscal_years` row exist for a
-     * registry row that was written without them.
+     * Run a callback inside the company's public schema and restore the
+     * previous connection configuration afterwards.
      */
-    private function repairFiscalYear(
-        Company $company,
-        Company $connection,
-        FiscalYearRegistry $registry,
-        int $year,
-    ): void {
-        $previousTenantConfig = (array) config('database.connections.tenant');
+    public function withCompanyDatabase(Company $company, callable $callback): mixed
+    {
+        $database = (string) ($company->database_name ?? '');
+
+        if ($database === '') {
+            throw new RuntimeException('Company database connection not found.');
+        }
+
+        $previousTenantConfig = (array) config('database.connections.company');
         $previousDefault = (string) config('database.default');
-        $driver = (string) config('database.connections.tenant.driver');
+        $driver = (string) config('database.connections.company.driver');
+
+        $this->configureTenantConnection($database, $company->resolvedTimezone());
 
         try {
-            $this->configureTenantConnection($connection->tenant_database);
-
-            if ($driver === 'pgsql') {
-                $present = DB::connection('tenant')->selectOne(
-                    'select 1 as present from pg_namespace where nspname = ?',
-                    [$registry->schema_name],
-                );
-
-                if (! $present) {
-                    $this->schemas->createSchemaAndMigrate($registry->schema_name);
-                }
-            }
-
-            if (Schema::connection('tenant')->hasTable('fiscal_years')) {
-                $hasYear = DB::connection('tenant')->table('fiscal_years')
-                    ->where('company_id', $company->id)
-                    ->where('name', 'FY '.$year)
-                    ->exists();
-
-                if (! $hasYear) {
-                    DB::connection('tenant')->table('fiscal_years')->insert([
-                        'id' => (string) Str::uuid7(),
-                        'company_id' => $company->id,
-                        'name' => 'FY '.$year,
-                        'start_date' => sprintf('%04d-01-01', $year),
-                        'end_date' => sprintf('%04d-12-31', $year),
-                        'assessment_year' => null,
-                        'status' => ActiveInactive::Active->value,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-            }
+            return $callback();
         } finally {
-            if ($driver === 'pgsql') {
-                Config::set('database.connections.tenant', $previousTenantConfig);
-                DB::purge('tenant');
+            if ($driver === 'pgsql' || ($previousTenantConfig['database'] ?? ':memory:') !== ':memory:') {
+                Config::set('database.connections.company', $previousTenantConfig);
+                DB::purge('company');
             }
 
             Config::set('database.default', $previousDefault);
         }
     }
 
-    public function deprovision(Tenant $tenant): void
+    public function renameCompanyDatabase(string $oldName, string $newName): void
+    {
+        $driver = (string) config('database.connections.company.driver');
+
+        if ($oldName === $newName) {
+            return;
+        }
+
+        if ($driver === 'pgsql') {
+            foreach ([$oldName, $newName] as $name) {
+                if (! preg_match('/^[A-Za-z0-9_][A-Za-z0-9_-]{0,62}$/', $name)) {
+                    throw new RuntimeException('Invalid company database name.');
+                }
+            }
+
+            DB::purge('company');
+
+            $exists = DB::connection('central')->selectOne(
+                'select 1 as present from pg_database where datname = ?',
+                [$newName],
+            );
+
+            if ($exists) {
+                throw new RuntimeException('The database '.$newName.' already exists.');
+            }
+
+            DB::connection('central')->statement(
+                'select pg_terminate_backend(pid) from pg_stat_activity where datname = ? and pid <> pg_backend_pid()',
+                [$oldName],
+            );
+
+            $oldQuoted = '"'.str_replace('"', '""', $oldName).'"';
+            $newQuoted = '"'.str_replace('"', '""', $newName).'"';
+            DB::connection('central')->statement("ALTER DATABASE {$oldQuoted} RENAME TO {$newQuoted}");
+
+            return;
+        }
+
+        if ($driver === 'sqlite' && config('database.connections.company.database') !== ':memory:') {
+            $oldPath = $this->sqlitePathFor($oldName);
+            $newPath = $this->sqlitePathFor($newName);
+
+            if (File::exists($newPath)) {
+                throw new RuntimeException('The database '.$newName.' already exists.');
+            }
+
+            if (File::exists($oldPath)) {
+                File::move($oldPath, $newPath);
+            }
+        }
+    }
+
+    public function removeCompanyDatabase(Company $company): void
+    {
+        $database = (string) ($company->database_name ?? '');
+
+        if ($database === '') {
+            return;
+        }
+
+        $driver = (string) config('database.connections.company.driver');
+
+        if ($driver === 'pgsql') {
+            if (! preg_match('/^[A-Za-z0-9_][A-Za-z0-9_-]{0,62}$/', $database)) {
+                throw new RuntimeException('Invalid company database name.');
+            }
+
+            DB::purge('company');
+            $quoted = '"'.str_replace('"', '""', $database).'"';
+            DB::connection('central')->statement("DROP DATABASE IF EXISTS {$quoted} WITH (FORCE)");
+        } elseif ($driver === 'sqlite' && config('database.connections.company.database') !== ':memory:') {
+            $path = $this->sqlitePathFor($database);
+
+            if (File::exists($path)) {
+                File::delete($path);
+            }
+        }
+
+    }
+
+    public function deprovision(Company $tenant): void
     {
         $companyIds = Company::query()->where('tenant_id', $tenant->id)->pluck('id');
         $connections = Company::query()->whereIn('id', $companyIds)->get();
-        $databases = $connections->pluck('tenant_database')->filter()->unique()->values();
+        $databases = $connections->pluck('database_name')->filter()->unique()->values();
 
-        if ($tenant->tenant_database) {
-            $databases->push($tenant->tenant_database);
+        if ($tenant->database_name) {
+            $databases->push($tenant->database_name);
         }
-
-        FiscalYearRegistry::query()->where('tenant_id', $tenant->id)->delete();
 
         CompanyModule::query()->whereIn('company_id', $companyIds)->delete();
         Company::query()->where('tenant_id', $tenant->id)->delete();
 
-        $driver = (string) config('database.connections.tenant.driver');
+        $driver = (string) config('database.connections.company.driver');
 
         if ($driver === 'pgsql') {
-            DB::purge('tenant');
+            DB::purge('company');
         }
 
         foreach ($databases->unique() as $database) {
@@ -393,7 +514,7 @@ class TenantProvisioner
 
                     $quoted = '"'.str_replace('"', '""', $database).'"';
                     DB::connection('central')->statement("DROP DATABASE IF EXISTS {$quoted} WITH (FORCE)");
-                } elseif ($driver === 'sqlite' && config('database.connections.tenant.database') !== ':memory:') {
+                } elseif ($driver === 'sqlite' && config('database.connections.company.database') !== ':memory:') {
                     $path = $this->sqlitePathFor($database);
 
                     if (File::exists($path)) {
@@ -421,7 +542,7 @@ class TenantProvisioner
 
     private function syncTenants(string $tenantId): void
     {
-        $tenant = DB::connection('tenant');
+        $tenant = DB::connection('company');
         $fiscalYear = FiscalYear::query()->first();
 
         $tenantModel = Company::query()->find($tenantId);
@@ -447,6 +568,8 @@ class TenantProvisioner
                 ]);
             }
 
+            $this->access->assignRole($userId, $centralUser->role === 'admin' ? 'ADMIN' : 'EMPLOYEE');
+
             if ($fiscalYear && ! $tenant->table('user_fiscal_years')->where('user_id', $userId)->exists()) {
                 $tenant->table('user_fiscal_years')->insert([
                     'id' => (string) Str::uuid(),
@@ -461,29 +584,41 @@ class TenantProvisioner
      * Make the tenant owner the first admin user of the new company database
      * and assign it the opening fiscal year.
      */
-    private function syncTenantAdmin(User $ownerUser, string $companyId, string $fiscalYearId, ?string $startDate = null, ?string $endDate = null): void
+    private function syncTenantAdmin(User $ownerUser, string $companyId, ?string $fiscalYearId, ?string $startDate = null, ?string $endDate = null): void
     {
-        $userTable = DB::connection('tenant')->table('users');
-        $existing = $userTable->where('email', $ownerUser->email)->first();
-        $userId = $existing?->id ?? (string) Str::uuid();
+        $userTable = DB::connection('company')->table('users');
+        $userId = (string) $ownerUser->getKey();
+        $existing = $userTable->where('id', $userId)->first();
+
         if (! $existing) {
-            $userTable->insert([
-                'id' => $userId,
-                'name' => $ownerUser->name,
-                'username' => Str::before($ownerUser->email, '@'),
-                'user_type' => 'admin',
-                'email' => $ownerUser->email,
-                'password' => $ownerUser->password,
-                'status' => 'active',
-                'company_id' => $companyId,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            $existing = $userTable->where('email', $ownerUser->email)->first();
+
+            if ($existing) {
+                $userTable->where('id', $existing->id)->update([
+                    'id' => $userId,
+                    'company_id' => $companyId,
+                ]);
+            } else {
+                $userTable->insert([
+                    'id' => $userId,
+                    'name' => $ownerUser->name,
+                    'username' => Str::before($ownerUser->email, '@'),
+                    'user_type' => 'admin',
+                    'email' => $ownerUser->email,
+                    'password' => $ownerUser->password,
+                    'status' => 'active',
+                    'company_id' => $companyId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
         } else {
             $userTable->where('id', $userId)->update(['company_id' => $companyId]);
         }
-        if ($fiscalYearId && ! DB::connection('tenant')->table('user_fiscal_years')->where('user_id', $userId)->where('fiscal_year_id', $fiscalYearId)->exists()) {
-            DB::connection('tenant')->table('user_fiscal_years')->insert([
+        $this->access->assignRole($userId, 'ADMIN');
+
+        if ($fiscalYearId && ! DB::connection('company')->table('user_fiscal_years')->where('user_id', $userId)->where('fiscal_year_id', $fiscalYearId)->exists()) {
+            DB::connection('company')->table('user_fiscal_years')->insert([
                 'id' => (string) Str::uuid(),
                 'user_id' => $userId,
                 'fiscal_year_id' => $fiscalYearId,
@@ -495,7 +630,7 @@ class TenantProvisioner
 
     private function createTenantDatabase(string $database): void
     {
-        $driver = config('database.connections.tenant.driver');
+        $driver = config('database.connections.company.driver');
 
         if ($driver === 'pgsql') {
             $exists = DB::connection('central')->selectOne(
@@ -511,7 +646,7 @@ class TenantProvisioner
             return;
         }
 
-        if ($driver === 'sqlite' && config('database.connections.tenant.database') !== ':memory:') {
+        if ($driver === 'sqlite' && config('database.connections.company.database') !== ':memory:') {
             $path = $this->sqlitePathFor($database);
             File::ensureDirectoryExists(dirname($path));
 
@@ -521,10 +656,14 @@ class TenantProvisioner
         }
     }
 
-    private function configureTenantConnection(string $database): void
+    private function configureTenantConnection(string $database, ?string $timezone = null): void
     {
-        $config = config('database.connections.tenant');
+        $config = config('database.connections.company');
         $driver = $config['driver'] ?? 'pgsql';
+
+        if ($timezone !== null && in_array($timezone, timezone_identifiers_list(), true)) {
+            Config::set('database.connections.company.timezone', $timezone);
+        }
 
         if ($driver === 'sqlite') {
             if (($config['database'] ?? ':memory:') === ':memory:') {
@@ -534,19 +673,19 @@ class TenantProvisioner
             $path = $this->sqlitePathFor($database);
 
             if (($config['database'] ?? null) !== $path) {
-                Config::set('database.connections.tenant.database', $path);
-                DB::purge('tenant');
+                Config::set('database.connections.company.database', $path);
+                DB::purge('company');
             }
 
             return;
         }
 
-        Config::set('database.connections.tenant.database', $database);
-        Config::set('database.connections.tenant.search_path', 'public');
-        DB::purge('tenant');
+        Config::set('database.connections.company.database', $database);
+        Config::set('database.connections.company.search_path', 'public');
+        DB::purge('company');
     }
 
-    private function runMigrations(string $folder, string $connection = 'tenant'): void
+    private function runMigrations(string $folder, string $connection = 'company'): void
     {
         $relativePath = 'database/module_migrations/'.$folder;
 
@@ -568,18 +707,18 @@ class TenantProvisioner
     /**
      * @return array{id: string, schema: string, start_date: string, end_date: string}
      */
-    private function createDefaultFiscalYear(Company $company, int $year, ?string $startDate = null, ?string $endDate = null, string $timezone = 'Asia/Kolkata'): array
+    private function createDefaultFiscalYear(Company $company, int $year, ?string $startDate = null, ?string $endDate = null, string $timezone = 'Asia/Kolkata', ?string $name = null): array
     {
         $fiscalYearId = (string) Str::uuid7();
         $startDate = $startDate ?: sprintf('%04d-01-01', $year);
         $endDate = $endDate ?: sprintf('%04d-12-31', $year);
-        $tenant = DB::connection('tenant');
+        $tenant = DB::connection('company');
 
-        if (Schema::connection('tenant')->hasTable('fiscal_years')) {
+        if (Schema::connection('company')->hasTable('fiscal_years')) {
             $tenant->table('fiscal_years')->insert([
                 'id' => $fiscalYearId,
                 'company_id' => $company->id,
-                'name' => 'FY '.$year,
+                'name' => trim((string) $name) ?: 'FY '.$year,
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'assessment_year' => null,
@@ -606,37 +745,15 @@ class TenantProvisioner
      * @param  array{id: string, name: string, start_date: string, end_date: string}  $fiscalYear
      */
     private function createFiscalYearSchema(
-        Company $tenant,
         Company $company,
         Company $connection,
         array $fiscalYear,
         string $schema,
-    ): FiscalYearRegistry {
+    ): void {
         $this->schemas->createSchemaAndMigrate($schema);
 
-        $registry = FiscalYearRegistry::query()->updateOrCreate(
-            [
-                'company_id' => $company->id,
-                'fiscal_year_id' => $fiscalYear['id'],
-            ],
-            [
-                'tenant_id' => $tenant->id,
-                'fiscal_year_id' => $fiscalYear['id'],
-                'company_database_connection_id' => $connection->id,
-                'name' => $fiscalYear['name'],
-                'start_date' => $fiscalYear['start_date'],
-                'end_date' => $fiscalYear['end_date'],
-                'status' => 'open',
-                'is_active' => true,
-            ],
-        );
-
-        $this->configureTenantConnection($connection->tenant_database);
-        DB::connection('tenant')->table('fiscal_years')
-            ->where('id', $fiscalYear['id'])
-            ->update(['schema_name' => $schema]);
-
-        return $registry;
+        $this->configureTenantConnection($connection->database_name, $company->resolvedTimezone());
+        DB::connection('company')->table('fiscal_years')->where('id', $fiscalYear['id'])->update(['schema_name' => $schema]);
     }
 
     private function companyCodeFor(string $slug): string

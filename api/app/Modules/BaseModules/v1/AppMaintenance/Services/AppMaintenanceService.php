@@ -4,37 +4,39 @@ namespace App\Modules\BaseModules\v1\AppMaintenance\Services;
 
 use App\Modules\BaseModules\v1\AppMaintenance\Contracts\AppMaintenanceServiceInterface;
 use App\Modules\BaseModules\v1\AppMaintenance\Models\AppMaintenance;
+use App\Modules\BaseModules\v1\AppMaintenance\Repositories\AppMaintenanceRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class AppMaintenanceService implements AppMaintenanceServiceInterface
+class AppMaintenanceService extends BaseService implements AppMaintenanceServiceInterface
 {
+    public function __construct(AppMaintenanceRepository $repository)
+    {
+        parent::__construct($repository);
+    }
+
     public function getAll(): Collection
     {
-        return AppMaintenance::all();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?AppMaintenance
     {
-        return AppMaintenance::findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): AppMaintenance
     {
-        return AppMaintenance::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): AppMaintenance
     {
-        $record = AppMaintenance::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = AppMaintenance::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

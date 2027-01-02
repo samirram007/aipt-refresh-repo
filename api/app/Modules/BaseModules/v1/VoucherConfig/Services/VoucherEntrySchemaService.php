@@ -126,6 +126,9 @@ class VoucherEntrySchemaService
                     'name' => $ledger->name,
                     'code' => $ledger->code,
                     'account_group_id' => $ledger->account_group_id,
+                    'ledgerable_type' => $ledger->ledgerable_type,
+                    'ledgerable_id' => $ledger->ledgerable_id,
+                    'is_party' => $ledger->isPartyLedger(),
                 ])
                 ->values()
                 ->all(),

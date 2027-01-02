@@ -24,6 +24,7 @@ export interface BaseModuleField {
     options?: BaseModuleOption[];
     /** Endpoint used to load select options; falls back to a text input when empty. */
     optionsFrom?: string;
+    autoFrom?: 'company' | 'fiscalYear';
     placeholder?: string;
     defaultValue?: string | boolean;
 }

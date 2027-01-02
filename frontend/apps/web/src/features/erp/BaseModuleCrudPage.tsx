@@ -18,6 +18,7 @@ import { Switch } from '../../components/shadcn/ui/switch';
 import { StatusBadge } from '../../components/StatusBadge';
 import { erpApi } from './client';
 import { erpErrorMessage } from './errors';
+import { useAuth } from '../../lib/authProvider';
 import { baseModuleListQueryOptions, baseModuleOptionsQueryOptions } from './queries';
 
 type StatusVariant = 'default' | 'success' | 'warning' | 'danger' | 'info' | 'primary';
@@ -57,7 +58,7 @@ export function BaseModuleCrudPage({ moduleKey }: { moduleKey: string }) {
     return (
       <div>
         <h2 style={{ fontSize: '1.125rem' }}>Base module not found</h2>
-        <p style={{ color: '#6b7280' }}>There is no base module with the key “{moduleKey}”.</p>
+        <p style={{ color: 'var(--muted-foreground)' }}>There is no base module with the key “{moduleKey}”.</p>
         <Link to="/erp/base" style={linkStyle}>
           Back to base modules
         </Link>
@@ -71,6 +72,7 @@ export function BaseModuleCrudPage({ moduleKey }: { moduleKey: string }) {
 function BaseModuleCrud({ definition }: { definition: BaseModuleDefinition }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { company, userFiscalYear } = useAuth();
   const search = useSearch({ strict: false }) as { form?: string; id?: string };
   const listQuery = useQuery(baseModuleListQueryOptions(definition.key));
   const records = listQuery.data ?? [];
@@ -82,15 +84,28 @@ function BaseModuleCrud({ definition }: { definition: BaseModuleDefinition }) {
   const [initialValues, setInitialValues] = useState<BaseModuleFormValues>(() => buildBaseModuleFormValues(definition));
   const [formError, setFormError] = useState('');
 
+  function applyAutoValues(input: BaseModuleFormValues): BaseModuleFormValues {
+    const next = { ...input };
+    for (const field of definition.fields) {
+      if (field.autoFrom === 'company' && company?.id && !next[field.key]) {
+        next[field.key] = company.id;
+      }
+      if (field.autoFrom === 'fiscalYear' && userFiscalYear?.fiscalYearId && !next[field.key]) {
+        next[field.key] = userFiscalYear.fiscalYearId;
+      }
+    }
+    return next;
+  }
+
   useEffect(() => {
     if (!formMode) return;
-    const nextValues = editing
-      ? buildBaseModuleFormValues(definition, editing)
-      : buildBaseModuleFormValues(definition);
+    const nextValues = applyAutoValues(
+      editing ? buildBaseModuleFormValues(definition, editing) : buildBaseModuleFormValues(definition),
+    );
     setValues(nextValues);
     setInitialValues(nextValues);
     setFormError('');
-  }, [formMode, editing?.id]);
+  }, [formMode, editing?.id, company?.id, userFiscalYear?.fiscalYearId]);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['erp'] });
 
@@ -208,48 +223,124 @@ function BaseModuleCrud({ definition }: { definition: BaseModuleDefinition }) {
   ];
 
   if (formMode) {
+    const visibleFields = definition.fields.filter((field) => field.type !== 'hidden');
+    const requiredFields = visibleFields.filter((field) => field.required || field.requiredOnCreate);
+    const title = formMode === 'edit'
+      ? `Edit ${singularLabel(definition.label).toLowerCase()}`
+      : `Add ${singularLabel(definition.label).toLowerCase()}`;
+
     return (
-      <div>
+      <div className="mx-auto max-w-6xl">
         <div style={headerStyle}>
           <div>
             <button type="button" style={linkStyle} onClick={closeForm}>
               ← Back to {definition.label.toLowerCase()}
             </button>
-            <h2 style={{ margin: '0.25rem 0 0', fontSize: '1.25rem' }}>
-              {formMode === 'edit' ? `Edit ${singularLabel(definition.label).toLowerCase()}` : `Add ${singularLabel(definition.label).toLowerCase()}`}
-            </h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
+              <h2 style={{ margin: 0, fontSize: '1.4rem', letterSpacing: '-0.01em' }}>{title}</h2>
+              <span className="rounded-full border border-border bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-accent-foreground">
+                {formMode === 'edit' ? 'Editing record' : 'New record'}
+              </span>
+            </div>
+            <p style={{ margin: '0.35rem 0 0', color: 'var(--muted-foreground)', fontSize: '0.875rem' }}>
+              {definition.description ?? `Fill in the ${singularLabel(definition.label).toLowerCase()} details below.`}
+            </p>
           </div>
         </div>
 
-        <div style={{ marginTop: '1rem', maxWidth: '960px' }}>
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1.25rem', border: '1px solid #e5e7eb', borderRadius: '8px', background: '#fff' }}>
-          <div style={formGridStyle}>
-            {definition.fields.map((field) => (
-              <FieldInput
-                key={field.key}
-                field={field}
-                value={values[field.key] ?? (field.type === 'boolean' ? false : '')}
-                onChange={(value) => handleChange(field.key, value)}
-                disabled={field.key === 'account_nature_id' && !!values['parent_id']}
-              />
-            ))}
-          </div>
-
-          {formError && (
-            <div role="alert" style={{ color: '#b91c1c', fontSize: '0.875rem' }}>
-              {formError}
+        <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+          <form
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Record details</h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Fields marked with <span style={{ color: 'var(--destructive)' }}>*</span> are required.
+                </p>
+              </div>
+              <span className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                {visibleFields.length} fields · {requiredFields.length} required
+              </span>
             </div>
-          )}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-            <button type="button" style={secondaryButton} onClick={closeForm}>
-              Cancel
-            </button>
-            <button type="submit" style={primaryButton} disabled={saving}>
-              {saving ? 'Saving…' : formMode === 'edit' ? 'Save changes' : 'Create'}
-            </button>
-          </div>
-        </form>
+            <div style={formGridStyle}>
+              {definition.fields.map((field) => (
+                <FieldInput
+                  key={field.key}
+                  field={field}
+                  value={values[field.key] ?? (field.type === 'boolean' ? false : '')}
+                  onChange={(value) => handleChange(field.key, value)}
+                  disabled={field.key === 'account_nature_id' && !!values['parent_id']}
+                />
+              ))}
+            </div>
+
+            {formError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {formError}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <span className="text-xs text-muted-foreground">
+                {formMode === 'edit' ? 'Changes apply to this record only.' : 'The record is saved to the active company database.'}
+              </span>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button type="button" style={secondaryButton} onClick={closeForm}>
+                  Cancel
+                </button>
+                <button type="submit" style={primaryButton} disabled={saving}>
+                  {saving ? 'Saving…' : formMode === 'edit' ? 'Save changes' : 'Create'}
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <aside className="flex flex-col gap-4">
+            <div className="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Summary</p>
+              <dl className="mt-3 space-y-2.5 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">Module</dt>
+                  <dd className="text-right font-medium text-foreground">{definition.label}</dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">Mode</dt>
+                  <dd className="text-right font-medium text-foreground">{formMode === 'edit' ? 'Edit' : 'Create'}</dd>
+                </div>
+                {editing && (
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-muted-foreground">Record ID</dt>
+                    <dd className="max-w-[60%] truncate text-right font-mono text-xs text-foreground">{String(editing.id)}</dd>
+                  </div>
+                )}
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">Company</dt>
+                  <dd className="text-right font-medium text-foreground">{company?.name ?? '—'}</dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-muted-foreground">Fiscal year</dt>
+                  <dd className="text-right font-medium text-foreground">{userFiscalYear?.fiscalYear?.name ?? '—'}</dd>
+                </div>
+              </dl>
+            </div>
+
+            {definition.key === 'voucher_types' && editing && <VoucherTypeConfigPanel voucherTypeId={String(editing.id)} />}
+
+            <div className="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tips</p>
+              <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
+                <li>• Company and fiscal year are filled behind the scenes.</li>
+                <li>• Select fields open a searchable sheet. Use + to create an option.</li>
+                <li>• Required fields show a red asterisk.</li>
+              </ul>
+            </div>
+          </aside>
         </div>
       </div>
     );
@@ -267,12 +358,17 @@ function BaseModuleCrud({ definition }: { definition: BaseModuleDefinition }) {
             <p style={{ margin: '0.25rem 0 0', color: 'var(--muted-foreground)', fontSize: '0.875rem' }}>{definition.description}</p>
           )}
         </div>
-        <button type="button" style={primaryButton} onClick={openCreate}>
-          + Add {singularLabel(definition.label).toLowerCase()}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <span className="rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+            {listQuery.isLoading ? 'Loading…' : `${records.length} record${records.length === 1 ? '' : 's'}`}
+          </span>
+          <button type="button" style={primaryButton} onClick={openCreate}>
+            + Add {singularLabel(definition.label).toLowerCase()}
+          </button>
+        </div>
       </div>
 
-      <div style={{ marginTop: '1rem' }}>
+      <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm">
         <DataTable
           columns={columns as never}
           data={records as never}
@@ -298,14 +394,40 @@ function FieldInput({
   onChange: (value: string | boolean) => void;
   disabled?: boolean;
 }) {
+  const { company: autoCompany, userFiscalYear: autoFiscalYear } = useAuth();
+
   if (field.type === 'hidden') {
     return null;
+  }
+
+  if (field.autoFrom) {
+    const shownValue =
+      field.autoFrom === 'company'
+        ? autoCompany?.name ?? autoCompany?.id ?? ''
+        : autoFiscalYear?.fiscalYear?.name ?? autoFiscalYear?.fiscalYearId ?? '';
+    return (
+      <div style={fieldStyle}>
+        <span style={labelStyle}>
+          {field.label}
+          {(field.required || field.requiredOnCreate) && <span style={{ color: 'var(--destructive)' }}> *</span>}
+        </span>
+        <input
+          style={{ ...inputStyle, background: 'var(--muted)', color: 'var(--muted-foreground)' }}
+          value={String(shownValue)}
+          readOnly
+          disabled
+        />
+        <span style={{ fontSize: '0.72rem', color: 'var(--muted-foreground)' }}>
+          Filled automatically from the active {field.autoFrom === 'company' ? 'company' : 'fiscal year'}.
+        </span>
+      </div>
+    );
   }
 
   const label = (
     <span style={labelStyle}>
       {field.label}
-      {(field.required || field.requiredOnCreate) && <span style={{ color: '#b91c1c' }}> *</span>}
+      {(field.required || field.requiredOnCreate) && <span style={{ color: 'var(--destructive)' }}> *</span>}
     </span>
   );
 
@@ -335,7 +457,7 @@ function FieldInput({
         {label}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           {SelectedIcon ? <SelectedIcon size={20} /> : null}
-          <span style={{ fontSize: '0.85rem', color: '#6b7280', flex: 1 }}>
+          <span style={{ fontSize: '0.85rem', color: 'var(--muted-foreground)', flex: 1 }}>
             {value ? String(value) : 'No icon selected'}
           </span>
           <button type="button" style={smallButton} onClick={() => setIconPickerOpen(true)}>
@@ -343,7 +465,7 @@ function FieldInput({
           </button>
         </div>
 
-        <Modal isOpen={iconPickerOpen} onClose={() => setIconPickerOpen(false)} title="Select icon">
+        <Modal isOpen={iconPickerOpen} onClose={() => setIconPickerOpen(false)} title="Select icon" showCancel>
           <input
             autoFocus
             style={inputStyle}
@@ -378,9 +500,9 @@ function FieldInput({
                     alignItems: 'center',
                     gap: '0.25rem',
                     padding: '0.4rem',
-                    border: isSelected ? '1px solid #1a237e' : '1px solid #e5e7eb',
+                    border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border)',
                     borderRadius: '6px',
-                    background: isSelected ? '#eef2ff' : '#fff',
+                    background: isSelected ? 'var(--accent)' : 'var(--background)',
                     cursor: 'pointer',
                     fontSize: '0.7rem',
                   }}
@@ -568,20 +690,6 @@ function RemoteSelectInput({
 
   const options = optionsQuery.data ?? [];
 
-  if (options.length === 0) {
-    return (
-      <div style={fieldStyle}>
-        {label}
-        <input
-          style={inputStyle}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={`${field.label} ID`}
-        />
-      </div>
-    );
-  }
-
   const optionList = [...options];
   if (value && !optionList.some((option) => option.value === value)) {
     optionList.unshift({ value, label: value });
@@ -610,7 +718,7 @@ function RemoteSelectInput({
         const natureId = group.accountNatureId ?? group.account_nature_id;
         const nature = natureId ? (naturesQuery.data ?? []).find((n: any) => String(n.id) === String(natureId)) : null;
         return (
-          <div style={{ fontSize: '0.8rem', color: '#6b7280', marginTop: '0.25rem' }}>
+          <div style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)', marginTop: '0.25rem' }}>
             {parent ? (
               <span>Parent: {parent.name ?? parentId} · </span>
             ) : null}
@@ -619,7 +727,7 @@ function RemoteSelectInput({
         );
       })()}
       {relatedDefinition && (
-        <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${singularLabel(relatedDefinition.label).toLowerCase()}`}>
+        <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${singularLabel(relatedDefinition.label).toLowerCase()}`} description="Create a new option without leaving this form.">
           <form onSubmit={handleCreateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={formGridStyle}>
               {relatedDefinition.fields.map((f) => (
@@ -636,7 +744,7 @@ function RemoteSelectInput({
               ))}
             </div>
             {createError && (
-              <div role="alert" style={{ color: '#b91c1c', fontSize: '0.875rem' }}>
+              <div role="alert" style={{ color: 'var(--destructive)', fontSize: '0.875rem' }}>
                 {createError}
               </div>
             )}
@@ -668,53 +776,112 @@ const formGridStyle: CSSProperties = {
   gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
   gap: '0.75rem',
 };
-const fieldStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.875rem', color: '#374151' };
-const labelStyle: CSSProperties = { fontWeight: 600, fontSize: '0.8rem', color: '#374151' };
+const fieldStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.875rem', color: 'var(--foreground)' };
+const labelStyle: CSSProperties = { fontWeight: 600, fontSize: '0.8rem', color: 'var(--foreground)' };
 const inputStyle: CSSProperties = {
-  padding: '0.5rem',
-  border: '1px solid #d1d5db',
-  borderRadius: '4px',
+  padding: '0.6rem 0.7rem',
+  border: '1px solid var(--input)',
+  borderRadius: '8px',
   fontSize: '0.875rem',
-  background: '#fff',
-  color: '#111827',
+  background: 'var(--background)',
+  color: 'var(--foreground)',
   width: '100%',
   boxSizing: 'border-box',
 };
 const secondaryButton: CSSProperties = {
-  padding: '0.5rem 1rem',
-  background: '#fff',
-  color: '#374151',
-  border: '1px solid #d1d5db',
-  borderRadius: '4px',
+  padding: '0.55rem 1rem',
+  background: 'var(--background)',
+  color: 'var(--foreground)',
+  border: '1px solid var(--border)',
+  borderRadius: '8px',
   cursor: 'pointer',
   fontSize: '0.875rem',
+  fontWeight: 500,
   whiteSpace: 'nowrap',
 };
 const primaryButton: CSSProperties = {
-  padding: '0.5rem 1rem',
+  padding: '0.55rem 1rem',
   background: 'var(--primary)',
   color: 'var(--primary-foreground)',
   border: 'none',
-  borderRadius: '4px',
+  borderRadius: '8px',
   cursor: 'pointer',
   fontSize: '0.875rem',
+  fontWeight: 600,
   whiteSpace: 'nowrap',
 };
 const smallButton: CSSProperties = {
-  padding: '0.3rem 0.7rem',
+  padding: '0.35rem 0.75rem',
   background: 'var(--primary)',
   color: 'var(--primary-foreground)',
   border: 'none',
-  borderRadius: '4px',
+  borderRadius: '6px',
   cursor: 'pointer',
   fontSize: '0.8rem',
+  fontWeight: 500,
 };
 const dangerButton: CSSProperties = {
-  padding: '0.3rem 0.7rem',
-  background: '#fff',
-  color: '#dc2626',
-  border: '1px solid #dc2626',
-  borderRadius: '4px',
+  padding: '0.35rem 0.75rem',
+  background: 'var(--background)',
+  color: 'var(--destructive)',
+  border: '1px solid var(--destructive)',
+  borderRadius: '6px',
   cursor: 'pointer',
   fontSize: '0.8rem',
+  fontWeight: 500,
 };
+
+
+function VoucherTypeConfigPanel({ voucherTypeId }: { voucherTypeId: string }) {
+  const configQuery = useQuery({
+    queryKey: ['erp', 'voucher-type-config', voucherTypeId],
+    queryFn: () => erpApi.baseModules.config('voucher_types', voucherTypeId),
+    enabled: !!voucherTypeId && !!localStorage.getItem('token'),
+  });
+
+  const data = (configQuery.data ?? {}) as Record<string, unknown>;
+  const voucherType = (data.voucherType ?? {}) as Record<string, unknown>;
+  const group = (data.classificationGroup ?? {}) as Record<string, unknown>;
+  const classes = (data.voucherClasses ?? []) as Record<string, unknown>[];
+  const classifications = (data.availableClassifications ?? []) as Record<string, unknown>[];
+  const defaultClassId = String(voucherType.default_class_id ?? classes.find((row) => row.is_default)?.id ?? '');
+
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Voucher setup</p>
+      {configQuery.isLoading ? <p className="mt-2 text-xs text-muted-foreground">Loading configuration…</p> : null}
+      {configQuery.isError ? <p className="mt-2 text-xs text-destructive">Could not load voucher configuration.</p> : null}
+      {configQuery.data ? (
+        <div className="mt-3 space-y-2 text-xs">
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Classification group</span>
+            <span className="font-medium text-foreground">{String(group.name ?? '—')}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Classes</span>
+            <span className="font-medium text-foreground">{classes.length}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Classifications</span>
+            <span className="font-medium text-foreground">{classifications.length}</span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-muted-foreground">Capabilities</span>
+            <span className="text-right font-medium text-foreground">
+              {Array.isArray(voucherType.capabilities) ? voucherType.capabilities.join(', ') : String(voucherType.capabilities ?? '—')}
+            </span>
+          </div>
+          {defaultClassId ? (
+            <Link
+              to="/erp/voucher-class-configuration"
+              search={{ id: defaultClassId } as never}
+              className="mt-2 inline-block rounded-lg border border-border px-2.5 py-1.5 font-medium text-foreground"
+            >
+              Open class configuration
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

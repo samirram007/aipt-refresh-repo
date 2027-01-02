@@ -4,37 +4,39 @@ namespace App\Modules\TransactionModules\v1\Journal\Services;
 
 use App\Modules\TransactionModules\v1\Journal\Contracts\JournalServiceInterface;
 use App\Modules\TransactionModules\v1\Journal\Models\Journal;
+use App\Modules\TransactionModules\v1\Journal\Repositories\JournalRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class JournalService implements JournalServiceInterface
+class JournalService extends BaseService implements JournalServiceInterface
 {
+    public function __construct(JournalRepository $repository)
+    {
+        parent::__construct($repository);
+    }
+
     public function getAll(): Collection
     {
-        return Journal::all();
+        return $this->repository->all();
     }
 
     public function getById(string $id): Journal
     {
-        return Journal::findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Journal
     {
-        return Journal::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Journal
     {
-        $record = Journal::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Journal::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

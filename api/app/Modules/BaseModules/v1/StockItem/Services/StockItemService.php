@@ -4,50 +4,53 @@ namespace App\Modules\BaseModules\v1\StockItem\Services;
 
 use App\Modules\BaseModules\v1\StockItem\Contracts\StockItemServiceInterface;
 use App\Modules\BaseModules\v1\StockItem\Models\StockItem;
+use App\Modules\BaseModules\v1\StockItem\Repositories\StockItemRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class StockItemService implements StockItemServiceInterface
+class StockItemService extends BaseService implements StockItemServiceInterface
 {
-    protected $resource = ['storage_unit', 'alternate_storage_unit'];
+    public function __construct(StockItemRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        $data = StockItem::with($this->resource)->get();
-        // dd($data);
-
-        return $data;
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?StockItem
     {
-
-        return StockItem::with($this->resource)->findOrFail($id);
-    }
-
-    public function store(array $data): StockItem
-    {
-        // dd($data);
-        return StockItem::create($data);
-    }
-
-    public function update(array $data, string $id): StockItem
-    {
-        $record = StockItem::findOrFail($id);
-        $record->update($data);
-        $record->refresh();
+        /** @var StockItem $record */
+        $record = $this->repository->findOrFail($id);
 
         return $record;
     }
 
+    public function store(array $data): StockItem
+    {
+        /** @var StockItem $record */
+        $record = $this->repository->create($data);
+
+        return $record->load($this->repository->getWith());
+    }
+
+    public function update(array $data, string $id): StockItem
+    {
+        /** @var StockItem $record */
+        $record = $this->repository->update($id, $data);
+
+        return $record->load($this->repository->getWith());
+    }
+
     public function delete(string $id): bool
     {
-        $record = StockItem::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 
     public function getPurchasableStockItems(): Collection
     {
-        return StockItem::with($this->resource)->get();
+        return $this->repository->all();
     }
 }

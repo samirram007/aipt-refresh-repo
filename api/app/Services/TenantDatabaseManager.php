@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Modules\BaseModules\v1\FiscalYear\Models\FiscalYear;
 use App\Modules\BaseModules\v1\UserFiscalYear\Models\UserFiscalYear;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Services\CompanyAccessService;
 use App\Support\TenantContext;
 use App\Support\TenantStorage;
@@ -27,6 +26,12 @@ class TenantDatabaseManager
     private array $originalTenantConfig = [];
 
     private string $originalDefaultConnection = 'central';
+
+    private string $originalTimezone = 'UTC';
+
+    private string $originalAppTimezone = 'UTC';
+
+    private string $currentTimezone = 'Asia/Kolkata';
 
     public function __construct()
     {
@@ -63,8 +68,11 @@ class TenantDatabaseManager
         $company = $this->resolveCompany($tenant, $companyId, $userId);
         $databaseConnection = $company;
 
-        $database = $databaseConnection?->tenant_database
-            ?: ($tenant->tenant_database ?: 'tenant_'.$tenant->slug);
+        $this->currentTimezone = ($company ?? $tenant)->resolvedTimezone();
+        $this->applyTimezone($this->currentTimezone);
+
+        $database = $databaseConnection?->database_name
+            ?: ($tenant->database_name ?: 'tenant_'.$tenant->slug);
 
         if (! $company && $fiscalYearId) {
             abort(403, 'Company is required to select a fiscal year.');
@@ -74,7 +82,7 @@ class TenantDatabaseManager
         // selected fiscal year) can be read before choosing a fiscal schema.
         $this->applyConnection($database, 'public', $databaseConnection);
 
-        $registry = null;
+        $fiscalYear = null;
         $resolvedFiscalYearId = $fiscalYearId ?: null;
 
         if ($company) {
@@ -83,47 +91,24 @@ class TenantDatabaseManager
             }
 
             if ($resolvedFiscalYearId) {
-                $registry = $this->findRegistry($company->id, $resolvedFiscalYearId);
+                $fiscalYear = $this->findCompanyFiscalYear((string) $company->id, $resolvedFiscalYearId);
 
-                if (! $registry) {
-                    $legacy = $this->findLegacyFiscalYear($database, $company, $resolvedFiscalYearId);
-
-                    if ($legacy) {
-                        $registry = new FiscalYearRegistry([
-                            'company_id' => $company->id,
-                            'fiscal_year_id' => $resolvedFiscalYearId,
-                        ]);
-                        $registry->id = null;
-                    } elseif ($fiscalYearId) {
+                if (! $fiscalYear) {
+                    if ($fiscalYearId) {
                         abort(403, 'Fiscal year is not accessible for this tenant.');
-                    } else {
-                        $resolvedFiscalYearId = null;
                     }
+
+                    $resolvedFiscalYearId = null;
                 }
             }
 
-            if (! $registry) {
-                $registry = FiscalYearRegistry::query()
-                    ->where('company_id', $company->id)
-                    ->where('is_active', true)
-                    ->orderByRaw("CASE WHEN status = 'open' THEN 0 ELSE 1 END")
-                    ->orderByDesc('start_date')
-                    ->first();
-
-                $resolvedFiscalYearId = $registry?->fiscal_year_id;
+            if (! $fiscalYear) {
+                $fiscalYear = $this->findCompanyFiscalYear((string) $company->id);
+                $resolvedFiscalYearId = $fiscalYear?->id ? (string) $fiscalYear->id : null;
             }
         }
 
-        $schema = 'public';
-        if ($registry) {
-            $tenantSchema = DB::connection('tenant')
-                ->table('fiscal_years')
-                ->where('id', $registry->fiscal_year_id)
-                ->value('schema_name');
-            if ($tenantSchema) {
-                $schema = $tenantSchema;
-            }
-        }
+        $schema = $fiscalYear?->schema_name ?: 'public';
         $this->assertValidSchema($schema);
 
         $this->applyConnection($database, $schema, $databaseConnection);
@@ -139,7 +124,7 @@ class TenantDatabaseManager
             companyDatabaseId: $company?->id ? (string) $company->id : null,
             database: $database,
             schema: $schema,
-            connection: 'tenant',
+            connection: 'company',
         );
 
         $this->current = $context;
@@ -183,28 +168,31 @@ class TenantDatabaseManager
     {
         $this->assertValidSchema($schema);
 
-        if (config('database.connections.tenant.driver') === 'pgsql') {
-            Config::set('database.connections.tenant.search_path', $schema.', public');
-            DB::purge('tenant');
+        if (config('database.connections.company.driver') === 'pgsql') {
+            Config::set('database.connections.company.search_path', $schema.', public');
+            DB::purge('company');
         }
     }
 
     public function reset(): void
     {
-        if (config('database.connections.tenant.driver') === 'pgsql') {
+        if (config('database.connections.company.driver') === 'pgsql') {
             if ($this->hasOriginalConfig) {
-                Config::set('database.connections.tenant', $this->originalTenantConfig);
+                Config::set('database.connections.company', $this->originalTenantConfig);
             } else {
-                Config::set('database.connections.tenant.search_path', 'public');
+                Config::set('database.connections.company.search_path', 'public');
             }
 
-            DB::purge('tenant');
+            DB::purge('company');
         }
 
         if ($this->hasOriginalConfig) {
             Config::set('database.default', $this->originalDefaultConnection);
+            Config::set('app.timezone', $this->originalAppTimezone);
+            date_default_timezone_set($this->originalTimezone);
         }
 
+        $this->currentTimezone = 'Asia/Kolkata';
         $this->current = null;
         app()->forgetInstance(TenantContext::class);
         TenantStorage::reset();
@@ -216,9 +204,21 @@ class TenantDatabaseManager
             return;
         }
 
-        $this->originalTenantConfig = (array) config('database.connections.tenant');
+        $this->originalTenantConfig = (array) config('database.connections.company');
         $this->originalDefaultConnection = (string) config('database.default');
+        $this->originalTimezone = date_default_timezone_get();
+        $this->originalAppTimezone = (string) config('app.timezone', $this->originalTimezone);
         $this->hasOriginalConfig = true;
+    }
+
+    private function applyTimezone(string $timezone): void
+    {
+        if (! in_array($timezone, timezone_identifiers_list(), true)) {
+            $timezone = 'Asia/Kolkata';
+        }
+
+        date_default_timezone_set($timezone);
+        Config::set('app.timezone', $timezone);
     }
 
     private function resolveCompany(Company $tenant, ?string $companyId, string $userId = ''): ?Company
@@ -236,13 +236,14 @@ class TenantDatabaseManager
     {
         $this->assertValidDatabase($database);
 
-        $driver = config('database.connections.tenant.driver');
+        $driver = config('database.connections.company.driver');
 
         if ($driver === 'pgsql') {
-            $config = (array) config('database.connections.tenant');
+            $config = (array) config('database.connections.company');
 
             $config['database'] = $database;
             $config['search_path'] = $schema.', public';
+            $config['timezone'] = $this->currentTimezone;
 
             if ($connection?->host) {
                 $config['host'] = $connection->host;
@@ -260,40 +261,50 @@ class TenantDatabaseManager
                 $config['password'] = $connection->password;
             }
 
-            Config::set('database.connections.tenant', $config);
-            DB::purge('tenant');
+            Config::set('database.connections.company', $config);
+            DB::purge('company');
 
             $this->ensureSchemaExists($schema);
 
             // Tenant models without an explicit connection use the tenant database.
-            Config::set('database.default', 'tenant');
+            Config::set('database.default', 'company');
 
             return;
         }
 
         if ($driver === 'sqlite') {
-            $current = (string) config('database.connections.tenant.database', ':memory:');
+            $current = (string) config('database.connections.company.database', ':memory:');
 
             if ($current !== ':memory:' && $database !== ':memory:') {
                 $path = storage_path('app/tenants/'.$database.'.sqlite');
 
                 if ($current !== $path) {
-                    Config::set('database.connections.tenant.database', $path);
-                    DB::purge('tenant');
+                    Config::set('database.connections.company.database', $path);
+                    DB::purge('company');
                 }
             }
         }
 
-        Config::set('database.default', 'tenant');
+        Config::set('database.default', 'company');
     }
 
-    private function findRegistry(string $companyId, string $fiscalYearId): ?FiscalYearRegistry
+    private function findCompanyFiscalYear(string $companyId, ?string $fiscalYearId = null): ?object
     {
-        return FiscalYearRegistry::query()
-            ->where('company_id', $companyId)
-            ->where(function ($query) use ($fiscalYearId) {
-                $query->where('fiscal_year_id', $fiscalYearId)->orWhere('id', $fiscalYearId);
-            })
+        if (! Schema::connection('company')->hasTable('fiscal_years')) {
+            return null;
+        }
+
+        $query = DB::connection('company')
+            ->table('fiscal_years')
+            ->where('company_id', $companyId);
+
+        if ($fiscalYearId !== null && $fiscalYearId !== '') {
+            $query->where('id', $fiscalYearId);
+        }
+
+        return $query
+            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->orderByDesc('start_date')
             ->first();
     }
 
@@ -325,10 +336,10 @@ class TenantDatabaseManager
     private function findLegacyFiscalYear(string $database, Company $company, string $fiscalYearId): ?object
     {
         try {
-            $connection = DB::connection('tenant');
+            $connection = DB::connection('company');
             $connection->getPdo();
 
-            if (! Schema::connection('tenant')->hasTable('fiscal_years')) {
+            if (! Schema::connection('company')->hasTable('fiscal_years')) {
                 return null;
             }
 
@@ -350,7 +361,7 @@ class TenantDatabaseManager
         }
 
         try {
-            $tenantDb = DB::connection('tenant');
+            $tenantDb = DB::connection('company');
             $exists = $tenantDb->select(
                 'SELECT schema_name FROM information_schema.schemata WHERE schema_name = ?',
                 [$schemaName],

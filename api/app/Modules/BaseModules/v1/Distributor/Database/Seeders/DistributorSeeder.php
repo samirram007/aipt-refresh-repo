@@ -125,7 +125,7 @@ class DistributorSeeder extends Seeder
                     'is_primary' => true,
                     'addressable' => [
                         'addressable_id' => null,
-                        'addressable_type' => '',
+                        'addressable_type' => 'distributor',
                     ],
                 ],
                 'is_edit' => false,

@@ -14,7 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
-#[Fillable(['name', 'email', 'password', 'role', 'domain'])]
+#[Fillable(['name', 'email', 'password', 'role', 'domain', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements JWTSubject
 {
@@ -59,6 +59,7 @@ class User extends Authenticatable implements JWTSubject
         return [
             'org_id' => $this->tenantId,
             'role' => $this->role,
+            'domain' => $this->domain,
         ];
     }
 }

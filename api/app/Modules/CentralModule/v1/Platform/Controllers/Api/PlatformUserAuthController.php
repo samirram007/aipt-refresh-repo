@@ -2,8 +2,8 @@
 
 namespace App\Modules\CentralModule\v1\Platform\Controllers\Api;
 
-use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
-use Illuminate\Http\JsonResponse;
+use App\Http\Resources\SuccessResource;
+use App\Modules\CentralModule\v1\Platform\Facades\PlatformUserFacade;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -12,110 +12,62 @@ use PHPOpenSourceSaver\JWTAuth\JWTGuard;
 
 class PlatformUserAuthController extends Controller
 {
-    public function login(Request $request): JsonResponse
+    public function login(Request $request): SuccessResource
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ]);
 
-        $admin = PlatformUser::query()->where('email', strtolower((string) $data['email']))->first();
+        $admin = PlatformUserFacade::findByEmail((string) $data['email']);
 
         if (! $admin || ! Hash::check((string) $data['password'], $admin->password)) {
-            return response()->json([
-                'status' => false,
-                'code' => 401,
-                'message' => 'Invalid platform admin credentials.',
-            ], 401);
+            abort(401, 'Invalid platform admin credentials.');
         }
 
         if (! $admin->is_active) {
-            return response()->json([
-                'status' => false,
-                'code' => 403,
-                'message' => 'This platform admin account is inactive.',
-            ], 403);
+            abort(403, 'This platform admin account is inactive.');
         }
 
         $token = Auth::guard('platform')->login($admin);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Platform admin logged in successfully',
-            'token' => $token,
-            'admin' => $this->payload($admin),
-        ]);
+        return (new SuccessResource(null, 'Platform admin logged in successfully', 200))
+            ->additional([
+                'token' => $token,
+                'admin' => PlatformUserFacade::adminPayload($admin),
+            ]);
     }
 
-    public function me(Request $request): JsonResponse
+    public function me(Request $request): SuccessResource
     {
-        /** @var PlatformUser|null $admin */
         $admin = Auth::guard('platform')->user();
 
         if (! $admin) {
-            return response()->json([
-                'status' => false,
-                'code' => 401,
-                'message' => 'Unauthenticated.',
-            ], 401);
+            abort(401, 'Unauthenticated.');
         }
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Platform admin fetched successfully',
-            'admin' => $this->payload($admin),
-        ]);
+        return (new SuccessResource(null, 'Platform admin fetched successfully', 200))
+            ->additional(['admin' => PlatformUserFacade::adminPayload($admin)]);
     }
 
-    public function refresh(Request $request): JsonResponse
+    public function refresh(Request $request): SuccessResource
     {
         /** @var JWTGuard $guard */
         $guard = Auth::guard('platform');
         $token = $guard->refresh();
 
         if ($token === '') {
-            return response()->json([
-                'status' => false,
-                'code' => 401,
-                'message' => 'Unable to refresh token',
-            ], 401);
+            abort(401, 'Unable to refresh token');
         }
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Token refreshed successfully',
-            'token' => $token,
-        ]);
+        return (new SuccessResource(null, 'Token refreshed successfully', 200))
+            ->additional(['token' => $token]);
     }
 
-    public function logout(Request $request): JsonResponse
+    public function logout(Request $request): SuccessResource
     {
         Auth::guard('platform')->logout();
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Platform admin logged out successfully',
-        ]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function payload(PlatformUser $admin): array
-    {
-        return [
-            'id' => $admin->id,
-            'name' => $admin->name,
-            'email' => $admin->email,
-            'role' => $admin->role ?? 'admin',
-            'isActive' => (bool) $admin->is_active,
-            'emailVerifiedAt' => $admin->email_verified_at?->toISOString(),
-            'createdAt' => $admin->created_at?->toISOString(),
-            'updatedAt' => $admin->updated_at?->toISOString(),
-        ];
+        return new SuccessResource(null, 'Platform admin logged out successfully', 200);
     }
 }

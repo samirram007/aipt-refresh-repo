@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\EmployeeGroup\Services;
 
 use App\Modules\BaseModules\v1\EmployeeGroup\Contracts\EmployeeGroupServiceInterface;
 use App\Modules\BaseModules\v1\EmployeeGroup\Models\EmployeeGroup;
+use App\Modules\BaseModules\v1\EmployeeGroup\Repositories\EmployeeGroupRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class EmployeeGroupService implements EmployeeGroupServiceInterface
+class EmployeeGroupService extends BaseService implements EmployeeGroupServiceInterface
 {
-    protected $resource = ['employees'];
+    public function __construct(EmployeeGroupRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return EmployeeGroup::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?EmployeeGroup
     {
-        return EmployeeGroup::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): EmployeeGroup
     {
-        return EmployeeGroup::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): EmployeeGroup
     {
-        $record = EmployeeGroup::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = EmployeeGroup::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

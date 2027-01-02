@@ -13,7 +13,7 @@ export default function GeneralError({
   className,
   minimal = false,
 }: GeneralErrorProps) {
-  const { user, isAuthenticated } = useAuthSafe()
+  const { tenant, isAuthenticated } = useAuthSafe()
 
   return (
     <div
@@ -41,9 +41,9 @@ export default function GeneralError({
           Something Went Wrong
         </h2>
 
-        {isAuthenticated && user ? (
+        {isAuthenticated && tenant ? (
           <p className="mb-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Hi <span className="font-medium text-foreground">{user.name}</span>,
+            Hi <span className="font-medium text-foreground">{tenant.name}</span>,
             an unexpected error occurred while loading this page. This is
             usually temporary — a server hiccup, a timeout, or a slow
             connection.

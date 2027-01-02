@@ -15,12 +15,16 @@ class AccountGroupResource extends SuccessResource
             'id' => $this->id,
             'name' => $this->name,
             'code' => $this->code,
+            'parentId' => $this->parent_id,
             'status' => $this->status,
             'description' => $this->description,
+            'icon' => $this->icon,
+            'isPrimary' => (bool) $this->is_primary,
+            'isSystem' => (bool) $this->is_system,
+            'isHidden' => (bool) $this->is_hidden,
             'accountNatureId' => $this->account_nature_id,
             'accountNature' => new AccountNatureResource($this->whenLoaded('account_nature')),
             'accountLedgers' => new AccountLedgerCollection($this->whenLoaded('account_ledgers')),
-
         ];
     }
 }

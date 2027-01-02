@@ -138,11 +138,11 @@ class StockItem extends TenantBaseModel
         // use eager-loaded relation if available
         if ($this->relationLoaded('stock_journal_entries')) {
             $in = $this->stock_journal_entries
-                ->where('movement_type', 'IN')
+                ->where('movement_type', 'in')
                 ->sum('actual_quantity');
 
             $out = $this->stock_journal_entries
-                ->where('movement_type', 'OUT')
+                ->where('movement_type', 'out')
                 ->sum('actual_quantity');
 
             return $in - $out;
@@ -150,11 +150,11 @@ class StockItem extends TenantBaseModel
 
         // fallback queries
         $in = $this->stock_journal_entries()
-            ->where('movement_type', 'IN')
+            ->where('movement_type', 'in')
             ->sum('actual_quantity');
 
         $out = $this->stock_journal_entries()
-            ->where('movement_type', 'OUT')
+            ->where('movement_type', 'out')
             ->sum('actual_quantity');
 
         return $in - $out;

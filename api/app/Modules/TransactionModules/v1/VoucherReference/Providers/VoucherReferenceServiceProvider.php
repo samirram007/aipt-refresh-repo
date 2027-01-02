@@ -2,7 +2,9 @@
 
 namespace App\Modules\TransactionModules\v1\VoucherReference\Providers;
 
+use App\Modules\TransactionModules\v1\VoucherReference\Contracts\VoucherReferenceRepositoryInterface;
 use App\Modules\TransactionModules\v1\VoucherReference\Contracts\VoucherReferenceServiceInterface;
+use App\Modules\TransactionModules\v1\VoucherReference\Repositories\VoucherReferenceRepository;
 use App\Modules\TransactionModules\v1\VoucherReference\Services\VoucherReferenceService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -12,6 +14,7 @@ class VoucherReferenceServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(VoucherReferenceServiceInterface::class, VoucherReferenceService::class);
+        $this->app->bind(VoucherReferenceRepositoryInterface::class, VoucherReferenceRepository::class);
     }
 
     public function boot(): void

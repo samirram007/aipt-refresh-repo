@@ -2,7 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\UserRole\Providers;
 
+use App\Modules\BaseModules\v1\UserRole\Contracts\UserRoleRepositoryInterface;
 use App\Modules\BaseModules\v1\UserRole\Contracts\UserRoleServiceInterface;
+use App\Modules\BaseModules\v1\UserRole\Repositories\UserRoleRepository;
 use App\Modules\BaseModules\v1\UserRole\Services\UserRoleService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -12,6 +14,7 @@ class UserRoleServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(UserRoleServiceInterface::class, UserRoleService::class);
+        $this->app->bind(UserRoleRepositoryInterface::class, UserRoleRepository::class);
     }
 
     public function boot(): void

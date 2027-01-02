@@ -41,7 +41,7 @@ class VoucherNoService implements VoucherNoServiceInterface
         return $record->delete();
     }
 
-    public function getVoucherNo(int $voucher_type_id, int $company_id, int $fiscal_year_id, ?int $branch_id = null): ?string
+    public function getVoucherNo(string $voucher_type_id, string $company_id, string $fiscal_year_id, ?string $branch_id = null): ?string
     {
         $voucherNoRecord = VoucherNo::where('voucher_type_id', $voucher_type_id)
             ->where('company_id', $company_id)
@@ -52,7 +52,7 @@ class VoucherNoService implements VoucherNoServiceInterface
             $voucherNoRecord->current_no += 1;
             $voucherNoRecord->save();
         } else {
-            $prefix = VoucherType::find($voucher_type_id)->code;
+            $prefix = VoucherType::find($voucher_type_id)?->code ?? 'VCH';
             $voucherNoRecord = new VoucherNo([
                 'prefix' => substr($prefix, 0, 4).'-',
                 'voucher_type_id' => $voucher_type_id,

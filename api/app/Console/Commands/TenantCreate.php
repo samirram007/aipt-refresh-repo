@@ -31,7 +31,7 @@ class TenantCreate extends Command
             'slug' => $slug,
             'subdomain' => Str::lower($slug),
             'schema_name' => 'public',
-            'tenant_database' => $database,
+            'database_name' => $database,
             'owner_email' => $this->option('owner-email'),
             'owner_name' => $this->option('owner-name'),
             'status' => 'active',

@@ -10,7 +10,7 @@ class StockGroupSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::connection('tenant')->table('stock_groups')->truncate();
+        DB::connection('company')->table('stock_groups')->truncate();
 
         $rows = [
             [
@@ -108,6 +108,6 @@ class StockGroupSeeder extends Seeder
             $row['parent_id'] = $row['parent_id'] !== null ? ($idMap[$row['parent_id']] ?? null) : null;
         }
 
-        DB::connection('tenant')->table('stock_groups')->insert($rows);
+        DB::connection('company')->table('stock_groups')->insert($rows);
     }
 }

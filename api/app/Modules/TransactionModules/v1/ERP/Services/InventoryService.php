@@ -13,7 +13,7 @@ class InventoryService
 
     public function availability(string $tenantId, string $companyId, ?string $productId = null): array
     {
-        $query = DB::connection('tenant')->table('erp_inventory')
+        $query = DB::connection('company')->table('erp_inventory')
             ->where('tenant_id', $tenantId)
             ->where('company_id', $companyId);
 
@@ -57,7 +57,7 @@ class InventoryService
 
     public function setStock(string $tenantId, string $companyId, string $warehouseId, string $productId, float $onHand): array
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         return $db->transaction(function () use ($db, $tenantId, $companyId, $warehouseId, $productId, $onHand) {
             $row = $db->table('erp_inventory')
@@ -102,7 +102,7 @@ class InventoryService
      */
     public function reserve(string $tenantId, string $companyId, array $lines): void
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         foreach ($lines as $line) {
             $productId = $line['product_id'];
@@ -148,7 +148,7 @@ class InventoryService
 
     public function release(string $tenantId, string $companyId, array $lines): void
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         foreach ($lines as $line) {
             $rows = $db->table('erp_inventory')

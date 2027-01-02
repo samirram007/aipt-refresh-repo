@@ -2,7 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\EmployeeGroup\Providers;
 
+use App\Modules\BaseModules\v1\EmployeeGroup\Contracts\EmployeeGroupRepositoryInterface;
 use App\Modules\BaseModules\v1\EmployeeGroup\Contracts\EmployeeGroupServiceInterface;
+use App\Modules\BaseModules\v1\EmployeeGroup\Repositories\EmployeeGroupRepository;
 use App\Modules\BaseModules\v1\EmployeeGroup\Services\EmployeeGroupService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -12,6 +14,7 @@ class EmployeeGroupServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(EmployeeGroupServiceInterface::class, EmployeeGroupService::class);
+        $this->app->bind(EmployeeGroupRepositoryInterface::class, EmployeeGroupRepository::class);
     }
 
     public function boot(): void

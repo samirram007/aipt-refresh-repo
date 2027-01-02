@@ -2,7 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\CostCenter\Providers;
 
+use App\Modules\BaseModules\v1\CostCenter\Contracts\CostCenterRepositoryInterface;
 use App\Modules\BaseModules\v1\CostCenter\Contracts\CostCenterServiceInterface;
+use App\Modules\BaseModules\v1\CostCenter\Repositories\CostCenterRepository;
 use App\Modules\BaseModules\v1\CostCenter\Services\CostCenterService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -12,6 +14,7 @@ class CostCenterServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(CostCenterServiceInterface::class, CostCenterService::class);
+        $this->app->bind(CostCenterRepositoryInterface::class, CostCenterRepository::class);
     }
 
     public function boot(): void

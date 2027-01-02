@@ -2,11 +2,12 @@
 
 namespace App\Modules\CentralModule\v1\Platform\Controllers\Api;
 
-use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
-use App\Modules\CentralModule\v1\Company\Services\CompanyApplicationService;
-use App\Modules\CentralModule\v1\Company\Services\CompanyService;
-use App\Modules\CentralModule\v1\Platform\Services\PlatformUserService;
+use App\Http\Resources\SuccessCollection;
+use App\Http\Resources\SuccessResource;
+use App\Modules\CentralModule\v1\Company\Facades\CompanyApplicationFacade;
+use App\Modules\CentralModule\v1\Company\Facades\CompanyFacade;
+use App\Modules\CentralModule\v1\Platform\Facades\PlatformUserFacade;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -14,25 +15,16 @@ use Illuminate\Validation\Rule;
 
 class PlatformCompanyController extends Controller
 {
-    public function __construct(
-        private PlatformUserService $service,
-        private CompanyService $companies,
-        private CompanyApplicationService $applications,
-    ) {}
-
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): SuccessCollection
     {
         $filters = $request->only(['search', 'status', 'plan', 'sortBy', 'sortDir', 'perPage', 'page']);
+        $result = PlatformUserFacade::listCompanies($filters);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Companies fetched successfully',
-            ...$this->service->listCompanies($filters),
-        ]);
+        return (new SuccessCollection($result['data'], 'Companies fetched successfully', 200))
+            ->additional(['meta' => $result['meta']]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request): JsonResponse|SuccessResource
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -43,40 +35,29 @@ class PlatformCompanyController extends Controller
             'ownerEmail' => ['required', 'email', 'max:255'],
             'ownerPassword' => ['sometimes', 'nullable', 'string', 'min:8', 'max:100'],
             'domain' => ['sometimes', 'nullable', 'string', 'max:253'],
+            'timezone' => ['sometimes', 'nullable', 'string', 'max:64', 'timezone'],
+            'settings' => ['sometimes', 'array'],
+            'settings.timezone' => ['sometimes', 'nullable', 'string', 'max:64', 'timezone'],
         ]);
 
-        return response()->json([
-            'status' => true,
-            'code' => 201,
-            'message' => 'Company created successfully',
-            'data' => $this->service->createTenant($data),
-        ], 201);
+        return new SuccessResource(PlatformUserFacade::createTenant($data), 'Company created successfully', 201);
     }
 
-    public function destroy(string $companyId): JsonResponse
+    public function destroy(string $companyId): JsonResponse|SuccessResource
     {
         $company = $this->findRootCompany($companyId);
 
-        $this->service->deleteTenant($company);
+        PlatformUserFacade::deleteTenant($company);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Company deleted successfully',
-        ]);
+        return new SuccessResource(null, 'Company deleted successfully', 200);
     }
 
-    public function show(string $companyId): JsonResponse
+    public function show(string $companyId): JsonResponse|SuccessResource
     {
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Company fetched successfully',
-            'data' => $this->service->companyDetail($this->findRootCompany($companyId)),
-        ]);
+        return new SuccessResource(PlatformUserFacade::companyDetail($this->findRootCompany($companyId)), 'Company fetched successfully', 200);
     }
 
-    public function update(Request $request, string $companyId): JsonResponse
+    public function update(Request $request, string $companyId): JsonResponse|SuccessResource
     {
         $company = $this->findRootCompany($companyId);
 
@@ -87,8 +68,9 @@ class PlatformCompanyController extends Controller
             'fiscalYear' => ['sometimes', 'nullable', 'integer', 'min:2000', 'max:2100'],
             'ownerName' => ['sometimes', 'nullable', 'string', 'max:255'],
             'ownerEmail' => ['sometimes', 'nullable', 'email', 'max:255'],
+            'timezone' => ['sometimes', 'nullable', 'string', 'max:64', 'timezone'],
             'settings' => ['sometimes', 'array'],
-            'settings.timezone' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'settings.timezone' => ['sometimes', 'nullable', 'string', 'max:64', 'timezone'],
             'settings.invoiceFooter' => ['sometimes', 'nullable', 'string', 'max:255'],
             'settings.locale' => ['sometimes', 'nullable', 'string', 'max:16'],
             'settings.currency' => ['sometimes', 'nullable', 'string', 'max:8'],
@@ -101,15 +83,10 @@ class PlatformCompanyController extends Controller
             );
         }
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Company updated successfully',
-            'data' => $this->service->updateCompany($company, $data),
-        ]);
+        return new SuccessResource(PlatformUserFacade::updateCompany($company, $data), 'Company updated successfully', 200);
     }
 
-    public function storeCompany(Request $request, string $companyId): JsonResponse
+    public function storeCompany(Request $request, string $companyId): JsonResponse|SuccessResource
     {
         $company = $this->findRootCompany($companyId);
 
@@ -124,20 +101,16 @@ class PlatformCompanyController extends Controller
             ],
             'currency' => ['nullable', 'string', 'size:3'],
             'isActive' => ['nullable', 'boolean'],
+            'timezone' => ['sometimes', 'nullable', 'string', 'max:64', 'timezone'],
             'subdomain' => ['sometimes', 'nullable', 'string', 'max:63', 'regex:/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/'],
         ]);
 
-        $subCompany = $this->companies->create($company, $data);
+        $subCompany = CompanyFacade::create($company, $data);
 
-        return response()->json([
-            'status' => true,
-            'code' => 201,
-            'message' => 'Company created successfully',
-            'data' => $this->service->companyPayload($subCompany),
-        ], 201);
+        return new SuccessResource(PlatformUserFacade::companyPayload($subCompany), 'Company created successfully', 201);
     }
 
-    public function updateCompany(Request $request, string $companyId, string $subCompanyId): JsonResponse
+    public function updateCompany(Request $request, string $companyId, string $subCompanyId): JsonResponse|SuccessResource
     {
         $company = $this->findRootCompany($companyId);
         $subCompany = $this->findSubCompany($company, $subCompanyId);
@@ -146,31 +119,23 @@ class PlatformCompanyController extends Controller
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'currency' => ['sometimes', 'required', 'string', 'size:3'],
             'isActive' => ['sometimes', 'boolean'],
+            'timezone' => ['sometimes', 'nullable', 'string', 'max:64', 'timezone'],
         ]);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Company updated successfully',
-            'data' => $this->service->companyPayload($this->companies->update($subCompany, $data)),
-        ]);
+        return new SuccessResource(PlatformUserFacade::companyPayload(CompanyFacade::update($subCompany, $data)), 'Company updated successfully', 200);
     }
 
-    public function destroyCompany(string $companyId, string $subCompanyId): JsonResponse
+    public function destroyCompany(string $companyId, string $subCompanyId): JsonResponse|SuccessResource
     {
         $company = $this->findRootCompany($companyId);
         $subCompany = $this->findSubCompany($company, $subCompanyId);
 
-        $this->service->deleteCompany($subCompany);
+        PlatformUserFacade::deleteCompany($subCompany);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Company deleted successfully',
-        ]);
+        return new SuccessResource(null, 'Company deleted successfully', 200);
     }
 
-    public function storeFiscalYear(Request $request, string $companyId, string $subCompanyId): JsonResponse
+    public function storeFiscalYear(Request $request, string $companyId, string $subCompanyId): JsonResponse|SuccessResource
     {
         $company = $this->findRootCompany($companyId);
         $subCompany = $this->findSubCompany($company, $subCompanyId);
@@ -184,12 +149,7 @@ class PlatformCompanyController extends Controller
             'isActive' => ['sometimes', 'boolean'],
         ]);
 
-        return response()->json([
-            'status' => true,
-            'code' => 201,
-            'message' => 'Fiscal year created successfully',
-            'data' => $this->service->createFiscalYear($company, $subCompany, $data),
-        ], 201);
+        return new SuccessResource(PlatformUserFacade::createFiscalYear($company, $subCompany, $data), 'Fiscal year created successfully', 201);
     }
 
     public function updateFiscalYear(
@@ -197,33 +157,25 @@ class PlatformCompanyController extends Controller
         string $companyId,
         string $subCompanyId,
         string $fiscalYearId,
-    ): JsonResponse {
+    ): JsonResponse|SuccessResource {
         $company = $this->findRootCompany($companyId);
         $subCompany = $this->findSubCompany($company, $subCompanyId);
-
-        $fiscalYear = FiscalYearRegistry::query()
-            ->where('company_id', $subCompany->id)
-            ->where('id', $fiscalYearId)
-            ->first();
-
-        if (! $fiscalYear) {
-            abort(404, 'Fiscal year not found.');
-        }
 
         $data = $request->validate([
             'status' => ['sometimes', 'in:open,closed'],
             'isActive' => ['sometimes', 'boolean'],
         ]);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Fiscal year updated successfully',
-            'data' => $this->service->updateFiscalYear($fiscalYear, $data),
-        ]);
+        try {
+            $fiscalYear = PlatformUserFacade::updateFiscalYear($subCompany, $fiscalYearId, $data);
+        } catch (ModelNotFoundException) {
+            abort(404, 'Fiscal year not found.');
+        }
+
+        return new SuccessResource($fiscalYear, 'Fiscal year updated successfully', 200);
     }
 
-    public function updateModule(Request $request, string $companyId, string $module): JsonResponse
+    public function updateModule(Request $request, string $companyId, string $module): JsonResponse|SuccessResource
     {
         $company = $this->findRootCompany($companyId);
 
@@ -231,28 +183,18 @@ class PlatformCompanyController extends Controller
             'isEnabled' => ['required', 'boolean'],
         ]);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Module updated successfully',
-            'data' => $this->service->updateModule($company, $module, (bool) $data['isEnabled']),
-        ]);
+        return new SuccessResource(PlatformUserFacade::updateModule($company, $module, (bool) $data['isEnabled']), 'Module updated successfully', 200);
     }
 
-    public function indexCompanyModules(string $companyId, string $subCompanyId): JsonResponse
+    public function indexCompanyModules(string $companyId, string $subCompanyId): JsonResponse|SuccessResource
     {
         $company = $this->findRootCompany($companyId);
         $subCompany = $this->findSubCompany($company, $subCompanyId);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Company applications fetched successfully',
-            'data' => $this->applications->listForCompany($company, $subCompany),
-        ]);
+        return new SuccessResource(CompanyApplicationFacade::listForCompany($company, $subCompany), 'Company applications fetched successfully', 200);
     }
 
-    public function updateCompanyModule(Request $request, string $companyId, string $subCompanyId, string $module): JsonResponse
+    public function updateCompanyModule(Request $request, string $companyId, string $subCompanyId, string $module): JsonResponse|SuccessResource
     {
         $company = $this->findRootCompany($companyId);
         $subCompany = $this->findSubCompany($company, $subCompanyId);
@@ -261,42 +203,22 @@ class PlatformCompanyController extends Controller
             'isEnabled' => ['required', 'boolean'],
         ]);
 
-        $record = $this->applications->setEnabled($company, $subCompany, $module, (bool) $data['isEnabled']);
+        $record = CompanyApplicationFacade::setEnabled($company, $subCompany, $module, (bool) $data['isEnabled']);
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Company application updated successfully',
-            'data' => [
-                'module' => $record->module,
-                'companyId' => $record->company_id,
-                'isEnabled' => (bool) $record->is_enabled,
-            ],
-        ]);
+        return new SuccessResource([
+            'module' => $record->module,
+            'companyId' => $record->company_id,
+            'isEnabled' => (bool) $record->is_enabled,
+        ], 'Company application updated successfully', 200);
     }
 
-    private function findSubCompany(Company $company, string $subCompanyId): Company
+    private function findSubCompany(mixed $company, string $subCompanyId): mixed
     {
-        $subCompany = Company::query()
-            ->where('tenant_id', $company->id)
-            ->where('id', $subCompanyId)
-            ->first();
-
-        if (! $subCompany) {
-            abort(404, 'Company not found.');
-        }
-
-        return $subCompany;
+        return PlatformUserFacade::findSubCompany($company, $subCompanyId);
     }
 
-    private function findRootCompany(string $companyId): Company
+    private function findRootCompany(string $companyId): mixed
     {
-        $company = Company::query()->find($companyId);
-
-        if (! $company) {
-            abort(404, 'Company not found.');
-        }
-
-        return $company;
+        return PlatformUserFacade::findRootCompany($companyId);
     }
 }

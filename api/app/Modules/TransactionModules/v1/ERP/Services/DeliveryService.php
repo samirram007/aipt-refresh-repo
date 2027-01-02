@@ -13,7 +13,7 @@ class DeliveryService
 
     public function create(string $tenantId, string $salesOrderId, array $data = []): array
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
         $order = $db->table('erp_sales_orders')->where('tenant_id', $tenantId)->where('id', $salesOrderId)->first();
         if (! $order) {
             abort(404, 'Sales order not found.');
@@ -39,7 +39,7 @@ class DeliveryService
 
     public function updateStatus(string $tenantId, string $id, string $status, ?string $reason = null): array
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
         $delivery = $db->table('erp_deliveries')->where('tenant_id', $tenantId)->where('id', $id)->first();
         if (! $delivery) {
             abort(404, 'Delivery not found.');

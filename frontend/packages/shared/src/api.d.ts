@@ -11,6 +11,7 @@ export declare const SELECTED_COMPANY_STORAGE_KEY = "company_id";
 export declare function getSelectedCompanyId(): string | null;
 export declare function setSelectedCompanyId(companyId: string | null): void;
 export declare const api: import("axios").AxiosInstance;
+export declare function resolveAssetUrl(path?: string | null): string | null;
 export declare const API: {
     baseURL: string;
     auth: {
@@ -51,12 +52,27 @@ export declare const API: {
             company?: AuthCompany | null;
             userFiscalYear?: AuthUserFiscalYear | null;
         }>;
+        updateProfile: (data: {
+            name: string;
+            email: string;
+        }) => Promise<{
+            message?: string;
+            user?: User;
+        }>;
+        uploadAvatar: (file: File) => Promise<{
+            message?: string;
+            user?: User;
+        }>;
+        removeAvatar: () => Promise<{
+            message?: string;
+            user?: User;
+        }>;
         changePassword: (data: {
             current_password: string;
             new_password: string;
             new_password_confirmation: string;
         }) => Promise<any>;
-        refresh: () => Promise<any>;
+        refresh: () => Promise<string>;
     };
     userFiscalYears: {
         create: (data: {
@@ -155,6 +171,54 @@ export declare const API: {
             }) => Promise<{
                 data: any;
             }>;
+            update: (companyId: string, data: {
+                name?: string;
+                code?: string;
+                domain?: string | null;
+                subdomain?: string | null;
+                currency?: string;
+                isActive?: boolean;
+            }) => Promise<{
+                data: any;
+            }>;
+            remove: (companyId: string) => Promise<{
+                data?: any;
+            }>;
+            restore: (companyId: string) => Promise<{
+                data: any;
+            }>;
+            database: {
+                start: (companyId: string, data: {
+                    databaseName?: string;
+                    fiscalYear?: number;
+                    fiscalYearName?: string;
+                    createFiscalYear?: boolean;
+                    startDate?: string;
+                    endDate?: string;
+                    timezone?: string;
+                }) => Promise<{
+                    data: any;
+                }>;
+                update: (companyId: string, data: {
+                    databaseName?: string;
+                    timezone?: string;
+                }) => Promise<{
+                    data: any;
+                }>;
+                remove: (companyId: string) => Promise<{
+                    data: any;
+                }>;
+                backups: (companyId: string) => Promise<{
+                    data: any[];
+                }>;
+                createBackup: (companyId: string) => Promise<{
+                    data: any;
+                }>;
+                restoreBackup: (companyId: string, backupId: string) => Promise<{
+                    data: any;
+                }>;
+                downloadBackup: (companyId: string, backupId: string) => Promise<Blob>;
+            };
             domains: {
                 list: (companyId: string) => Promise<{
                     data: any[];
@@ -165,6 +229,26 @@ export declare const API: {
                     data: any;
                 }>;
                 remove: (companyId: string, domainId: string) => Promise<any>;
+            };
+            fiscalYears: {
+                create: (companyId: string, data: {
+                    name?: string;
+                    year?: number;
+                    start_date?: string;
+                    end_date?: string;
+                    status?: 'open' | 'closed';
+                    isActive?: boolean;
+                }) => Promise<{
+                    data: any;
+                }>;
+            };
+            modules: {
+                list: (companyId: string) => Promise<{
+                    data: any[];
+                }>;
+                update: (companyId: string, module: string, enabled: boolean) => Promise<{
+                    data: any;
+                }>;
             };
         };
         modules: {
@@ -182,6 +266,18 @@ export declare const API: {
                 data: any;
             }>;
         };
+    };
+    companyDatabase: {
+        backups: () => Promise<{
+            data: any[];
+        }>;
+        createBackup: () => Promise<{
+            data: any;
+        }>;
+        restoreBackup: (backupId: string) => Promise<{
+            data: any;
+        }>;
+        downloadBackup: (backupId: string) => Promise<Blob>;
     };
     documents: {
         meta: () => Promise<{

@@ -77,6 +77,7 @@ export function ShareDocumentModal({ isOpen, onClose, documentId, documentTitle 
       isOpen={isOpen}
       onClose={onClose}
       title={documentTitle ? `Share “${documentTitle}”` : 'Share Document'}
+      showCancel
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <form

@@ -2,47 +2,35 @@
 
 namespace App\Modules\CentralModule\v1\Tenant\Controllers\Api;
 
-use App\Modules\BaseModules\v1\User\Models\User;
-use Illuminate\Http\JsonResponse;
+use App\Http\Resources\SuccessResource;
+use App\Modules\BaseModules\v1\Auth\Facades\AuthFacade;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 
 class TenantProfileController extends Controller
 {
-    public function updateDomain(Request $request): JsonResponse
+    public function updateDomain(Request $request): SuccessResource
     {
         $data = $request->validate([
             'domain' => ['required', 'string', 'max:255'],
         ]);
 
-        /** @var User|null $user */
         $user = Auth::guard('jwt')->user();
 
         if (! $user) {
-            return response()->json(['message' => 'Unauthenticated.'], 401);
+            abort(401, 'Unauthenticated.');
         }
 
         $domain = strtolower(trim((string) $data['domain']));
 
-        $exists = User::query()
-            ->where('domain', $domain)
-            ->where('id', '!=', $user->getKey())
-            ->exists();
-
-        if ($exists) {
-            return response()->json([
-                'message' => 'The domain has already been taken.',
-                'errors' => ['domain' => ['The domain has already been taken.']],
-            ], 422);
+        if (AuthFacade::domainExists($domain, (string) $user->getKey())) {
+            abort(422, 'The domain has already been taken.');
         }
 
-        User::query()->where('id', $user->getKey())->update(['domain' => $domain]);
+        AuthFacade::updateDomain((string) $user->getKey(), $domain);
         $user->domain = $domain;
 
-        return response()->json([
-            'domain' => $user->domain,
-            'message' => 'Tenant domain saved.',
-        ]);
+        return new SuccessResource(['domain' => $user->domain], 'Tenant domain saved.', 200);
     }
 }

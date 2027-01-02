@@ -33,5 +33,15 @@ return [
         'password' => env('PLATFORM_ADMIN_PASSWORD'),
     ],
 
+    /*
+    | Developer account created in every company public.users table and linked
+    | to the DEVELOPER role with full permissions.
+    */
+    'company_developer' => [
+        'name' => env('COMPANY_DEVELOPER_NAME', 'Developer'),
+        'email' => env('COMPANY_DEVELOPER_EMAIL', 'developer@company.local'),
+        'password' => env('COMPANY_DEVELOPER_PASSWORD', 'Password123!'),
+    ],
+
     'reserved_subdomains' => ['www', 'app', 'admin', 'api', 'platform', 'mail', 'localhost'],
 ];

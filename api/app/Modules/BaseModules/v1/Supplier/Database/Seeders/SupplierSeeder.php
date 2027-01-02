@@ -49,7 +49,7 @@ class SupplierSeeder extends Seeder
                     'is_primary' => true,
                     'addressable' => [
                         'addressable_id' => null,
-                        'addressable_type' => '',
+                        'addressable_type' => 'supplier',
                     ],
                 ],
                 'is_edit' => false,

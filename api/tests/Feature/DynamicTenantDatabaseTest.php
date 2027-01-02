@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Jobs\Concerns\RunsInTenantContext;
 use App\Jobs\Middleware\ResolveTenantJobContext;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Services\CompanyService;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
@@ -34,7 +33,7 @@ class DynamicTenantDatabaseTest extends TestCase
     }
 
     /**
-     * @return array{tenant: Tenant, company: Company, user_id: string, connection: CompanyDatabaseConnection, registry: FiscalYearRegistry}
+     * @return array{tenant: Tenant, company: Company, user_id: string, connection: Company, fiscal_year: object}
      */
     private function registerTenant(string $slug = 'acme-corp'): array
     {
@@ -48,7 +47,7 @@ class DynamicTenantDatabaseTest extends TestCase
         ])->assertStatus(201);
 
         $tenant = Company::query()->where('slug', $slug)->firstOrFail();
-        $this->assertNull($tenant->tenant_database);
+        $this->assertNull($tenant->database_name);
 
         // A company (with its own database and opening fiscal year) is created
         // from the tenant dashboard, not at registration time.
@@ -63,35 +62,40 @@ class DynamicTenantDatabaseTest extends TestCase
         ]);
 
         $connection = $company;
-        $registry = FiscalYearRegistry::query()->where('company_id', $company->id)->firstOrFail();
+        $fiscalYear = app(TenantProvisioner::class)->withCompanyDatabase(
+            $company,
+            fn () => DB::connection('company')->table('fiscal_years')
+                ->where('company_id', $company->id)
+                ->orderByDesc('start_date')
+                ->first(),
+        );
+
+        $this->assertNotNull($fiscalYear);
 
         return [
             'tenant' => $tenant,
             'company' => $company,
             'user_id' => (string) $response->json('user.id'),
             'connection' => $connection,
-            'registry' => $registry,
+            'fiscal_year' => $fiscalYear,
         ];
     }
 
     public function test_creating_a_company_provisions_a_separate_database_and_fiscal_schema(): void
     {
-        ['tenant' => $tenant, 'company' => $company, 'connection' => $connection, 'registry' => $registry] = $this->registerTenant();
+        ['tenant' => $tenant, 'company' => $company, 'connection' => $connection, 'fiscal_year' => $fiscalYear] = $this->registerTenant();
 
         $this->assertStringStartsWith('company_', $connection->database_name);
-        $this->assertFalse($connection->is_primary);
-        $this->assertSame($company->id, $connection->company_id);
         $this->assertSame('public', $connection->schema_name);
 
-        $this->assertSame($company->id, $registry->company_id);
-        $this->assertSame($connection->id, $registry->company_database_connection_id);
-        $this->assertMatchesRegularExpression('/^fy_2026_\d{2}$/', $registry->schema_name);
-        $this->assertTrue($registry->is_active);
+        $this->assertSame($company->id, $fiscalYear->company_id);
+        $this->assertMatchesRegularExpression('/^fy_2026_\d{2}$/', $fiscalYear->schema_name);
+        $this->assertSame('active', $fiscalYear->status);
     }
 
     public function test_user_fiscal_year_selection_resolves_schema_for_context(): void
     {
-        ['tenant' => $tenant, 'company' => $company, 'user_id' => $userId, 'registry' => $first] = $this->registerTenant();
+        ['tenant' => $tenant, 'company' => $company, 'user_id' => $userId, 'fiscal_year' => $first] = $this->registerTenant();
 
         $second = app(FiscalYearService::class)->create($tenant->id, $company->id, [
             'name' => 'FY 2027',
@@ -99,17 +103,14 @@ class DynamicTenantDatabaseTest extends TestCase
             'end_date' => '2027-12-31',
         ]);
 
-        $secondRegistry = FiscalYearRegistry::query()
-            ->where('company_id', $company->id)
-            ->where('fiscal_year_id', $second->id)
-            ->firstOrFail();
+        $this->assertNotSame($first->schema_name, $second->schema_name);
 
-        $this->assertNotSame($first->schema_name, $secondRegistry->schema_name);
+        DB::connection('company')->table('user_fiscal_years')->where('user_id', $userId)->delete();
 
-        DB::connection('tenant')->table('user_fiscal_years')->insert([
+        DB::connection('company')->table('user_fiscal_years')->insert([
             'id' => (string) Str::uuid7(),
             'user_id' => $userId,
-            'fiscal_year_id' => $secondRegistry->fiscal_year_id,
+            'fiscal_year_id' => $second->id,
             'start_date' => '2027-01-01',
             'end_date' => '2027-12-31',
             'current_date' => now()->toDateString(),
@@ -123,8 +124,8 @@ class DynamicTenantDatabaseTest extends TestCase
             role: 'admin',
         );
 
-        $this->assertSame($secondRegistry->fiscal_year_id, $context->fiscalYearId);
-        $this->assertSame($secondRegistry->schema_name, $context->schema);
+        $this->assertSame($second->id, $context->fiscalYearId);
+        $this->assertSame($second->schema_name, $context->schema);
 
         app(TenantDatabaseManager::class)->reset();
     }
@@ -148,30 +149,33 @@ class DynamicTenantDatabaseTest extends TestCase
 
         $this->assertNotSame('tenant_acme_corp', $connection->database_name);
         $this->assertStringStartsWith('company_', $connection->database_name);
-        $this->assertFalse($connection->is_primary);
 
-        $registry = FiscalYearRegistry::query()->where('company_id', $secondCompany->id)->firstOrFail();
-        $this->assertSame($connection->id, $registry->company_database_connection_id);
-        $this->assertTrue($registry->is_active);
+        $fiscalYear = app(TenantProvisioner::class)->withCompanyDatabase(
+            $secondCompany,
+            fn () => DB::connection('company')->table('fiscal_years')->where('company_id', $secondCompany->id)->first(),
+        );
+        $this->assertNotNull($fiscalYear);
+        $this->assertSame($secondCompany->id, $fiscalYear->company_id);
+        $this->assertSame('active', $fiscalYear->status);
         $this->assertNotSame($company->id, $secondCompany->id);
     }
 
     public function test_queued_job_middleware_sets_and_resets_tenant_context(): void
     {
-        ['tenant' => $tenant, 'company' => $company, 'registry' => $registry] = $this->registerTenant();
+        ['tenant' => $tenant, 'company' => $company, 'fiscal_year' => $fiscalYear] = $this->registerTenant();
 
         $job = new class
         {
             use RunsInTenantContext;
         };
 
-        $job->forTenant($tenant->id, $company->id, $registry->fiscal_year_id, 'user-1');
+        $job->forTenant($tenant->id, $company->id, $fiscalYear->id, 'user-1');
 
         $seen = app(ResolveTenantJobContext::class)->handle($job, function () {
             return app(TenantContext::class)->schema;
         });
 
-        $this->assertSame($registry->schema_name, $seen);
+        $this->assertSame($fiscalYear->schema_name, $seen);
         $this->assertFalse(app()->bound(TenantContext::class));
     }
 
@@ -190,7 +194,7 @@ class DynamicTenantDatabaseTest extends TestCase
 
     private function fiscalYearId(PlatformCompany $company): string
     {
-        return (string) DB::connection('tenant')
+        return (string) DB::connection('company')
             ->table('fiscal_years')
             ->where('company_id', $company->id)
             ->value('id');

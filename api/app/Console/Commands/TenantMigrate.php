@@ -3,12 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
+use App\Services\TenantProvisioner;
 use App\Services\TenantSchemaManager;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 class TenantMigrate extends Command
@@ -42,20 +43,23 @@ class TenantMigrate extends Command
             return self::FAILURE;
         }
 
-        $database = $company->tenant_database ?: ($tenant->tenant_database ?: 'tenant_'.$tenant->slug);
+        $database = $company->database_name ?: ($tenant->database_name ?: 'tenant_'.$tenant->slug);
 
         $fiscalYearId = $this->option('fiscal-year-id');
         $schema = 'public';
 
         if ($fiscalYearId) {
-            $registry = FiscalYearRegistry::query()
-                ->where('company_id', $company->id)
-                ->where(function ($query) use ($fiscalYearId) {
-                    $query->where('fiscal_year_id', $fiscalYearId)->orWhere('id', $fiscalYearId);
-                })
-                ->first();
+            $resolvedSchema = app(TenantProvisioner::class)->withCompanyDatabase(
+                $company,
+                fn () => Schema::connection('company')->hasTable('fiscal_years')
+                    ? DB::connection('company')->table('fiscal_years')
+                        ->where('company_id', $company->id)
+                        ->where('id', $fiscalYearId)
+                        ->value('schema_name')
+                    : null,
+            );
 
-            $schema = $this->option('fresh-schema') ?: ($registry?->schema_name ?: 'fy_'.str_replace('-', '_', (string) $fiscalYearId));
+            $schema = $this->option('fresh-schema') ?: ($resolvedSchema ?: 'fy_'.str_replace('-', '_', (string) $fiscalYearId));
         }
 
         try {
@@ -66,19 +70,19 @@ class TenantMigrate extends Command
             return self::FAILURE;
         }
 
-        $previousTenantConfig = (array) config('database.connections.tenant');
+        $previousTenantConfig = (array) config('database.connections.company');
         $previousDefault = (string) config('database.default');
-        $driver = (string) config('database.connections.tenant.driver');
+        $driver = (string) config('database.connections.company.driver');
 
         if ($driver === 'pgsql') {
-            Config::set('database.connections.tenant.database', $database);
-            Config::set('database.connections.tenant.search_path', $schema.', public');
-            DB::purge('tenant');
+            Config::set('database.connections.company.database', $database);
+            Config::set('database.connections.company.search_path', $schema.', public');
+            DB::purge('company');
         }
 
         try {
             if ($driver === 'pgsql' && $schema !== 'public') {
-                DB::connection('tenant')->statement('CREATE SCHEMA IF NOT EXISTS "'.$schema.'"');
+                DB::connection('company')->statement('CREATE SCHEMA IF NOT EXISTS "'.$schema.'"');
             }
 
             $relativePath = $fiscalYearId ? 'database/module_migrations/fiscal' : 'database/module_migrations/master';
@@ -86,7 +90,7 @@ class TenantMigrate extends Command
             if (! is_dir(base_path($relativePath))) {
                 $this->warn('Migration directory not found: '.base_path($relativePath));
             } else {
-                Artisan::call('migrate', ['--database' => 'tenant', '--path' => $relativePath, '--force' => true]);
+                Artisan::call('migrate', ['--database' => 'company', '--path' => $relativePath, '--force' => true]);
                 $this->info(Artisan::output());
             }
 
@@ -95,8 +99,8 @@ class TenantMigrate extends Command
             return self::SUCCESS;
         } finally {
             if ($driver === 'pgsql') {
-                Config::set('database.connections.tenant', $previousTenantConfig);
-                DB::purge('tenant');
+                Config::set('database.connections.company', $previousTenantConfig);
+                DB::purge('company');
             }
 
             Config::set('database.default', $previousDefault);

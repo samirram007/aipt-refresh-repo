@@ -14,9 +14,13 @@ class VoucherReferenceRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'voucher_id' => ['required', 'numeric', 'exists:vouchers,id'],
-            'ref_voucher_id' => ['required', 'numeric', 'exists:vouchers,id'],
+            'voucher_id' => ['required', 'string', 'exists:vouchers,id'],
+            'ref_voucher_id' => ['required', 'string', 'exists:vouchers,id'],
             'type' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'referenced_voucher_id' => ['sometimes', 'nullable', 'string', 'exists:vouchers,id'],
+            'reference_type' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'reference_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'amount' => ['sometimes', 'nullable', 'numeric'],
 
         ];
 

@@ -4,37 +4,39 @@ namespace App\Modules\BaseModules\v1\Module\Services;
 
 use App\Modules\BaseModules\v1\Module\Contracts\ModuleServiceInterface;
 use App\Modules\BaseModules\v1\Module\Models\Module;
+use App\Modules\BaseModules\v1\Module\Repositories\ModuleRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class ModuleService implements ModuleServiceInterface
+class ModuleService extends BaseService implements ModuleServiceInterface
 {
+    public function __construct(ModuleRepository $repository)
+    {
+        parent::__construct($repository);
+    }
+
     public function getAll(): Collection
     {
-        return Module::all();
+        return $this->repository->all();
     }
 
     public function getById(string $id): Module
     {
-        return Module::findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Module
     {
-        return Module::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Module
     {
-        $record = Module::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Module::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

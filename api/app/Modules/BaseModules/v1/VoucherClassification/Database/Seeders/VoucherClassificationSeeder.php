@@ -11,11 +11,10 @@ class VoucherClassificationSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::connection('tenant')->table('voucher_classifications')->delete();
-
+        $connection = DB::connection('company');
         $typeUuidByCode = VoucherType::query()
-            ->whereIn('code', ['PAYM', 'PURC', 'DLNT'])
-            ->pluck('id', 'code');
+            ->pluck('id', 'code')
+            ->all();
 
         $rows = [
             [
@@ -64,18 +63,80 @@ class VoucherClassificationSeeder extends Seeder
 
         foreach ($rows as $row) {
             $voucherTypeId = $typeUuidByCode[$row['voucher_type_code']] ?? null;
+
             if ($voucherTypeId === null) {
                 continue;
             }
 
-            DB::connection('tenant')->table('voucher_classifications')->insert([
+            $exists = $connection->table('voucher_classifications')->where('code', $row['code'])->exists();
+
+            if ($exists) {
+                $connection->table('voucher_classifications')->where('code', $row['code'])->update([
+                    'name' => $row['name'],
+                    'description' => $row['description'],
+                    'status' => 'active',
+                    'voucher_type_id' => $voucherTypeId,
+                    'rules' => json_encode($row['rules']),
+                    'company_id' => null,
+                    'is_active' => true,
+                    'updated_at' => now(),
+                ]);
+            } else {
+                $connection->table('voucher_classifications')->insert([
+                    'id' => (string) Str::uuid(),
+                    'name' => $row['name'],
+                    'code' => $row['code'],
+                    'description' => $row['description'],
+                    'status' => 'active',
+                    'voucher_type_id' => $voucherTypeId,
+                    'rules' => json_encode($row['rules']),
+                    'company_id' => null,
+                    'is_default' => false,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        $classifiedTypeIds = $connection->table('voucher_classifications')
+            ->pluck('voucher_type_id')
+            ->all();
+
+        $defaultByType = $connection->table('voucher_classifications')
+            ->where('is_default', true)
+            ->pluck('voucher_type_id')
+            ->all();
+
+        foreach (VoucherType::query()->orderBy('name')->get() as $voucherType) {
+            if (in_array($voucherType->id, $classifiedTypeIds, true)) {
+                if (! in_array($voucherType->id, $defaultByType, true)) {
+                    $connection->table('voucher_classifications')
+                        ->where('voucher_type_id', $voucherType->id)
+                        ->orderBy('created_at')
+                        ->limit(1)
+                        ->update(['is_default' => true, 'updated_at' => now()]);
+                }
+
+                continue;
+            }
+
+            $code = strtoupper((string) ($voucherType->code ?: Str::slug($voucherType->name, '_')));
+            $code = trim($code, '_') ?: 'TYPE';
+            $classificationCode = substr($code, 0, 40).'-STD';
+            $classificationName = substr($voucherType->name.' Standard', 0, 255);
+
+            $connection->table('voucher_classifications')->insert([
                 'id' => (string) Str::uuid(),
-                'name' => $row['name'],
-                'code' => $row['code'],
-                'description' => $row['description'],
+                'name' => $classificationName,
+                'code' => $classificationCode,
+                'description' => 'Standard classification for '.$voucherType->name,
                 'status' => 'active',
-                'voucher_type_id' => $voucherTypeId,
-                'rules' => json_encode($row['rules']),
+                'voucher_type_id' => $voucherType->id,
+                'rules' => json_encode([]),
+                'company_id' => null,
+                'is_default' => true,
+                'is_active' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

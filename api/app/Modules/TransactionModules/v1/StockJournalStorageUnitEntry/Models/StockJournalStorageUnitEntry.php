@@ -2,6 +2,7 @@
 
 namespace App\Modules\TransactionModules\v1\StockJournalStorageUnitEntry\Models;
 
+use App\Enums\MovementType;
 use App\Modules\BaseModules\v1\StockItem\Models\StockItem;
 use App\Modules\BaseModules\v1\StorageUnit\Models\StorageUnit;
 use App\Modules\TransactionModules\v1\StockJournalEntry\Models\StockJournalEntry;
@@ -21,8 +22,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'mfg_date',
     'expiry_date',
     'serial_no',
+    'item_batch_id',
     'actual_quantity',
     'billing_quantity',
+    'billed_quantity',
     'rate',
     'discount_percentage',
     'discount',
@@ -49,6 +52,7 @@ class StockJournalStorageUnitEntry extends TenantTransactionBaseModel
             'expiry_date' => 'date',
             'actual_quantity' => 'decimal:4',
             'billing_quantity' => 'decimal:4',
+            'billed_quantity' => 'decimal:4',
             'rate' => 'decimal:2',
             'discount_percentage' => 'decimal:2',
             'discount' => 'decimal:2',

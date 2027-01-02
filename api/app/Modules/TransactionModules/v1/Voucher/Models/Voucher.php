@@ -3,6 +3,7 @@
 namespace App\Modules\TransactionModules\v1\Voucher\Models;
 
 use App\Modules\BaseModules\v1\FiscalYear\Models\FiscalYear;
+use App\Modules\BaseModules\v1\VoucherConfig\Models\VoucherClass;
 use App\Modules\BaseModules\v1\VoucherType\Models\VoucherType;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\TransactionModules\v1\StockJournal\Models\StockJournal;
@@ -27,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'reference_no',
     'reference_date',
     'voucher_type_id',
+    'voucher_class_id',
     'remarks',
     'status',
     'fiscal_year_id',
@@ -37,6 +39,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'is_optional',
     'effects_account',
     'effects_stock',
+    'classification_id',
+    'party_ledger_id',
+    'total_amount',
+    'is_cancelled',
 ])]
 #[Hidden([])]
 class Voucher extends TenantTransactionBaseModel
@@ -57,6 +63,7 @@ class Voucher extends TenantTransactionBaseModel
             'is_optional' => 'boolean',
             'effects_account' => 'boolean',
             'effects_stock' => 'boolean',
+            'is_cancelled' => 'boolean',
         ];
     }
 
@@ -79,6 +86,11 @@ class Voucher extends TenantTransactionBaseModel
     public function voucher_type(): BelongsTo
     {
         return $this->belongsTo(VoucherType::class);
+    }
+
+    public function voucher_class(): BelongsTo
+    {
+        return $this->belongsTo(VoucherClass::class, 'voucher_class_id');
     }
 
     public function company(): BelongsTo

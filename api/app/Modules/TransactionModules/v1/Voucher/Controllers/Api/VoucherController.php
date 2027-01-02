@@ -5,31 +5,32 @@ namespace App\Modules\TransactionModules\v1\Voucher\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
-use App\Modules\TransactionModules\v1\Voucher\Contracts\VoucherServiceInterface;
+use App\Modules\TransactionModules\v1\Voucher\Facades\VoucherFacade;
 use App\Modules\TransactionModules\v1\Voucher\Requests\VoucherRequest;
 use App\Modules\TransactionModules\v1\Voucher\Resources\VoucherCollection;
 use App\Modules\TransactionModules\v1\Voucher\Resources\VoucherPrintResource;
 use App\Modules\TransactionModules\v1\Voucher\Resources\VoucherResource;
 use App\Traits\ApiResponseTrait;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class VoucherController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected VoucherServiceInterface $service) {}
-
-    public function index(): SuccessCollection
+    public function index(Request $request): SuccessCollection
     {
-        $data = $this->service->getAll();
+        $data = $request->filled('voucherTypeId')
+            ? VoucherFacade::getByVoucherType((string) $request->query('voucherTypeId'))
+            : ($request->filled('module')
+                ? VoucherFacade::getByModule((string) $request->query('module'))
+                : VoucherFacade::getAll());
 
-        // dd($data);
         return new VoucherCollection($data);
     }
 
     public function show(string $id): SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = VoucherFacade::getById($id);
 
         return new VoucherResource($data);
     }
@@ -37,7 +38,7 @@ class VoucherController extends Controller
     public function store(VoucherRequest $request): SuccessResource
     {
 
-        $data = $this->service->store($request->validated());
+        $data = VoucherFacade::store($request->validated());
 
         return new VoucherResource($data, $messages = 'Voucher created successfully');
     }
@@ -45,26 +46,43 @@ class VoucherController extends Controller
     public function update(VoucherRequest $request, string $id): SuccessResource
     {
         // dd($id, $request->validated());
-        $data = $this->service->update($request->validated(), $id);
+        $data = VoucherFacade::update($request->validated(), $id);
 
         return new VoucherResource($data, $messages = 'Voucher updated successfully');
     }
 
-    public function destroy(string $id): JsonResponse
+    public function openingStockVoucherType(): SuccessResource
     {
+        return new SuccessResource(VoucherFacade::getOpeningStockVoucherType(), 'Opening stock voucher type retrieved successfully');
+    }
 
-        $result = $this->service->delete($id);
+    public function openingStockStatus(): SuccessResource
+    {
+        return new SuccessResource(VoucherFacade::getOpeningStockStatus(), 'Opening stock status retrieved successfully');
+    }
 
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Voucher deleted successfully' : 'Voucher not found',
-        ]);
+    public function previousYearClosingStock(): SuccessResource
+    {
+        return new SuccessResource(VoucherFacade::getPreviousYearClosingStock(), 'Previous year closing stock retrieved successfully');
+    }
+
+    public function stockMovements(Request $request): SuccessCollection
+    {
+        $filters = $request->only(['voucher_type_id', 'voucher_code', 'from', 'to', 'stock_item_id', 'limit']);
+
+        return new SuccessCollection(VoucherFacade::stockMovements($filters));
+    }
+
+    public function destroy(string $id): SuccessResource
+    {
+        $result = VoucherFacade::delete($id);
+
+        return new SuccessResource(null, $result ? 'Voucher deleted successfully' : 'Voucher not found', $result ? 200 : 404);
     }
 
     public function print(string $id): SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = VoucherFacade::getById($id);
 
         return new VoucherPrintResource($data);
     }

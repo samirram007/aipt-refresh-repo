@@ -1,14 +1,12 @@
 import { Button } from '@aipt/shared/components/ui/button'
 import { useAuthSafe } from './use-auth-safe'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { Home, LayoutGrid, LifeBuoy, LogIn, LogOut, Undo2 } from '@aipt/shared/ui/icons'
+import { Home, LogIn, LogOut, Undo2 } from '@aipt/shared/ui/icons'
 import { useState, type ReactNode } from 'react'
 
 interface ErrorActionsProps {
   /** Extra context action rendered right after the primary CTA (e.g. Retry). */
   extra?: ReactNode
-  /** Show "Browse Shortcuts" (used by the 404 page). */
-  showShortcuts?: boolean
 }
 
 /**
@@ -17,10 +15,7 @@ interface ErrorActionsProps {
  * sign out (when signed in) and the help center — plus page-specific
  * extras like Retry or Browse Shortcuts.
  */
-export function ErrorActions({
-  extra,
-  showShortcuts = false,
-}: ErrorActionsProps) {
+export function ErrorActions({ extra }: ErrorActionsProps) {
   const { history } = useRouter()
   const navigate = useNavigate()
   const { isAuthenticated, logout } = useAuthSafe()
@@ -31,7 +26,7 @@ export function ErrorActions({
     setLoggingOut(true)
     try {
       await logout()
-      navigate({ to: '/sign-in' })
+      navigate({ to: '/login' })
     } finally {
       setLoggingOut(false)
     }
@@ -41,14 +36,14 @@ export function ErrorActions({
     <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
       {isAuthenticated ? (
         <Button asChild className="gap-2">
-          <Link to="/">
+          <Link to="/dashboard">
             <Home className="h-4 w-4" />
             Back to Dashboard
           </Link>
         </Button>
       ) : (
         <Button asChild className="gap-2">
-          <Link to="/sign-in">
+          <Link to="/login">
             <LogIn className="h-4 w-4" />
             Sign In
           </Link>
@@ -65,22 +60,6 @@ export function ErrorActions({
       >
         <Undo2 className="h-4 w-4" />
         Last Visited Page
-      </Button>
-
-      {showShortcuts && isAuthenticated && (
-        <Button asChild variant="outline" className="gap-2">
-          <Link to="/new-tab">
-            <LayoutGrid className="h-4 w-4" />
-            Browse Shortcuts
-          </Link>
-        </Button>
-      )}
-
-      <Button asChild variant="ghost" className="gap-2">
-        <Link to="/help-center">
-          <LifeBuoy className="h-4 w-4" />
-          Help Center
-        </Link>
       </Button>
 
       {isAuthenticated && (

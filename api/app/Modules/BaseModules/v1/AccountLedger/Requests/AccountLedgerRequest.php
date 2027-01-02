@@ -20,6 +20,8 @@ class AccountLedgerRequest extends FormRequest
             'description' => ['sometimes'],
             'status' => ['sometimes'],
             'icon' => ['sometimes'],
+            'ledgerable_id' => ['sometimes', 'nullable', 'uuid'],
+            'ledgerable_type' => ['sometimes', 'nullable', 'string'],
         ];
 
         // For update requests, make validation more flexible

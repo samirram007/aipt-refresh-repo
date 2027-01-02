@@ -17,5 +17,5 @@ interface VoucherNoServiceInterface
 
     public function delete(string $id): bool;
 
-    public function getVoucherNo(int $voucher_type_id, int $company_id, int $branch_id, int $fiscal_year_id): ?string;
+    public function getVoucherNo(string $voucher_type_id, string $company_id, string $fiscal_year_id, ?string $branch_id = null): ?string;
 }

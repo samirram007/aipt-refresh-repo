@@ -15,7 +15,7 @@ class TenantContext
         public readonly ?string $companyDatabaseId = null,
         public readonly ?string $database = null,
         public readonly string $schema = 'public',
-        public readonly string $connection = 'tenant',
+        public readonly string $connection = 'company',
     ) {}
 
     public static function fromRequest(Request $request): self
@@ -27,12 +27,13 @@ class TenantContext
         }
 
         $user = $request->user();
+
         if (! $user) {
             abort(401, 'Unauthenticated.');
         }
 
         return new self(
-            tenantId: (string) ($user->tenantId ?? ''),
+            tenantId: (string) ($user->id ?? ''),
             companyId: $request->header('X-Company-Id') ?: null,
             userId: (string) $user->getKey(),
             role: (string) $user->role,

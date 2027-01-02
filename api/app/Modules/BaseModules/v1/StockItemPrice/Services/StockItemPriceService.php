@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\StockItemPrice\Services;
 
 use App\Modules\BaseModules\v1\StockItemPrice\Contracts\StockItemPriceServiceInterface;
 use App\Modules\BaseModules\v1\StockItemPrice\Models\StockItemPrice;
+use App\Modules\BaseModules\v1\StockItemPrice\Repositories\StockItemPriceRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class StockItemPriceService implements StockItemPriceServiceInterface
+class StockItemPriceService extends BaseService implements StockItemPriceServiceInterface
 {
-    protected $resource = [];
+    public function __construct(StockItemPriceRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return StockItemPrice::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?StockItemPrice
     {
-        return StockItemPrice::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): StockItemPrice
     {
-        return StockItemPrice::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): StockItemPrice
     {
-        $record = StockItemPrice::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = StockItemPrice::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

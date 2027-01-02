@@ -59,14 +59,14 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
-        'tenant' => [
-            'driver' => env('DB_TENANT_DRIVER', 'pgsql'),
-            'url' => env('DB_TENANT_URL'),
-            'host' => env('DB_TENANT_HOST', '127.0.0.1'),
-            'port' => env('DB_TENANT_PORT', '5432'),
-            'database' => env('DB_TENANT_DATABASE', 'erp_central'),
-            'username' => env('DB_TENANT_USERNAME', 'root'),
-            'password' => env('DB_TENANT_PASSWORD', ''),
+        'company' => [
+            'driver' => env('DB_COMPANY_DRIVER', env('DB_TENANT_DRIVER', 'pgsql')),
+            'url' => env('DB_COMPANY_URL', env('DB_TENANT_URL')),
+            'host' => env('DB_COMPANY_HOST', env('DB_TENANT_HOST', '127.0.0.1')),
+            'port' => env('DB_COMPANY_PORT', env('DB_TENANT_PORT', '5432')),
+            'database' => env('DB_COMPANY_DATABASE', env('DB_TENANT_DATABASE', 'erp_central')),
+            'username' => env('DB_COMPANY_USERNAME', env('DB_TENANT_USERNAME', 'root')),
+            'password' => env('DB_COMPANY_PASSWORD', env('DB_TENANT_PASSWORD', '')),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,

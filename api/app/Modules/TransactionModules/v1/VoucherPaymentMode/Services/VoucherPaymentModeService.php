@@ -4,39 +4,39 @@ namespace App\Modules\TransactionModules\v1\VoucherPaymentMode\Services;
 
 use App\Modules\TransactionModules\v1\VoucherPaymentMode\Contracts\VoucherPaymentModeServiceInterface;
 use App\Modules\TransactionModules\v1\VoucherPaymentMode\Models\VoucherPaymentMode;
+use App\Modules\TransactionModules\v1\VoucherPaymentMode\Repositories\VoucherPaymentModeRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class VoucherPaymentModeService implements VoucherPaymentModeServiceInterface
+class VoucherPaymentModeService extends BaseService implements VoucherPaymentModeServiceInterface
 {
-    protected $resource = [];
+    public function __construct(VoucherPaymentModeRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return VoucherPaymentMode::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?VoucherPaymentMode
     {
-        return VoucherPaymentMode::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): VoucherPaymentMode
     {
-        return VoucherPaymentMode::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): VoucherPaymentMode
     {
-        $record = VoucherPaymentMode::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = VoucherPaymentMode::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

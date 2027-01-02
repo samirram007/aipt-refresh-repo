@@ -30,7 +30,7 @@ class VoucherConfigFlowTest extends TestCase
     {
         parent::setUp();
 
-        Artisan::call('migrate', ['--database' => 'tenant', '--path' => 'database/module_migrations/master', '--force' => true]);
+        Artisan::call('migrate', ['--database' => 'company', '--path' => 'database/module_migrations/master', '--force' => true]);
         Artisan::call('migrate', ['--database' => 'central', '--path' => 'database/migrations', '--force' => true]);
     }
 
@@ -391,7 +391,7 @@ class VoucherConfigFlowTest extends TestCase
         $this->assertDatabaseHas('voucher_numbering_audit_logs', [
             'allocation_id' => $manual['allocation']->id,
             'action' => 'number_allocated_manually',
-        ], 'tenant');
+        ], 'company');
     }
 
     public function test_numbering_series_selection_is_deterministic_for_branch(): void

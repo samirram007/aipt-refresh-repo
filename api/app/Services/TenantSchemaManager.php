@@ -31,7 +31,7 @@ class TenantSchemaManager
         $candidate = $base;
         $counter = 1;
 
-        while (DB::connection('tenant')->table('fiscal_years')->where('company_id', $companyId)->where('schema_name', $candidate)->exists()) {
+        while (DB::connection('company')->table('fiscal_years')->where('company_id', $companyId)->where('schema_name', $candidate)->exists()) {
             $counter++;
             $candidate = substr($base, 0, 55).'_'.$counter;
         }
@@ -50,22 +50,22 @@ class TenantSchemaManager
     {
         $this->assertValidSchema($schema);
 
-        $driver = config('database.connections.tenant.driver');
+        $driver = config('database.connections.company.driver');
 
         if ($driver === 'pgsql') {
-            $previous = (string) config('database.connections.tenant.search_path', 'public');
+            $previous = (string) config('database.connections.company.search_path', 'public');
 
-            $connection = DB::connection('tenant');
+            $connection = DB::connection('company');
             $connection->statement('CREATE SCHEMA IF NOT EXISTS "'.$schema.'"');
 
-            Config::set('database.connections.tenant.search_path', $schema.', public');
-            DB::purge('tenant');
+            Config::set('database.connections.company.search_path', $schema.', public');
+            DB::purge('company');
 
             try {
                 $this->runFiscalMigrations();
             } finally {
-                Config::set('database.connections.tenant.search_path', $previous);
-                DB::purge('tenant');
+                Config::set('database.connections.company.search_path', $previous);
+                DB::purge('company');
             }
 
             return;
@@ -83,7 +83,7 @@ class TenantSchemaManager
         }
 
         $exitCode = Artisan::call('migrate', [
-            '--database' => 'tenant',
+            '--database' => 'company',
             '--path' => $relativePath,
             '--force' => true,
         ]);

@@ -55,9 +55,15 @@ class VoucherNumberingService
         $this->validateSeriesPayload($data);
         $this->assertAllowed('reset_frequency', $data['reset_frequency'] ?? 'financial_year', 'reset_frequencies');
 
+        $seriesCode = strtoupper(trim((string) ($data['series_code'] ?? '')));
+
         $series = isset($data['id'])
             ? VoucherNumberingSeries::query()->where('voucher_class_id', $voucherClass->id)->findOrFail($data['id'])
-            : new VoucherNumberingSeries(['voucher_class_id' => $voucherClass->id]);
+            : VoucherNumberingSeries::query()
+                ->where('voucher_class_id', $voucherClass->id)
+                ->where('series_code', $seriesCode)
+                ->first()
+                ?? new VoucherNumberingSeries(['voucher_class_id' => $voucherClass->id]);
 
         if (! $series->exists) {
             $series->fill([

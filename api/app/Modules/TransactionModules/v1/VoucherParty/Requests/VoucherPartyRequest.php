@@ -14,17 +14,17 @@ class VoucherPartyRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'voucher_id' => ['required', 'numeric', 'exists:vouchers,id'],
+            'voucher_id' => ['required', 'string', 'exists:vouchers,id'],
             'name' => ['required', 'string', 'max:255'],
             'mailing_name' => ['sometimes', 'required', 'string', 'max:255'],
             'line1' => ['sometimes', 'nullable', 'string', 'max:500'],
             'line2' => ['sometimes', 'nullable', 'string', 'max:500'],
             'line3' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'state_id' => ['sometimes', 'required', 'uuid', 'exists:states,id'],
-            'country_id' => ['sometimes', 'required', 'uuid', 'exists:countries,id'],
-            'gst_registration_type_id' => ['sometimes', 'required', 'uuid', 'exists:gst_registration_types,id'],
+            'state_id' => ['sometimes', 'nullable', 'string'],
+            'country_id' => ['sometimes', 'nullable', 'string'],
+            'gst_registration_type_id' => ['sometimes', 'nullable', 'string'],
             'gstin' => ['sometimes', 'nullable', 'string', 'max:15'],
-            'place_of_supply_state_id' => ['sometimes', 'nullable', 'uuid', 'exists:states,id'],
+            'place_of_supply_state_id' => ['sometimes', 'nullable', 'string'],
 
         ];
 

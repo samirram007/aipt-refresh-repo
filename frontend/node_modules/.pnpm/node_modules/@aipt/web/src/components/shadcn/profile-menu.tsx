@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { API, Modal, toast } from '@aipt/shared'
+import { API, Modal, resolveAssetUrl, toast } from '@aipt/shared'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,6 +9,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from '@/components/shadcn/ui/dropdown-menu'
+import { ChangeBackgroundModal } from '@/components/ChangeBackgroundModal'
 import { useAuth } from '@/lib/authProvider'
 
 function initials(name?: string | null) {
@@ -24,14 +25,16 @@ export function ProfileMenu() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [passwordOpen, setPasswordOpen] = useState(false)
+  const [backgroundOpen, setBackgroundOpen] = useState(false)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const unavailable = (title: string) => {
-    toast.info(title, 'This option is not available yet.')
+  const openPasswordModal = () => {
+    setError('')
+    setPasswordOpen(true)
   }
 
   async function handleChangePassword(event: React.FormEvent) {
@@ -65,19 +68,21 @@ export function ProfileMenu() {
     const onKeyDown = (event: KeyboardEvent) => {
       const mod = event.metaKey || event.ctrlKey
       if (!mod) return
+      const target = event.target as HTMLElement | null
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
       const key = event.key.toLowerCase()
 
       if (event.shiftKey && key === 'p') {
         event.preventDefault()
-        navigate({ to: '/settings' })
+        navigate({ to: '/profile' })
       }
       if (event.shiftKey && key === 'b') {
         event.preventDefault()
-        toast.info('Change background', 'This option is not available yet.')
+        setBackgroundOpen(true)
       }
       if (event.shiftKey && key === 'd') {
         event.preventDefault()
-        toast.info('Change password', 'This option is not available yet.')
+        openPasswordModal()
       }
       if (!event.shiftKey && key === 's') {
         event.preventDefault()
@@ -93,51 +98,66 @@ export function ProfileMenu() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [logout, navigate])
 
+  const avatarUrl = resolveAssetUrl(user?.avatarUrl)
+
   return (
     <>
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary/80 focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground outline-none transition-colors hover:bg-primary/80 focus-visible:ring-2 focus-visible:ring-ring"
         aria-label="Open profile menu"
       >
-        {initials(user?.name)}
+        {avatarUrl ? (
+          <img src={avatarUrl} alt={user?.name ?? 'Profile image'} className="size-8 object-cover" />
+        ) : (
+          initials(user?.name)
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         sideOffset={8}
         className="w-64 border border-border bg-popover p-1.5 shadow-xl"
       >
-        <div className="px-2.5 py-2">
+        <div className="flex items-center gap-2.5 px-2.5 py-2">
+          <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={user?.name ?? 'Profile image'} className="size-9 object-cover" />
+            ) : (
+              initials(user?.name)
+            )}
+          </div>
+          <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-foreground">
             {user?.name ?? 'Admin User'}
           </p>
           <p className="truncate text-xs text-muted-foreground">
             {user?.email ?? 'No email'}
           </p>
+          </div>
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="px-2.5 py-2"
-          onClick={() => navigate({ to: '/settings' })}
+          onClick={() => navigate({ to: '/profile' })}
         >
           Profile
           <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem
           className="px-2.5 py-2"
-          onClick={() => unavailable('Change background')}
+          onClick={() => setBackgroundOpen(true)}
         >
           Change Background
           <DropdownMenuShortcut>⇧⌘B</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem
           className="px-2.5 py-2"
-          onClick={() => setPasswordOpen(true)}
+          onClick={openPasswordModal}
         >
           Change Password
           <DropdownMenuShortcut>⇧⌘D</DropdownMenuShortcut>
         </DropdownMenuItem>
-        <DropdownMenuItem className="px-2.5 py-2" onClick={() => unavailable('FAQs')}>
+        <DropdownMenuItem className="px-2.5 py-2" onClick={() => navigate({ to: '/faqs' })}>
           FAQs
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -148,13 +168,13 @@ export function ProfileMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem
           className="px-2.5 py-2"
-          onClick={() => unavailable('Support tickets')}
+          onClick={() => navigate({ to: '/support' })}
         >
           Support Tickets
         </DropdownMenuItem>
         <DropdownMenuItem
           className="px-2.5 py-2"
-          onClick={() => unavailable('Help center')}
+          onClick={() => navigate({ to: '/help' })}
         >
           Help Center
         </DropdownMenuItem>
@@ -180,7 +200,7 @@ export function ProfileMenu() {
           Current password
           <input
             type="password"
-            style={{ padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '6px' }}
+            className="rounded-lg border border-border bg-background px-3 py-2 text-foreground outline-none focus:border-ring"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             required
@@ -190,9 +210,10 @@ export function ProfileMenu() {
           New password
           <input
             type="password"
-            style={{ padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '6px' }}
+            className="rounded-lg border border-border bg-background px-3 py-2 text-foreground outline-none focus:border-ring"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
+            minLength={6}
             required
           />
         </label>
@@ -200,9 +221,10 @@ export function ProfileMenu() {
           Confirm new password
           <input
             type="password"
-            style={{ padding: '0.5rem', border: '1px solid #d1d5db', borderRadius: '6px' }}
+            className="rounded-lg border border-border bg-background px-3 py-2 text-foreground outline-none focus:border-ring"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
+            minLength={6}
             required
           />
         </label>
@@ -217,6 +239,8 @@ export function ProfileMenu() {
         </div>
       </form>
     </Modal>
+
+    <ChangeBackgroundModal isOpen={backgroundOpen} onClose={() => setBackgroundOpen(false)} />
     </>
   )
 }

@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\Grade\Services;
 
 use App\Modules\BaseModules\v1\Grade\Contracts\GradeServiceInterface;
 use App\Modules\BaseModules\v1\Grade\Models\Grade;
+use App\Modules\BaseModules\v1\Grade\Repositories\GradeRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class GradeService implements GradeServiceInterface
+class GradeService extends BaseService implements GradeServiceInterface
 {
-    protected $resource = [];
+    public function __construct(GradeRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return Grade::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?Grade
     {
-        return Grade::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Grade
     {
-        return Grade::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Grade
     {
-        $record = Grade::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Grade::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

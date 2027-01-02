@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'description',
     'status',
     'action',
+    'icon',
 
 ])]
 #[Hidden([])]

@@ -31,6 +31,9 @@ class VoucherEntry extends TenantTransactionBaseModel
         return [
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
+            'entry_order' => 'integer',
+            'debit' => 'decimal:2',
+            'credit' => 'decimal:2',
         ];
     }
 

@@ -3,14 +3,11 @@
 namespace App\Modules\BaseModules\v1\Document\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\BaseModules\v1\Document\Contracts\DocumentServiceInterface;
-use App\Modules\BaseModules\v1\Document\Models\Document;
+use App\Modules\BaseModules\v1\Document\Facades\DocumentFacade;
 use App\Modules\BaseModules\v1\Document\Requests\DocumentRequest;
 use App\Modules\BaseModules\v1\Document\Requests\DocumentUploadRequest;
 use App\Modules\BaseModules\v1\Document\Requests\UpdateDocumentStatusRequest;
 use App\Modules\BaseModules\v1\Document\Resources\DocumentResource;
-use App\Modules\BaseModules\v1\Document\Support\DocumentMeta;
-use App\Modules\BaseModules\v1\User\Models\User;
 use App\Support\TenantContext;
 use App\Support\TenantStorage;
 use Illuminate\Http\JsonResponse;
@@ -19,8 +16,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController extends Controller
 {
-    public function __construct(protected DocumentServiceInterface $service) {}
-
     public function index(Request $request): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
@@ -38,7 +33,7 @@ class DocumentController extends Controller
             'perPage' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $result = $this->service->list($context, $filters);
+        $result = DocumentFacade::list($context, $filters);
 
         return response()->json([
             'status' => true,
@@ -49,13 +44,15 @@ class DocumentController extends Controller
         ]);
     }
 
-    public function meta(): JsonResponse
+    public function meta(Request $request): JsonResponse
     {
+        $context = TenantContext::fromRequest($request);
+
         return response()->json([
             'status' => true,
             'code' => 200,
             'message' => 'Document metadata fetched successfully',
-            'data' => DocumentMeta::toArray(),
+            'data' => DocumentFacade::meta($context),
         ]);
     }
 
@@ -64,25 +61,7 @@ class DocumentController extends Controller
         $context = TenantContext::fromRequest($request);
         $search = (string) $request->query('search', '');
 
-        $users = User::query()
-            ->where('company_id', $context->tenantId)
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($where) use ($search) {
-                    $where->where('name', 'like', '%'.$search.'%')
-                        ->orWhere('email', 'like', '%'.$search.'%');
-                });
-            })
-            ->orderBy('name')
-            ->limit(50)
-            ->get()
-            ->map(static fn (User $user) => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-            ])
-            ->values()
-            ->all();
+        $users = DocumentFacade::shareableUsers($context, $search);
 
         return response()->json([
             'status' => true,
@@ -95,7 +74,7 @@ class DocumentController extends Controller
     public function show(Request $request, string $documentId): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $document = $this->service->getById($context, $documentId);
+        $document = DocumentFacade::getById($context, $documentId);
 
         return $this->itemResponse($document, 'Document fetched successfully');
     }
@@ -103,7 +82,7 @@ class DocumentController extends Controller
     public function store(DocumentRequest $request): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $document = $this->service->store($context, $request->validated(), $request->file('file'));
+        $document = DocumentFacade::store($context, $request->validated(), $request->file('file'));
 
         return $this->itemResponse($document, 'Document created successfully', 201);
     }
@@ -111,7 +90,7 @@ class DocumentController extends Controller
     public function update(DocumentRequest $request, string $documentId): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $document = $this->service->update($context, $documentId, $request->validated(), $request->file('file'));
+        $document = DocumentFacade::update($context, $documentId, $request->validated(), $request->file('file'));
 
         return $this->itemResponse($document, 'Document updated successfully');
     }
@@ -119,7 +98,7 @@ class DocumentController extends Controller
     public function uploadFile(DocumentUploadRequest $request, string $documentId): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $document = $this->service->uploadFile($context, $documentId, $request->file('file'));
+        $document = DocumentFacade::uploadFile($context, $documentId, $request->file('file'));
 
         return $this->itemResponse($document, 'Document file uploaded successfully');
     }
@@ -127,7 +106,7 @@ class DocumentController extends Controller
     public function changeStatus(UpdateDocumentStatusRequest $request, string $documentId): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $document = $this->service->changeStatus($context, $documentId, (string) $request->validated('documentStatus'));
+        $document = DocumentFacade::changeStatus($context, $documentId, (string) $request->validated('documentStatus'));
 
         return $this->itemResponse($document, 'Document status updated successfully');
     }
@@ -135,7 +114,7 @@ class DocumentController extends Controller
     public function download(Request $request, string $documentId): StreamedResponse
     {
         $context = TenantContext::fromRequest($request);
-        $result = $this->service->download($context, $documentId);
+        $result = DocumentFacade::download($context, $documentId);
         TenantStorage::configure($context->tenantId);
 
         return TenantStorage::disk()->download($result['path'], $result['name']);
@@ -144,7 +123,7 @@ class DocumentController extends Controller
     public function destroy(Request $request, string $documentId): JsonResponse
     {
         $context = TenantContext::fromRequest($request);
-        $result = $this->service->delete($context, $documentId);
+        $result = DocumentFacade::delete($context, $documentId);
 
         return response()->json([
             'status' => $result,
@@ -153,7 +132,7 @@ class DocumentController extends Controller
         ]);
     }
 
-    private function itemResponse(Document $document, string $message, int $code = 200): JsonResponse
+    private function itemResponse(mixed $document, string $message, int $code = 200): JsonResponse
     {
         return response()->json([
             'status' => true,

@@ -2,6 +2,7 @@
 
 namespace App\Modules\BaseModules\v1\Agent\Models;
 
+use App\Modules\BaseModules\v1\AccountLedger\Models\AccountLedger;
 use App\Modules\BaseModules\v1\Address\Models\Address;
 use App\Modules\BaseModules\v1\User\Models\UserAccount;
 use App\Support\TenantBaseModel;
@@ -40,5 +41,10 @@ class Agent extends TenantBaseModel
     public function addresses()
     {
         return $this->morphMany(Address::class, 'addressable');
+    }
+
+    public function account_ledger()
+    {
+        return $this->morphOne(AccountLedger::class, 'ledgerable');
     }
 }

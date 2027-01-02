@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\BaseModules\v1\Auth\Providers\AuthServiceProvider;
+use App\Modules\BaseModules\v1\VoucherConfig\Providers\VoucherConfigServiceProvider;
 use App\Modules\CentralModule\v1\Platform\Providers\PlatformServiceProvider;
 use App\Modules\CRMModule\v1\CRM\Providers\CRMServiceProvider;
 use App\Modules\TransactionModules\v1\ERP\Providers\ERPServiceProvider;
@@ -14,6 +15,7 @@ return [
     AuditServiceProvider::class,
     ModuleServiceLoader::class,
     AuthServiceProvider::class,
+    VoucherConfigServiceProvider::class,
     CRMServiceProvider::class,
     ERPServiceProvider::class,
     IntegrationServiceProvider::class,

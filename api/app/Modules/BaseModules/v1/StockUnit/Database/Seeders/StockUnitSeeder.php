@@ -110,9 +110,9 @@ class StockUnitSeeder extends Seeder
         }
         unset($row);
 
-        DB::connection('tenant')->table('stock_units')->delete();
+        DB::connection('company')->table('stock_units')->delete();
         foreach (array_chunk($rows, 100) as $chunk) {
-            DB::connection('tenant')->table('stock_units')->insert($chunk);
+            DB::connection('company')->table('stock_units')->insert($chunk);
         }
 
     }

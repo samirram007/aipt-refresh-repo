@@ -13,7 +13,7 @@ class OutboxRecorder
      */
     public function record(EventEnvelope $event): void
     {
-        DB::connection('tenant')->table('integration_outbox')->insert($event->toOutboxRow());
+        DB::connection('company')->table('integration_outbox')->insert($event->toOutboxRow());
     }
 
     public function recordRaw(array $event): void

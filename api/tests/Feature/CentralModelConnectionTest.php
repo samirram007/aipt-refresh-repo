@@ -6,7 +6,6 @@ use App\Modules\CentralModule\v1\AppModule\Models\AppModule;
 use App\Modules\CentralModule\v1\AppModuleFeature\Models\AppModuleFeature;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
-use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\CompanyType\Models\CompanyType;
 use App\Modules\CentralModule\v1\Country\Models\Country;
 use App\Modules\CentralModule\v1\Currency\Models\Currency;
@@ -44,7 +43,6 @@ class CentralModelConnectionTest extends TestCase
             AppModuleFeature::class,
             Company::class,
             CompanyModule::class,
-            FiscalYearRegistry::class,
             PlatformCompany::class,
             CompanyType::class,
             Country::class,

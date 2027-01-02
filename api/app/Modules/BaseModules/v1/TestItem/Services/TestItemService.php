@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\TestItem\Services;
 
 use App\Modules\BaseModules\v1\TestItem\Contracts\TestItemServiceInterface;
 use App\Modules\BaseModules\v1\TestItem\Models\TestItem;
+use App\Modules\BaseModules\v1\TestItem\Repositories\TestItemRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class TestItemService implements TestItemServiceInterface
+class TestItemService extends BaseService implements TestItemServiceInterface
 {
-    protected $resource = [];
+    public function __construct(TestItemRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return TestItem::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?TestItem
     {
-        return TestItem::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): TestItem
     {
-        return TestItem::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): TestItem
     {
-        $record = TestItem::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = TestItem::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

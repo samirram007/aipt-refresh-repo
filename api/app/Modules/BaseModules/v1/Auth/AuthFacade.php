@@ -2,12 +2,13 @@
 
 namespace App\Modules\BaseModules\v1\Auth;
 
+use App\Modules\BaseModules\v1\Auth\Contracts\AuthInterface;
 use Illuminate\Support\Facades\Facade;
 
 class AuthFacade extends Facade
 {
-    protected static function getFacadeAccessor()
+    protected static function getFacadeAccessor(): string
     {
-        return 'auth.module.v1';
+        return AuthInterface::class;
     }
 }

@@ -10,26 +10,47 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BackupsRouteImport } from './routes/backups'
 import { Route as DocumentsRouteImport } from './routes/documents'
 import { Route as ErpRouteImport } from './routes/erp'
+import { Route as FaqsRouteImport } from './routes/faqs'
+import { Route as HelpRouteImport } from './routes/help'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TenantModulesRouteImport } from './routes/tenant-modules'
 import { Route as DocumentsIndexRouteImport } from './routes/documents/index'
 import { Route as DocumentsDocumentIdRouteImport } from './routes/documents/$documentId'
 import { Route as ErpIndexRouteImport } from './routes/erp/index'
+import { Route as ErpBatchesRouteImport } from './routes/erp/batches'
+import { Route as ErpConversionJournalRouteImport } from './routes/erp/conversion-journal'
+import { Route as ErpDeliveryNotesRouteImport } from './routes/erp/delivery-notes'
 import { Route as ErpItemsRouteImport } from './routes/erp/items'
+import { Route as ErpOpeningStockRouteImport } from './routes/erp/opening-stock'
 import { Route as ErpPartiesRouteImport } from './routes/erp/parties'
+import { Route as ErpPayrollRouteImport } from './routes/erp/payroll'
+import { Route as ErpReceiptNotesRouteImport } from './routes/erp/receipt-notes'
+import { Route as ErpStockMovementRouteImport } from './routes/erp/stock-movement'
+import { Route as ErpTaxationRouteImport } from './routes/erp/taxation'
+import { Route as ErpVoucherClassConfigurationRouteImport } from './routes/erp/voucher-class-configuration'
 import { Route as ErpVouchersRouteImport } from './routes/erp/vouchers'
 import { Route as ErpBaseIndexRouteImport } from './routes/erp/base/index'
 import { Route as ErpBaseModuleRouteImport } from './routes/erp/base/$module'
+import { Route as ErpVouchersIndexRouteImport } from './routes/erp/vouchers/index'
+import { Route as ErpVouchersVoucherIdRouteImport } from './routes/erp/vouchers/$voucherId'
+import { Route as ErpVouchersNewRouteImport } from './routes/erp/vouchers/new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BackupsRoute = BackupsRouteImport.update({
+  id: '/backups',
+  path: '/backups',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocumentsRoute = DocumentsRouteImport.update({
@@ -40,6 +61,16 @@ const DocumentsRoute = DocumentsRouteImport.update({
 const ErpRoute = ErpRouteImport.update({
   id: '/erp',
   path: '/erp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqsRoute = FaqsRouteImport.update({
+  id: '/faqs',
+  path: '/faqs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -67,6 +98,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TenantModulesRoute = TenantModulesRouteImport.update({
   id: '/tenant-modules',
   path: '/tenant-modules',
@@ -87,9 +123,29 @@ const ErpIndexRoute = ErpIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ErpRoute,
 } as any)
+const ErpBatchesRoute = ErpBatchesRouteImport.update({
+  id: '/batches',
+  path: '/batches',
+  getParentRoute: () => ErpRoute,
+} as any)
+const ErpConversionJournalRoute = ErpConversionJournalRouteImport.update({
+  id: '/conversion-journal',
+  path: '/conversion-journal',
+  getParentRoute: () => ErpRoute,
+} as any)
+const ErpDeliveryNotesRoute = ErpDeliveryNotesRouteImport.update({
+  id: '/delivery-notes',
+  path: '/delivery-notes',
+  getParentRoute: () => ErpRoute,
+} as any)
 const ErpItemsRoute = ErpItemsRouteImport.update({
   id: '/items',
   path: '/items',
+  getParentRoute: () => ErpRoute,
+} as any)
+const ErpOpeningStockRoute = ErpOpeningStockRouteImport.update({
+  id: '/opening-stock',
+  path: '/opening-stock',
   getParentRoute: () => ErpRoute,
 } as any)
 const ErpPartiesRoute = ErpPartiesRouteImport.update({
@@ -97,6 +153,32 @@ const ErpPartiesRoute = ErpPartiesRouteImport.update({
   path: '/parties',
   getParentRoute: () => ErpRoute,
 } as any)
+const ErpPayrollRoute = ErpPayrollRouteImport.update({
+  id: '/payroll',
+  path: '/payroll',
+  getParentRoute: () => ErpRoute,
+} as any)
+const ErpReceiptNotesRoute = ErpReceiptNotesRouteImport.update({
+  id: '/receipt-notes',
+  path: '/receipt-notes',
+  getParentRoute: () => ErpRoute,
+} as any)
+const ErpStockMovementRoute = ErpStockMovementRouteImport.update({
+  id: '/stock-movement',
+  path: '/stock-movement',
+  getParentRoute: () => ErpRoute,
+} as any)
+const ErpTaxationRoute = ErpTaxationRouteImport.update({
+  id: '/taxation',
+  path: '/taxation',
+  getParentRoute: () => ErpRoute,
+} as any)
+const ErpVoucherClassConfigurationRoute =
+  ErpVoucherClassConfigurationRouteImport.update({
+    id: '/voucher-class-configuration',
+    path: '/voucher-class-configuration',
+    getParentRoute: () => ErpRoute,
+  } as any)
 const ErpVouchersRoute = ErpVouchersRouteImport.update({
   id: '/vouchers',
   path: '/vouchers',
@@ -112,130 +194,243 @@ const ErpBaseModuleRoute = ErpBaseModuleRouteImport.update({
   path: '/base/$module',
   getParentRoute: () => ErpRoute,
 } as any)
+const ErpVouchersIndexRoute = ErpVouchersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ErpVouchersRoute,
+} as any)
+const ErpVouchersVoucherIdRoute = ErpVouchersVoucherIdRouteImport.update({
+  id: '/$voucherId',
+  path: '/$voucherId',
+  getParentRoute: () => ErpVouchersRoute,
+} as any)
+const ErpVouchersNewRoute = ErpVouchersNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => ErpVouchersRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/backups': typeof BackupsRoute
   '/documents': typeof DocumentsRouteWithChildren
   '/erp': typeof ErpRouteWithChildren
+  '/faqs': typeof FaqsRoute
+  '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
+  '/support': typeof SupportRoute
   '/tenant-modules': typeof TenantModulesRoute
   '/documents/$documentId': typeof DocumentsDocumentIdRoute
+  '/erp/batches': typeof ErpBatchesRoute
+  '/erp/conversion-journal': typeof ErpConversionJournalRoute
+  '/erp/delivery-notes': typeof ErpDeliveryNotesRoute
   '/erp/items': typeof ErpItemsRoute
+  '/erp/opening-stock': typeof ErpOpeningStockRoute
   '/erp/parties': typeof ErpPartiesRoute
-  '/erp/vouchers': typeof ErpVouchersRoute
+  '/erp/payroll': typeof ErpPayrollRoute
+  '/erp/receipt-notes': typeof ErpReceiptNotesRoute
+  '/erp/stock-movement': typeof ErpStockMovementRoute
+  '/erp/taxation': typeof ErpTaxationRoute
+  '/erp/voucher-class-configuration': typeof ErpVoucherClassConfigurationRoute
+  '/erp/vouchers': typeof ErpVouchersRouteWithChildren
   '/documents/': typeof DocumentsIndexRoute
   '/erp/': typeof ErpIndexRoute
   '/erp/base/$module': typeof ErpBaseModuleRoute
+  '/erp/vouchers/$voucherId': typeof ErpVouchersVoucherIdRoute
+  '/erp/vouchers/new': typeof ErpVouchersNewRoute
   '/erp/base/': typeof ErpBaseIndexRoute
+  '/erp/vouchers/': typeof ErpVouchersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/backups': typeof BackupsRoute
+  '/faqs': typeof FaqsRoute
+  '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
+  '/support': typeof SupportRoute
   '/tenant-modules': typeof TenantModulesRoute
   '/documents/$documentId': typeof DocumentsDocumentIdRoute
+  '/erp/batches': typeof ErpBatchesRoute
+  '/erp/conversion-journal': typeof ErpConversionJournalRoute
+  '/erp/delivery-notes': typeof ErpDeliveryNotesRoute
   '/erp/items': typeof ErpItemsRoute
+  '/erp/opening-stock': typeof ErpOpeningStockRoute
   '/erp/parties': typeof ErpPartiesRoute
-  '/erp/vouchers': typeof ErpVouchersRoute
+  '/erp/payroll': typeof ErpPayrollRoute
+  '/erp/receipt-notes': typeof ErpReceiptNotesRoute
+  '/erp/stock-movement': typeof ErpStockMovementRoute
+  '/erp/taxation': typeof ErpTaxationRoute
+  '/erp/voucher-class-configuration': typeof ErpVoucherClassConfigurationRoute
   '/documents': typeof DocumentsIndexRoute
   '/erp': typeof ErpIndexRoute
   '/erp/base/$module': typeof ErpBaseModuleRoute
+  '/erp/vouchers/$voucherId': typeof ErpVouchersVoucherIdRoute
+  '/erp/vouchers/new': typeof ErpVouchersNewRoute
   '/erp/base': typeof ErpBaseIndexRoute
+  '/erp/vouchers': typeof ErpVouchersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/backups': typeof BackupsRoute
   '/documents': typeof DocumentsRouteWithChildren
   '/erp': typeof ErpRouteWithChildren
+  '/faqs': typeof FaqsRoute
+  '/help': typeof HelpRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
+  '/support': typeof SupportRoute
   '/tenant-modules': typeof TenantModulesRoute
   '/documents/$documentId': typeof DocumentsDocumentIdRoute
+  '/erp/batches': typeof ErpBatchesRoute
+  '/erp/conversion-journal': typeof ErpConversionJournalRoute
+  '/erp/delivery-notes': typeof ErpDeliveryNotesRoute
   '/erp/items': typeof ErpItemsRoute
+  '/erp/opening-stock': typeof ErpOpeningStockRoute
   '/erp/parties': typeof ErpPartiesRoute
-  '/erp/vouchers': typeof ErpVouchersRoute
+  '/erp/payroll': typeof ErpPayrollRoute
+  '/erp/receipt-notes': typeof ErpReceiptNotesRoute
+  '/erp/stock-movement': typeof ErpStockMovementRoute
+  '/erp/taxation': typeof ErpTaxationRoute
+  '/erp/voucher-class-configuration': typeof ErpVoucherClassConfigurationRoute
+  '/erp/vouchers': typeof ErpVouchersRouteWithChildren
   '/documents/': typeof DocumentsIndexRoute
   '/erp/': typeof ErpIndexRoute
   '/erp/base/$module': typeof ErpBaseModuleRoute
+  '/erp/vouchers/$voucherId': typeof ErpVouchersVoucherIdRoute
+  '/erp/vouchers/new': typeof ErpVouchersNewRoute
   '/erp/base/': typeof ErpBaseIndexRoute
+  '/erp/vouchers/': typeof ErpVouchersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/backups'
     | '/documents'
     | '/erp'
+    | '/faqs'
+    | '/help'
     | '/login'
     | '/onboarding'
     | '/profile'
     | '/register'
     | '/settings'
+    | '/support'
     | '/tenant-modules'
     | '/documents/$documentId'
+    | '/erp/batches'
+    | '/erp/conversion-journal'
+    | '/erp/delivery-notes'
     | '/erp/items'
+    | '/erp/opening-stock'
     | '/erp/parties'
+    | '/erp/payroll'
+    | '/erp/receipt-notes'
+    | '/erp/stock-movement'
+    | '/erp/taxation'
+    | '/erp/voucher-class-configuration'
     | '/erp/vouchers'
     | '/documents/'
     | '/erp/'
     | '/erp/base/$module'
+    | '/erp/vouchers/$voucherId'
+    | '/erp/vouchers/new'
     | '/erp/base/'
+    | '/erp/vouchers/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/backups'
+    | '/faqs'
+    | '/help'
     | '/login'
     | '/onboarding'
     | '/profile'
     | '/register'
     | '/settings'
+    | '/support'
     | '/tenant-modules'
     | '/documents/$documentId'
+    | '/erp/batches'
+    | '/erp/conversion-journal'
+    | '/erp/delivery-notes'
     | '/erp/items'
+    | '/erp/opening-stock'
     | '/erp/parties'
-    | '/erp/vouchers'
+    | '/erp/payroll'
+    | '/erp/receipt-notes'
+    | '/erp/stock-movement'
+    | '/erp/taxation'
+    | '/erp/voucher-class-configuration'
     | '/documents'
     | '/erp'
     | '/erp/base/$module'
+    | '/erp/vouchers/$voucherId'
+    | '/erp/vouchers/new'
     | '/erp/base'
+    | '/erp/vouchers'
   id:
     | '__root__'
     | '/'
+    | '/backups'
     | '/documents'
     | '/erp'
+    | '/faqs'
+    | '/help'
     | '/login'
     | '/onboarding'
     | '/profile'
     | '/register'
     | '/settings'
+    | '/support'
     | '/tenant-modules'
     | '/documents/$documentId'
+    | '/erp/batches'
+    | '/erp/conversion-journal'
+    | '/erp/delivery-notes'
     | '/erp/items'
+    | '/erp/opening-stock'
     | '/erp/parties'
+    | '/erp/payroll'
+    | '/erp/receipt-notes'
+    | '/erp/stock-movement'
+    | '/erp/taxation'
+    | '/erp/voucher-class-configuration'
     | '/erp/vouchers'
     | '/documents/'
     | '/erp/'
     | '/erp/base/$module'
+    | '/erp/vouchers/$voucherId'
+    | '/erp/vouchers/new'
     | '/erp/base/'
+    | '/erp/vouchers/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BackupsRoute: typeof BackupsRoute
   DocumentsRoute: typeof DocumentsRouteWithChildren
   ErpRoute: typeof ErpRouteWithChildren
+  FaqsRoute: typeof FaqsRoute
+  HelpRoute: typeof HelpRoute
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
   SettingsRoute: typeof SettingsRoute
+  SupportRoute: typeof SupportRoute
   TenantModulesRoute: typeof TenantModulesRoute
 }
 
@@ -246,6 +441,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/backups': {
+      id: '/backups'
+      path: '/backups'
+      fullPath: '/backups'
+      preLoaderRoute: typeof BackupsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/documents': {
@@ -260,6 +462,20 @@ declare module '@tanstack/react-router' {
       path: '/erp'
       fullPath: '/erp'
       preLoaderRoute: typeof ErpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faqs': {
+      id: '/faqs'
+      path: '/faqs'
+      fullPath: '/faqs'
+      preLoaderRoute: typeof FaqsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -297,6 +513,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tenant-modules': {
       id: '/tenant-modules'
       path: '/tenant-modules'
@@ -325,6 +548,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ErpIndexRouteImport
       parentRoute: typeof ErpRoute
     }
+    '/erp/batches': {
+      id: '/erp/batches'
+      path: '/batches'
+      fullPath: '/erp/batches'
+      preLoaderRoute: typeof ErpBatchesRouteImport
+      parentRoute: typeof ErpRoute
+    }
+    '/erp/conversion-journal': {
+      id: '/erp/conversion-journal'
+      path: '/conversion-journal'
+      fullPath: '/erp/conversion-journal'
+      preLoaderRoute: typeof ErpConversionJournalRouteImport
+      parentRoute: typeof ErpRoute
+    }
+    '/erp/delivery-notes': {
+      id: '/erp/delivery-notes'
+      path: '/delivery-notes'
+      fullPath: '/erp/delivery-notes'
+      preLoaderRoute: typeof ErpDeliveryNotesRouteImport
+      parentRoute: typeof ErpRoute
+    }
     '/erp/items': {
       id: '/erp/items'
       path: '/items'
@@ -332,11 +576,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ErpItemsRouteImport
       parentRoute: typeof ErpRoute
     }
+    '/erp/opening-stock': {
+      id: '/erp/opening-stock'
+      path: '/opening-stock'
+      fullPath: '/erp/opening-stock'
+      preLoaderRoute: typeof ErpOpeningStockRouteImport
+      parentRoute: typeof ErpRoute
+    }
     '/erp/parties': {
       id: '/erp/parties'
       path: '/parties'
       fullPath: '/erp/parties'
       preLoaderRoute: typeof ErpPartiesRouteImport
+      parentRoute: typeof ErpRoute
+    }
+    '/erp/payroll': {
+      id: '/erp/payroll'
+      path: '/payroll'
+      fullPath: '/erp/payroll'
+      preLoaderRoute: typeof ErpPayrollRouteImport
+      parentRoute: typeof ErpRoute
+    }
+    '/erp/receipt-notes': {
+      id: '/erp/receipt-notes'
+      path: '/receipt-notes'
+      fullPath: '/erp/receipt-notes'
+      preLoaderRoute: typeof ErpReceiptNotesRouteImport
+      parentRoute: typeof ErpRoute
+    }
+    '/erp/stock-movement': {
+      id: '/erp/stock-movement'
+      path: '/stock-movement'
+      fullPath: '/erp/stock-movement'
+      preLoaderRoute: typeof ErpStockMovementRouteImport
+      parentRoute: typeof ErpRoute
+    }
+    '/erp/taxation': {
+      id: '/erp/taxation'
+      path: '/taxation'
+      fullPath: '/erp/taxation'
+      preLoaderRoute: typeof ErpTaxationRouteImport
+      parentRoute: typeof ErpRoute
+    }
+    '/erp/voucher-class-configuration': {
+      id: '/erp/voucher-class-configuration'
+      path: '/voucher-class-configuration'
+      fullPath: '/erp/voucher-class-configuration'
+      preLoaderRoute: typeof ErpVoucherClassConfigurationRouteImport
       parentRoute: typeof ErpRoute
     }
     '/erp/vouchers': {
@@ -360,6 +646,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ErpBaseModuleRouteImport
       parentRoute: typeof ErpRoute
     }
+    '/erp/vouchers/': {
+      id: '/erp/vouchers/'
+      path: '/'
+      fullPath: '/erp/vouchers/'
+      preLoaderRoute: typeof ErpVouchersIndexRouteImport
+      parentRoute: typeof ErpVouchersRoute
+    }
+    '/erp/vouchers/$voucherId': {
+      id: '/erp/vouchers/$voucherId'
+      path: '/$voucherId'
+      fullPath: '/erp/vouchers/$voucherId'
+      preLoaderRoute: typeof ErpVouchersVoucherIdRouteImport
+      parentRoute: typeof ErpVouchersRoute
+    }
+    '/erp/vouchers/new': {
+      id: '/erp/vouchers/new'
+      path: '/new'
+      fullPath: '/erp/vouchers/new'
+      preLoaderRoute: typeof ErpVouchersNewRouteImport
+      parentRoute: typeof ErpVouchersRoute
+    }
   }
 }
 
@@ -377,19 +684,53 @@ const DocumentsRouteWithChildren = DocumentsRoute._addFileChildren(
   DocumentsRouteChildren,
 )
 
+interface ErpVouchersRouteChildren {
+  ErpVouchersVoucherIdRoute: typeof ErpVouchersVoucherIdRoute
+  ErpVouchersNewRoute: typeof ErpVouchersNewRoute
+  ErpVouchersIndexRoute: typeof ErpVouchersIndexRoute
+}
+
+const ErpVouchersRouteChildren: ErpVouchersRouteChildren = {
+  ErpVouchersVoucherIdRoute: ErpVouchersVoucherIdRoute,
+  ErpVouchersNewRoute: ErpVouchersNewRoute,
+  ErpVouchersIndexRoute: ErpVouchersIndexRoute,
+}
+
+const ErpVouchersRouteWithChildren = ErpVouchersRoute._addFileChildren(
+  ErpVouchersRouteChildren,
+)
+
 interface ErpRouteChildren {
+  ErpBatchesRoute: typeof ErpBatchesRoute
+  ErpConversionJournalRoute: typeof ErpConversionJournalRoute
+  ErpDeliveryNotesRoute: typeof ErpDeliveryNotesRoute
   ErpItemsRoute: typeof ErpItemsRoute
+  ErpOpeningStockRoute: typeof ErpOpeningStockRoute
   ErpPartiesRoute: typeof ErpPartiesRoute
-  ErpVouchersRoute: typeof ErpVouchersRoute
+  ErpPayrollRoute: typeof ErpPayrollRoute
+  ErpReceiptNotesRoute: typeof ErpReceiptNotesRoute
+  ErpStockMovementRoute: typeof ErpStockMovementRoute
+  ErpTaxationRoute: typeof ErpTaxationRoute
+  ErpVoucherClassConfigurationRoute: typeof ErpVoucherClassConfigurationRoute
+  ErpVouchersRoute: typeof ErpVouchersRouteWithChildren
   ErpIndexRoute: typeof ErpIndexRoute
   ErpBaseModuleRoute: typeof ErpBaseModuleRoute
   ErpBaseIndexRoute: typeof ErpBaseIndexRoute
 }
 
 const ErpRouteChildren: ErpRouteChildren = {
+  ErpBatchesRoute: ErpBatchesRoute,
+  ErpConversionJournalRoute: ErpConversionJournalRoute,
+  ErpDeliveryNotesRoute: ErpDeliveryNotesRoute,
   ErpItemsRoute: ErpItemsRoute,
+  ErpOpeningStockRoute: ErpOpeningStockRoute,
   ErpPartiesRoute: ErpPartiesRoute,
-  ErpVouchersRoute: ErpVouchersRoute,
+  ErpPayrollRoute: ErpPayrollRoute,
+  ErpReceiptNotesRoute: ErpReceiptNotesRoute,
+  ErpStockMovementRoute: ErpStockMovementRoute,
+  ErpTaxationRoute: ErpTaxationRoute,
+  ErpVoucherClassConfigurationRoute: ErpVoucherClassConfigurationRoute,
+  ErpVouchersRoute: ErpVouchersRouteWithChildren,
   ErpIndexRoute: ErpIndexRoute,
   ErpBaseModuleRoute: ErpBaseModuleRoute,
   ErpBaseIndexRoute: ErpBaseIndexRoute,
@@ -399,13 +740,17 @@ const ErpRouteWithChildren = ErpRoute._addFileChildren(ErpRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BackupsRoute: BackupsRoute,
   DocumentsRoute: DocumentsRouteWithChildren,
   ErpRoute: ErpRouteWithChildren,
+  FaqsRoute: FaqsRoute,
+  HelpRoute: HelpRoute,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
   SettingsRoute: SettingsRoute,
+  SupportRoute: SupportRoute,
   TenantModulesRoute: TenantModulesRoute,
 }
 export const routeTree = rootRouteImport

@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'voucher_id',
     'ref_voucher_id',
     'type',
+    'referenced_voucher_id',
+    'reference_type',
+    'reference_name',
+    'amount',
 
 ])]
 #[Hidden([])]

@@ -220,6 +220,45 @@ class DocumentService implements DocumentServiceInterface
         return (bool) $document->delete();
     }
 
+    public function meta(TenantContext $context): array
+    {
+        $meta = DocumentMeta::toArray();
+
+        $statusCounts = Document::query()
+            ->visibleTo($context)
+            ->selectRaw('document_status, count(*) as aggregate')
+            ->groupBy('document_status')
+            ->pluck('aggregate', 'document_status')
+            ->map(fn ($count) => (int) $count)
+            ->all();
+
+        $typeCounts = Document::query()
+            ->visibleTo($context)
+            ->selectRaw('document_type, count(*) as aggregate')
+            ->groupBy('document_type')
+            ->pluck('aggregate', 'document_type')
+            ->map(fn ($count) => (int) $count)
+            ->all();
+
+        $byStatus = [];
+        foreach (array_keys(DocumentMeta::STATUSES) as $status) {
+            $byStatus[$status] = $statusCounts[$status] ?? 0;
+        }
+
+        $byType = [];
+        foreach (array_keys(DocumentMeta::TYPES) as $type) {
+            $byType[$type] = $typeCounts[$type] ?? 0;
+        }
+
+        $meta['counts'] = [
+            'total' => array_sum($byStatus),
+            'byStatus' => $byStatus,
+            'byType' => $byType,
+        ];
+
+        return $meta;
+    }
+
     public function download(TenantContext $context, string $id): array
     {
         $document = $this->findVisibleDocument($context, $id);
@@ -239,6 +278,29 @@ class DocumentService implements DocumentServiceInterface
             'path' => $document->file_path,
             'name' => $document->file_name ?: basename($document->file_path),
         ];
+    }
+
+    public function shareableUsers(TenantContext $context, string $search = ''): array
+    {
+        return User::query()
+            ->where('company_id', $context->tenantId)
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($where) use ($search) {
+                    $where->where('name', 'like', '%'.$search.'%')
+                        ->orWhere('email', 'like', '%'.$search.'%');
+                });
+            })
+            ->orderBy('name')
+            ->limit(50)
+            ->get()
+            ->map(static fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+            ])
+            ->values()
+            ->all();
     }
 
     private function findVisibleDocument(TenantContext $context, string $id): Document

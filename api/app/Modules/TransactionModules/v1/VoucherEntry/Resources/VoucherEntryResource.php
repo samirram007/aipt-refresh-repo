@@ -17,7 +17,8 @@ class VoucherEntryResource extends SuccessResource
             'accountLedgerId' => $this->account_ledger_id,
             'debit' => $this->debit,
             'credit' => $this->credit,
-            'remarks' => $this->description,
+            'amount' => round(max((float) $this->debit, (float) $this->credit), 2),
+            'remarks' => $this->remarks,
             'accountLedger' => AccountLedgerResource::make($this->whenLoaded('account_ledger')),
         ];
     }

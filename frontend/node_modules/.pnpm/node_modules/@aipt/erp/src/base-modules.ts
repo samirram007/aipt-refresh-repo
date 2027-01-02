@@ -35,6 +35,7 @@ export interface BaseModuleField {
   options?: BaseModuleOption[];
   /** Endpoint used to load select options; falls back to a text input when empty. */
   optionsFrom?: string;
+  autoFrom?: 'company' | 'fiscalYear';
   placeholder?: string;
   defaultValue?: string | boolean;
 }
@@ -313,6 +314,28 @@ const definitions: BaseModuleDefinition[] = [
     ],
   },
   {
+    key: 'voucher_classes',
+    label: 'Voucher classes',
+    group: ACCOUNTING,
+    endpoint: 'voucher_classes',
+    description: 'Voucher classes that configure voucher entry behavior.',
+    columns: [
+      { key: 'name', label: 'Name' },
+      { key: 'code', label: 'Code' },
+      { key: 'status', label: 'Status' },
+      { key: 'voucherTypeId', label: 'Voucher type' },
+      { key: 'isDefault', label: 'Default' },
+    ],
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'code', label: 'Code', requiredOnCreate: true },
+      { key: 'voucher_type_id', label: 'Voucher type', type: 'select', required: true, optionsFrom: 'voucher_types', readKey: 'voucherTypeId' },
+      { key: 'description', label: 'Description', type: 'textarea' },
+      { key: 'is_default', label: 'Default', type: 'boolean' },
+      { key: 'status', label: 'Status', placeholder: 'active' },
+    ],
+  },
+  {
     key: 'voucher_types',
     label: 'Voucher types',
     group: ACCOUNTING,
@@ -327,10 +350,22 @@ const definitions: BaseModuleDefinition[] = [
     ],
     fields: [
       { key: 'name', label: 'Name', required: true },
-      { key: 'code', label: 'Code' },
+      { key: 'code', label: 'Code', placeholder: 'Auto from name' },
       { key: 'print_name', label: 'Print name' },
+      { key: 'alias', label: 'Alias' },
       { key: 'voucher_category_id', label: 'Voucher category', type: 'select', required: true, optionsFrom: 'voucher_categories', readKey: 'voucherCategoryId' },
-      { key: 'default_class_id', label: 'Default class', type: 'select', optionsFrom: 'voucher_classifications', readKey: 'defaultClassId' },
+      { key: 'classification_group_id', label: 'Classification group', type: 'select', nullable: true, optionsFrom: 'voucher-config/classifications', readKey: 'classificationGroupId' },
+      { key: 'default_class_id', label: 'Default class', type: 'select', nullable: true, optionsFrom: 'voucher_classes', readKey: 'defaultClassId' },
+      { key: 'numbering_mode', label: 'Numbering mode', type: 'select', nullable: true, options: enumOptions('OWN_SERIES', 'SHARED_SERIES'), readKey: 'numberingMode' },
+      { key: 'numbering_method', label: 'Numbering method', type: 'select', nullable: true, options: enumOptions('AUTOMATIC', 'MANUAL'), readKey: 'numberingMethod' },
+      { key: 'voucher_number_period', label: 'Number reset period', type: 'select', nullable: true, options: enumOptions('continuously', 'daily', 'weekly', 'monthly', 'quarterly', 'half-yearly', 'yearly'), readKey: 'voucherNumberPeriod' },
+      { key: 'default_voucher_number_prefix', label: 'Number prefix', nullable: true, readKey: 'defaultVoucherNumberPrefix' },
+      { key: 'default_voucher_number_length', label: 'Number length', type: 'number', nullable: true, readKey: 'defaultVoucherNumberLength' },
+      { key: 'requires_approval', label: 'Requires approval', type: 'boolean', readKey: 'requiresApproval' },
+      { key: 'print_after_save', label: 'Print after save', type: 'boolean', readKey: 'printAfterSave' },
+      { key: 'is_active', label: 'Active', type: 'boolean', readKey: 'isActive' },
+      { key: 'capabilities', label: 'Capabilities', type: 'textarea', nullable: true, readKey: 'capabilities' },
+      { key: 'settings', label: 'Settings', type: 'textarea', nullable: true, readKey: 'settings' },
       { key: 'description', label: 'Description', type: 'textarea' },
       { key: 'is_financial', label: 'Financial', type: 'boolean' },
       { key: 'is_effecting', label: 'Stock effecting', type: 'boolean' },
@@ -1095,6 +1130,102 @@ const definitions: BaseModuleDefinition[] = [
   simpleDefinition({
     key: 'app_maintenances',
     label: 'App maintenances',
+    group: ORGANISATION,
+    columns: defaultColumns,
+    fields: [{ key: 'name', label: 'Name', required: true }],
+  }),
+  simpleDefinition({
+    key: 'day_books',
+    label: 'Day books',
+    group: ORGANISATION,
+    columns: defaultColumns,
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'code', label: 'Code', required: true },
+      { key: 'description', label: 'Description', type: 'textarea', nullable: true },
+      { key: 'status', label: 'Status', type: 'select', options: [{ value: 'active', label: 'active' }, { value: 'inactive', label: 'inactive' }] },
+    ],
+  }),
+  simpleDefinition({
+    key: 'distributor_books',
+    label: 'Distributor books',
+    group: ORGANISATION,
+    columns: defaultColumns,
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'code', label: 'Code', required: true },
+      { key: 'description', label: 'Description', type: 'textarea', nullable: true },
+      { key: 'status', label: 'Status', type: 'select', options: [{ value: 'active', label: 'active' }, { value: 'inactive', label: 'inactive' }] },
+    ],
+  }),
+  {
+    key: 'documents',
+    label: 'Documents',
+    group: ORGANISATION,
+    endpoint: 'documents',
+    columns: [
+      { key: 'title', label: 'Title' },
+      { key: 'document_type', label: 'Type' },
+      { key: 'document_status', label: 'Status' },
+      { key: 'created_at', label: 'Created' },
+    ],
+    fields: [
+      { key: 'title', label: 'Title', required: true },
+      { key: 'content', label: 'Content', type: 'textarea', nullable: true },
+      { key: 'document_type', label: 'Document type', nullable: true },
+      { key: 'document_status', label: 'Document status', nullable: true },
+      { key: 'link', label: 'Link', nullable: true },
+    ],
+  },
+  {
+    key: 'document_users',
+    label: 'Document users',
+    group: ORGANISATION,
+    endpoint: 'document_users',
+    columns: [
+      { key: 'document_id', label: 'Document' },
+      { key: 'user_id', label: 'User' },
+      { key: 'access_level', label: 'Access level' },
+    ],
+    fields: [
+      { key: 'document_id', label: 'Document ID', required: true },
+      { key: 'user_id', label: 'User ID', required: true },
+      { key: 'access_level', label: 'Access level', required: true },
+    ],
+  },
+  simpleDefinition({
+    key: 'freights',
+    label: 'Freights',
+    group: ORGANISATION,
+    columns: defaultColumns,
+    fields: [{ key: 'name', label: 'Name', required: true }],
+  }),
+  {
+    key: 'role_permissions',
+    label: 'Role permissions',
+    group: ORGANISATION,
+    endpoint: 'role_permissions',
+    columns: [
+      { key: 'role_id', label: 'Role' },
+      { key: 'app_module_feature_id', label: 'Feature' },
+      { key: 'is_allowed', label: 'Allowed' },
+    ],
+    fields: [
+      { key: 'role_id', label: 'Role ID', required: true },
+      { key: 'app_module_feature_id', label: 'Feature ID', required: true },
+      { key: 'is_allowed', label: 'Allowed', type: 'boolean' },
+    ],
+  },
+  simpleDefinition({
+    key: 'stock_summaries',
+    label: 'Stock summaries',
+    group: ORGANISATION,
+    columns: defaultColumns,
+    fields: [{ key: 'name', label: 'Name', required: true }],
+  }),
+  simpleDefinition({
+    key: 'vendors',
+    label: 'Vendors',
     group: ORGANISATION,
     columns: defaultColumns,
     fields: [{ key: 'name', label: 'Name', required: true }],

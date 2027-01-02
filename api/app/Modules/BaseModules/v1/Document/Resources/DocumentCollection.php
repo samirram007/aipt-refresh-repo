@@ -6,8 +6,11 @@ use App\Http\Resources\SuccessCollection;
 
 class DocumentCollection extends SuccessCollection
 {
-    public function toArray($request): array
+    public function __construct($resource, ?string $message = null)
     {
-        return DocumentResource::collection($this->collection);
+        parent::__construct(
+            DocumentResource::collection($resource),
+            $message ?? 'Document records fetched successfully'
+        );
     }
 }

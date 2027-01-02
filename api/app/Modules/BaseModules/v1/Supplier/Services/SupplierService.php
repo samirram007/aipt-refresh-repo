@@ -2,120 +2,41 @@
 
 namespace App\Modules\BaseModules\v1\Supplier\Services;
 
-use App\Modules\BaseModules\v1\AccountLedger\Models\AccountLedger;
 use App\Modules\BaseModules\v1\Supplier\Contracts\SupplierServiceInterface;
 use App\Modules\BaseModules\v1\Supplier\Models\Supplier;
+use App\Modules\BaseModules\v1\Supplier\Repositories\SupplierRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Arr;
 
-class SupplierService implements SupplierServiceInterface
+class SupplierService extends BaseService implements SupplierServiceInterface
 {
-    protected $resource = ['account_ledger', 'address'];
+    public function __construct(SupplierRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return Supplier::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?Supplier
     {
-        return Supplier::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Supplier
     {
-        $clean = Arr::except($data, ['account_group_id', 'address', 'account_ledger', 'is_edit']);
-        $supplier = Supplier::create($clean);
-
-        if (! empty($data['address'])) {
-
-            $data['address']['address_type'] = 'office';
-            $data['address']['addressable_type'] = 'supplier';
-            $data['address']['addressable_id'] = $supplier->id;
-            // dump($data['address']);
-            $supplier->address()->create($data['address']);
-            // dd($data['address']);
-        }
-        if (! empty($data['account_group_id'])) {
-
-            $data['account_ledger']['name'] = $supplier->name;
-            $data['account_ledger']['code'] = $supplier->name;
-            $data['account_ledger']['account_group_id'] = $data['account_group_id'];
-            $data['account_ledger']['ledgerable_type'] = 'supplier';
-            $data['account_ledger']['ledgerable_id'] = $supplier->id;
-            // dump($data['address']);
-            $supplier->account_ledger()->create($data['account_ledger']);
-            // dd($data['address']);
-        }
-
-        // 'ledgerable_id',
-        // 'ledgerable_type'
-        return $supplier->load($this->resource);
-    }
-
-    private function verifyUniqueLedgerName(string $name, ?string $id = null): string
-    {
-        if (empty(trim($name))) {
-            throw new \InvalidArgumentException('Ledger name cannot be empty.');
-        }
-
-        $baseName = trim($name);
-        $uniqueName = $baseName;
-        $counter = 1;
-        while (AccountLedger::ledgerNameExists($uniqueName)) {
-            $uniqueName = sprintf('%s-%04d', $baseName, $counter);
-            $counter++;
-        }
-
-        return $uniqueName;
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Supplier
     {
-        $supplier = Supplier::findOrFail($id);
-        $previousName = $supplier->name;
-        $supplier->update($data);
-
-        if (isset($data['address'])) {
-
-            $data['address']['address_type'] = 'office';
-            $data['address']['addressable_type'] = 'supplier';
-            $data['address']['addressable_id'] = $supplier->id;
-            if (! empty($data['address']['id'])) {
-                $address = $supplier->address()->find($data['address']['id']);
-                $address?->update($data['address']);
-            } else {
-                $supplier->address()->create($data['address']);
-            }
-        }
-        $isDirty = $previousName != ($data['name'] ?? $supplier->name);
-
-        if (isset($data['account_group_id'])) {
-            $accountLedger = AccountLedger::where('ledgerable_id', $supplier->id)->first();
-
-            if ($isDirty) {
-                $data['account_ledger']['name'] = $this->verifyUniqueLedgerName($supplier->name, $supplier->id);
-                $data['account_ledger']['code'] = $data['account_ledger']['name'];
-            }
-            $data['account_ledger']['account_group_id'] = $data['account_group_id'];
-            $data['account_ledger']['ledgerable_type'] = 'supplier';
-            $data['account_ledger']['ledgerable_id'] = $supplier->id;
-            if ($accountLedger) {
-                $accountLedger->update($data['account_ledger']);
-            } else {
-
-                $supplier->account_ledger()->create($data['account_ledger']);
-            }
-
-        }
-
-        return $supplier->fresh()->load($this->resource);
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Supplier::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

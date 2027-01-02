@@ -2,7 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\FiscalYear\Providers;
 
+use App\Modules\BaseModules\v1\FiscalYear\Contracts\FiscalYearRepositoryInterface;
 use App\Modules\BaseModules\v1\FiscalYear\Contracts\FiscalYearServiceInterface;
+use App\Modules\BaseModules\v1\FiscalYear\Repositories\FiscalYearRepository;
 use App\Modules\BaseModules\v1\FiscalYear\Services\FiscalYearService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -12,6 +14,7 @@ class FiscalYearServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(FiscalYearServiceInterface::class, FiscalYearService::class);
+        $this->app->bind(FiscalYearRepositoryInterface::class, FiscalYearRepository::class);
     }
 
     public function boot(): void

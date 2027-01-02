@@ -35,7 +35,7 @@ return new class extends Migration
             $table->string('domain')->unique()->nullable();
             $table->string('database_name')->nullable();
             $table->string('schema_name')->default('public');
-            $table->string('plan')->default('starter'); 
+            $table->string('plan')->default('starter');
 
             $table->string('owner_name')->nullable();
             $table->string('owner_email')->nullable();

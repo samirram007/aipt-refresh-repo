@@ -3,18 +3,22 @@
 namespace App\Modules\BaseModules\v1\Auth\Repositories;
 
 use App\Modules\BaseModules\v1\Auth\Contracts\AuthInterface;
+use App\Modules\BaseModules\v1\Auth\Contracts\AuthRepositoryInterface;
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\BaseModules\v1\UserFiscalYear\Models\UserFiscalYear;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Currency\Models\Currency;
 use App\Services\TenantDatabaseManager;
 use App\Services\TenantProvisioner;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use PHPOpenSourceSaver\JWTAuth\Exceptions\JWTException;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 
-class AuthRepository implements AuthInterface
+class AuthRepository implements AuthInterface, AuthRepositoryInterface
 {
     public function __construct(
         private TenantProvisioner $provisioner,
@@ -41,6 +45,15 @@ class AuthRepository implements AuthInterface
             ->with('tenant')
             ->find(JWTAuth::user()->getKey());
 
+        $boundDomain = $this->resolveBoundDomain($user);
+
+        if ($user && $boundDomain) {
+            $originalDomain = $user->domain;
+            $user->domain = $boundDomain;
+            $token = JWTAuth::fromUser($user);
+            $user->domain = $originalDomain;
+        }
+
         return [
             'user' => $this->userPayload($user),
             'tenant' => $this->tenantPayload($user?->tenant, $user?->domain),
@@ -53,34 +66,54 @@ class AuthRepository implements AuthInterface
     public function register(array $data): array
     {
         $name = (string) ($data['name'] ?? '');
-        $email = (string) ($data['email'] ?? '');
+        $email = strtolower((string) ($data['email'] ?? ''));
         $password = (string) ($data['password'] ?? '');
+        $tenantName = trim((string) ($data['tenantName'] ?? '')) ?: $name;
+        $slugInput = trim(strtolower((string) ($data['tenantSlug'] ?? '')));
+        $slug = $slugInput !== '' ? $slugInput : $this->uniqueTenantSlug($tenantName);
 
-        $slug = $this->uniqueTenantSlug($name);
+        $reserved = array_map('strtolower', (array) config('platform.reserved_subdomains', []));
+
+        if (in_array($slug, $reserved, true) || Company::query()->where('slug', $slug)->orWhere('subdomain', $slug)->exists()) {
+            throw ValidationException::withMessages([
+                'tenantSlug' => ['The tenant slug has already been taken.'],
+            ]);
+        }
+
+        $domainInput = trim(strtolower((string) ($data['domain'] ?? '')));
+        $domain = $domainInput !== ''
+            ? $domainInput
+            : $slug.'.'.strtolower((string) config('platform.domain', 'localhost'));
+
+        if (Company::query()->where('domain', $domain)->orWhere('subdomain', $domain)->exists()) {
+            throw ValidationException::withMessages([
+                'domain' => ['The domain has already been taken.'],
+            ]);
+        }
 
         $user = User::query()->create([
             'name' => $name,
             'email' => $email,
             'password' => $password,
-            'domain' => null,
+            'domain' => $domain,
             'role' => 'admin',
         ]);
 
         $tenant = Company::query()->create([
             'tenant_id' => $user->id,
-            'name' => $name,
-            'code' => strtoupper(Str::slug($name, '')),
+            'name' => $tenantName,
+            'code' => strtoupper(Str::slug($tenantName, '')) ?: 'TENANT',
             'slug' => $slug,
             'subdomain' => $slug,
+            'domain' => $domain,
+            'schema_name' => 'public',
             'currency_id' => Currency::query()->where('code', 'USD')->value('id'),
             'status' => 'active',
+            'owner_name' => $name,
+            'owner_email' => $email,
+            'fiscal_year' => null,
+            'settings' => [],
         ]);
-
-        $result = $this->provisioner->provision($tenant, $user, [
-            'domain' => $slug.'.'.(string) config('platform.domain', 'localhost'),
-        ]);
-
-        $domain = $result['domain'];
 
         $user->domain = $domain;
         $user->save();
@@ -89,14 +122,56 @@ class AuthRepository implements AuthInterface
 
         return [
             'user' => $this->userPayload($user),
-            'tenant' => $this->tenantPayload($result['company'], $domain),
+            'tenant' => $this->tenantPayload($tenant, $domain, null, null),
             'token' => $token,
             'domain' => $domain,
-            'domainUrl' => $result['domainUrl'],
-            'database' => $result['database'],
+            'domainUrl' => $this->provisioner->domainUrl($domain),
+            'database' => null,
             ...$this->authContextPayload($user),
             'status' => 201,
         ];
+    }
+
+    private function resolveBoundDomain(?User $user): ?string
+    {
+        $request = request();
+        $company = $request->attributes->get('tenant_company');
+
+        if (! $company instanceof Company) {
+            $domainHeader = strtolower(trim((string) $request->header('X-Tenant-Domain', '')));
+            $candidates = array_values(array_unique(array_filter([
+                $domainHeader,
+                (string) preg_replace('/\.localhost$/i', '', $domainHeader),
+            ])));
+
+            if ($candidates !== []) {
+                $company = Company::query()
+                    ->whereIn('domain', $candidates)
+                    ->where('status', 'active')
+                    ->first();
+            }
+        }
+
+        if (! $company instanceof Company) {
+            $slug = strtolower(trim((string) $request->header('X-Tenant-Slug', '')));
+
+            if ($slug !== '') {
+                $company = Company::query()
+                    ->where('status', 'active')
+                    ->where(function ($query) use ($slug) {
+                        $query->where('slug', $slug)
+                            ->orWhere('subdomain', $slug)
+                            ->orWhere('domain', $slug);
+                    })
+                    ->first();
+            }
+        }
+
+        if ($company instanceof Company && $company->domain) {
+            return strtolower((string) $company->domain);
+        }
+
+        return $user?->domain ? strtolower((string) $user->domain) : null;
     }
 
     private function uniqueTenantSlug(string $base): string
@@ -155,6 +230,92 @@ class AuthRepository implements AuthInterface
             'user' => $this->userPayload($user),
             'tenant' => $this->tenantPayload($user->tenant, $user->domain),
             ...$this->authContextPayload($user),
+            'status' => 200,
+        ];
+    }
+
+    public function updateProfile(array $data): array
+    {
+        $authUser = auth('jwt')->user();
+
+        if (! $authUser) {
+            return ['error' => ['message' => 'Unauthenticated.'], 'status' => 401];
+        }
+
+        $user = User::query()->find($authUser->getAuthIdentifier());
+
+        if (! $user) {
+            return ['error' => ['message' => 'Unauthenticated.'], 'status' => 401];
+        }
+
+        $user->name = trim((string) ($data['name'] ?? $user->name));
+        $user->email = strtolower(trim((string) ($data['email'] ?? $user->email)));
+        $user->save();
+
+        return [
+            'message' => 'Profile updated successfully.',
+            'user' => $this->userPayload($user),
+            'status' => 200,
+        ];
+    }
+
+    public function updateAvatar(UploadedFile $file): array
+    {
+        $authUser = auth('jwt')->user();
+
+        if (! $authUser) {
+            return ['error' => ['message' => 'Unauthenticated.'], 'status' => 401];
+        }
+
+        $user = User::query()->find($authUser->getAuthIdentifier());
+
+        if (! $user) {
+            return ['error' => ['message' => 'Unauthenticated.'], 'status' => 401];
+        }
+
+        $disk = Storage::disk('public');
+
+        if ($user->avatar && $disk->exists($user->avatar)) {
+            $disk->delete($user->avatar);
+        }
+
+        $path = $file->store('avatars/'.$user->id, 'public');
+        $user->avatar = $path;
+        $user->save();
+
+        return [
+            'message' => 'Profile image updated successfully.',
+            'user' => $this->userPayload($user),
+            'status' => 200,
+        ];
+    }
+
+    public function removeAvatar(): array
+    {
+        $authUser = auth('jwt')->user();
+
+        if (! $authUser) {
+            return ['error' => ['message' => 'Unauthenticated.'], 'status' => 401];
+        }
+
+        $user = User::query()->find($authUser->getAuthIdentifier());
+
+        if (! $user) {
+            return ['error' => ['message' => 'Unauthenticated.'], 'status' => 401];
+        }
+
+        if ($user->avatar) {
+            $disk = Storage::disk('public');
+            if ($disk->exists($user->avatar)) {
+                $disk->delete($user->avatar);
+            }
+            $user->avatar = null;
+            $user->save();
+        }
+
+        return [
+            'message' => 'Profile image removed successfully.',
+            'user' => $this->userPayload($user),
             'status' => 200,
         ];
     }
@@ -277,6 +438,8 @@ class AuthRepository implements AuthInterface
             'email' => $user->email,
             'role' => $user->role,
             'tenantId' => $user->tenantId,
+            'avatar' => $user->avatar,
+            'avatarUrl' => $user->avatar ? '/api/v1/auth/avatar/'.$user->id : null,
             'createdAt' => $user->created_at?->toISOString(),
         ];
     }
@@ -293,7 +456,7 @@ class AuthRepository implements AuthInterface
             $primaryDomain = $tenant->subdomain;
         }
 
-        $database ??= $tenant->tenant_database;
+        $database ??= $tenant->database_name;
 
         return [
             'id' => $tenant->id,

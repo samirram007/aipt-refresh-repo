@@ -10,7 +10,7 @@ class AccountGroupSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::connection('tenant')->table('account_groups')->truncate();
+        DB::connection('company')->table('account_groups')->truncate();
 
         $now = now();
 
@@ -72,7 +72,7 @@ class AccountGroupSeeder extends Seeder
         ];
 
         $natureCodeMap = [1 => 'AST', 2 => 'LIA', 3 => 'INC', 4 => 'EXP', 5 => 'EQY'];
-        $natures = DB::connection('tenant')->table('account_natures')->pluck('id', 'code');
+        $natures = DB::connection('company')->table('account_natures')->pluck('id', 'code');
         $natureIdMap = [];
         foreach ($natureCodeMap as $number => $code) {
             $natureIdMap[$number] = $natures[$code] ?? null;
@@ -92,6 +92,6 @@ class AccountGroupSeeder extends Seeder
             $group['updated_at'] = $group['updated_at'] ?? $now;
         }
 
-        DB::connection('tenant')->table('account_groups')->insert($groups);
+        DB::connection('company')->table('account_groups')->insert($groups);
     }
 }

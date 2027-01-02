@@ -16,6 +16,7 @@ class AppModuleResource extends SuccessResource
             'code' => $this->code,
             'status' => $this->status,
             'description' => $this->description,
+            'icon' => $this->icon,
             'features' => AppModuleFeatureResource::collection($this->whenLoaded('app_module_features')),
         ];
     }

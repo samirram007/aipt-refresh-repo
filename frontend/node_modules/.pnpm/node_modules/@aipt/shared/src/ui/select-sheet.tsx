@@ -103,23 +103,25 @@ export function SelectSheet({
         disabled={disabled}
         onClick={() => setOpen(true)}
         style={{
-          padding: '0.5rem',
-          border: '1px solid #d1d5db',
-          borderRadius: '6px',
-          background: disabled ? '#f3f4f6' : '#fff',
+          padding: '0.6rem 0.7rem',
+          border: '1px solid var(--input, #d1d5db)',
+          borderRadius: '8px',
+          background: disabled ? 'var(--muted, #f3f4f6)' : 'var(--background, #fff)',
           textAlign: 'left',
           cursor: disabled ? 'not-allowed' : 'pointer',
-          color: selected ? '#111827' : '#9ca3af',
+          color: selected ? 'var(--foreground, #111827)' : 'var(--muted-foreground, #9ca3af)',
           display: 'flex',
           justifyContent: 'space-between',
+          alignItems: 'center',
           gap: '0.5rem',
           width: '100%',
+          fontSize: '0.875rem',
         }}
       >
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {selected ? selected.label : placeholder}
         </span>
-        <span aria-hidden>▾</span>
+        <span aria-hidden style={{ color: 'var(--muted-foreground, #6b7280)' }}>▾</span>
       </button>
 
       <Sheet open={open} onOpenChange={(next) => { setOpen(next); if (!next) setQuery(''); }} title={title} description={description}>
@@ -129,7 +131,17 @@ export function SelectSheet({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search…"
-            style={{ padding: '0.55rem 0.65rem', border: '1px solid #d1d5db', borderRadius: '6px', flex: 1, minWidth: 0 }}
+            style={{
+              padding: '0.6rem 0.7rem',
+              border: '1px solid var(--input, #d1d5db)',
+              borderRadius: '8px',
+              flex: 1,
+              minWidth: 0,
+              background: 'var(--background, #fff)',
+              color: 'var(--foreground, #111827)',
+              fontSize: '0.875rem',
+              outline: 'none',
+            }}
           />
           {onCreate && (
             <button
@@ -137,10 +149,11 @@ export function SelectSheet({
               onClick={() => onCreate(query)}
               title={createLabel}
               style={{
-                padding: '0.55rem 0.75rem',
-                border: '1px solid #d1d5db',
-                borderRadius: '6px',
-                background: '#fff',
+                padding: '0.55rem 0.8rem',
+                border: '1px solid var(--border, #d1d5db)',
+                borderRadius: '8px',
+                background: 'var(--primary, #1a237e)',
+                color: 'var(--primary-foreground, #fff)',
                 cursor: 'pointer',
                 fontWeight: 700,
               }}
@@ -149,18 +162,18 @@ export function SelectSheet({
             </button>
           )}
         </div>
-        {loading && <div style={{ color: '#6b7280', fontSize: '0.85rem' }}>Searching…</div>}
+        {loading && <div style={{ color: 'var(--muted-foreground, #6b7280)', fontSize: '0.85rem' }}>Searching…</div>}
         {clearable && value && (
           <button
             type="button"
             onClick={() => pick('')}
             style={{
               textAlign: 'left',
-              padding: '0.5rem 0.7rem',
-              border: '1px dashed #d1d5db',
-              borderRadius: '6px',
-              background: '#f9fafb',
-              color: '#6b7280',
+              padding: '0.55rem 0.75rem',
+              border: '1px dashed var(--border, #d1d5db)',
+              borderRadius: '8px',
+              background: 'var(--muted, #f9fafb)',
+              color: 'var(--muted-foreground, #6b7280)',
               cursor: 'pointer',
               fontSize: '0.85rem',
             }}
@@ -168,30 +181,41 @@ export function SelectSheet({
             {clearLabel}
           </button>
         )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           {!loading && displayed.length === 0 && (
-            <div style={{ color: '#6b7280', fontSize: '0.85rem', padding: '0.75rem 0' }}>{emptyText}</div>
+            <div style={{ color: 'var(--muted-foreground, #6b7280)', fontSize: '0.85rem', padding: '0.75rem 0' }}>{emptyText}</div>
           )}
-          {displayed.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => pick(option.value)}
-              style={{
-                textAlign: 'left',
-                padding: '0.6rem 0.7rem',
-                border: option.value === value ? '1px solid #1a237e' : '1px solid #e5e7eb',
-                borderRadius: '6px',
-                background: option.value === value ? '#eef2ff' : '#fff',
-                cursor: 'pointer',
-              }}
-            >
-              <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#111827' }}>{option.label}</div>
-              {option.description && (
-                <div style={{ fontSize: '0.78rem', color: '#6b7280', marginTop: '0.1rem' }}>{option.description}</div>
-              )}
-            </button>
-          ))}
+          {displayed.map((option) => {
+            const active = option.value === value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => pick(option.value)}
+                style={{
+                  textAlign: 'left',
+                  padding: '0.65rem 0.75rem',
+                  border: active ? '1px solid var(--primary, #1a237e)' : '1px solid var(--border, #e5e7eb)',
+                  borderRadius: '8px',
+                  background: active ? 'var(--accent, #eef2ff)' : 'var(--background, #fff)',
+                  color: 'var(--foreground, #111827)',
+                  cursor: 'pointer',
+                  transition: 'background 120ms ease, border-color 120ms ease',
+                }}
+                onMouseEnter={(event) => {
+                  if (!active) event.currentTarget.style.background = 'var(--muted, #f9fafb)';
+                }}
+                onMouseLeave={(event) => {
+                  if (!active) event.currentTarget.style.background = 'var(--background, #fff)';
+                }}
+              >
+                <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--foreground, #111827)' }}>{option.label}</div>
+                {option.description && (
+                  <div style={{ fontSize: '0.78rem', color: 'var(--muted-foreground, #6b7280)', marginTop: '0.1rem' }}>{option.description}</div>
+                )}
+              </button>
+            );
+          })}
         </div>
       </Sheet>
     </>

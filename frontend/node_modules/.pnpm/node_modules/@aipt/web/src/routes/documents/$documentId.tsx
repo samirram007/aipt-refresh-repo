@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { API, toast } from '@aipt/shared'
 import { StatusBadge } from '../../components/StatusBadge'
 import { Spinner } from '../../components/Spinner'
+import { DocumentFormModal } from '../../features/documents/DocumentFormModal'
 import { ShareDocumentModal } from '../../features/documents/ShareDocumentModal'
 import { documentMetaQueryOptions, documentQueryOptions } from '../../features/documents/queries'
 import {
@@ -26,6 +27,7 @@ function DocumentDetailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [shareOpen, setShareOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
 
   const { data, isLoading, error } = useQuery(documentQueryOptions(documentId))
   const { data: metaData } = useQuery(documentMetaQueryOptions())
@@ -107,6 +109,9 @@ function DocumentDetailPage() {
               Download
             </button>
           )}
+          <button type="button" onClick={() => setEditOpen(true)} style={btn}>
+            Edit
+          </button>
           <button type="button" onClick={() => setShareOpen(true)} style={btn}>
             Share
           </button>
@@ -206,6 +211,16 @@ function DocumentDetailPage() {
           </div>
         </div>
       </div>
+
+      {editOpen && (
+        <DocumentFormModal
+          key={document.id}
+          isOpen={editOpen}
+          onClose={() => setEditOpen(false)}
+          document={document}
+          meta={meta}
+        />
+      )}
 
       {shareOpen && (
         <ShareDocumentModal

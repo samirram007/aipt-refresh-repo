@@ -14,14 +14,16 @@ class StockJournalStorageUnitEntryRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'stock_journal_entry_id' => ['sometimes', 'required', 'numeric', 'exists:stock_journal_entries,id'],
-            'storage_unit_id' => ['required', 'numeric', 'exists:storage_units,id'],
+            'stock_journal_entry_id' => ['sometimes', 'required', 'string', 'exists:stock_journal_entries,id'],
+            'storage_unit_id' => ['required', 'string', 'exists:storage_units,id'],
+            'item_batch_id' => ['sometimes', 'nullable', 'string', 'exists:item_batches,id'],
+            'billed_quantity' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'batch_no' => ['sometimes', 'nullable', 'string', 'max:255'],
             'mfg_date' => ['sometimes', 'nullable', 'date'],
             'expiry_date' => ['sometimes', 'nullable', 'date'],
             'serial_no' => ['sometimes', 'nullable', 'string', 'max:255'],
             'actual_quantity' => ['required', 'numeric', 'min:0.0001'],
-            'billing_quantity' => ['required', 'numeric', 'min:0.0001'],
+            'billing_quantity' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'rate' => ['nullable', 'numeric', 'min:0'],
             'discount_percentage' => ['nullable', 'numeric', 'min:0'],
             'discount' => ['nullable', 'numeric', 'min:0'],

@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [meQuery.isError, clearAuth])
 
   const loginMutation = useMutation({
-    mutationFn: (values: LoginValues) => API.tenant.auth.login(values),
+    mutationFn: (values: LoginValues) => API.auth.login(values),
     onSuccess: async (data) => {
       console.log('loginMutation onSuccess data', data)
      

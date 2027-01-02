@@ -5,7 +5,7 @@ namespace App\Modules\TransactionModules\v1\VoucherNo\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
-use App\Modules\TransactionModules\v1\VoucherNo\Contracts\VoucherNoServiceInterface;
+use App\Modules\TransactionModules\v1\VoucherNo\Facades\VoucherNoFacade;
 use App\Modules\TransactionModules\v1\VoucherNo\Requests\VoucherNoRequest;
 use App\Modules\TransactionModules\v1\VoucherNo\Resources\VoucherNoCollection;
 use App\Modules\TransactionModules\v1\VoucherNo\Resources\VoucherNoResource;
@@ -16,46 +16,39 @@ class VoucherNoController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected VoucherNoServiceInterface $service) {}
-
     public function index(): SuccessCollection
     {
-        $data = $this->service->getAll();
+        $data = VoucherNoFacade::getAll();
 
         return new VoucherNoCollection($data);
     }
 
     public function show(string $id): SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = VoucherNoFacade::getById($id);
 
         return new VoucherNoResource($data);
     }
 
     public function store(VoucherNoRequest $request): SuccessResource
     {
-        $data = $this->service->store($request->validated());
+        $data = VoucherNoFacade::store($request->validated());
 
         return new VoucherNoResource($data, $messages = 'VoucherNo created successfully');
     }
 
     public function update(VoucherNoRequest $request, string $id): SuccessResource
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = VoucherNoFacade::update($request->validated(), $id);
 
         return new VoucherNoResource($data, $messages = 'VoucherNo updated successfully');
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
+        $result = VoucherNoFacade::delete($id);
 
-        $result = $this->service->delete($id);
-
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'VoucherNo deleted successfully' : 'VoucherNo not found',
-        ]);
+        return new SuccessResource(null, $result ? 'VoucherNo deleted successfully' : 'VoucherNo not found', $result ? 200 : 404);
     }
 
     public function getVoucherNo(VoucherNoRequest $request): JsonResponse
@@ -65,7 +58,7 @@ class VoucherNoController extends Controller
         $fiscal_year_id = $request->input('fiscal_year_id');
         $branch_id = $request->input('branch_id');
 
-        $voucher_no = $this->service->getVoucherNo($voucher_type_id, $company_id, $fiscal_year_id, $branch_id);
+        $voucher_no = VoucherNoFacade::getVoucherNo($voucher_type_id, $company_id, $fiscal_year_id, $branch_id);
 
         return new JsonResponse([
             'status' => true,

@@ -18,14 +18,14 @@ class VoucherRequest extends FormRequest
             'voucher_date' => ['sometimes', 'required', 'date'],
             'reference_no' => ['sometimes', 'nullable', 'string', 'max:255'],
             'reference_date' => ['sometimes', 'nullable', 'date'],
-            'voucher_type_id' => ['sometimes', 'required', 'numeric', 'exists:voucher_types,id'],
-            'voucher_class_id' => ['sometimes', 'nullable', 'numeric', 'exists:voucher_classifications,id'],
+            'voucher_type_id' => ['sometimes', 'required', 'uuid', 'exists:voucher_types,id'],
+            'voucher_class_id' => ['sometimes', 'nullable', 'uuid', 'exists:voucher_classes,id'],
             'module' => ['sometimes', 'nullable', 'string', 'max:255'],
             'remarks' => ['sometimes', 'nullable', 'string', 'max:255'],
             'status' => ['sometimes', 'required', 'string', 'max:255'],
-            'fiscal_year_id' => ['sometimes', 'required', 'numeric', 'exists:fiscal_years,id'],
-            'company_id' => ['sometimes', 'required', 'numeric', 'exists:companies,id'],
-            'stock_journal_id' => ['sometimes', 'nullable', 'numeric', 'exists:stock_journals,id'],
+            'fiscal_year_id' => ['sometimes', 'required', 'uuid', 'exists:fiscal_years,id'],
+            'company_id' => ['sometimes', 'required', 'uuid', 'exists:central.companies,id'],
+            'stock_journal_id' => ['sometimes', 'nullable', 'uuid', 'exists:stock_journals,id'],
             'stock_journal' => ['sometimes', 'nullable', 'array'],
             'voucher_entries' => ['sometimes', 'nullable', 'array'],
             'party_ledger' => ['sometimes', 'nullable', 'array'],
@@ -41,7 +41,7 @@ class VoucherRequest extends FormRequest
 
         // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
-            $rules['id'] = ['sometimes', 'required', 'numeric', 'exists:vouchers,id'];
+            $rules['id'] = ['sometimes', 'required', 'uuid', 'exists:vouchers,id'];
             // $rules['name'] = ['sometimes', 'required', 'string', 'max:255'];
         }
 

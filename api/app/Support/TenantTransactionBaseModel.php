@@ -8,5 +8,5 @@ namespace App\Support;
  */
 abstract class TenantTransactionBaseModel extends TenantBaseModel
 {
-    protected $connection = 'tenant';
+    protected $connection = 'company';
 }

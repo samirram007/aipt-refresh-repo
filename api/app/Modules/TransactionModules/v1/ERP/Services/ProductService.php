@@ -3,10 +3,11 @@
 namespace App\Modules\TransactionModules\v1\ERP\Services;
 
 use App\Modules\CentralModule\v1\Company\Services\CompanyService;
+use App\Modules\TransactionModules\v1\ERP\Contracts\ERPServiceInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-class ProductService
+class ProductService implements ERPServiceInterface
 {
     public function __construct(private CompanyService $companies) {}
 
@@ -29,14 +30,14 @@ class ProductService
             'updated_at' => now(),
         ];
 
-        DB::connection('tenant')->table('erp_products')->insert($record);
+        DB::connection('company')->table('erp_products')->insert($record);
 
         return (object) $record;
     }
 
     public function list(string $tenantId, ?string $companyId = null): array
     {
-        $query = DB::connection('tenant')->table('erp_products')->where('tenant_id', $tenantId);
+        $query = DB::connection('company')->table('erp_products')->where('tenant_id', $tenantId);
         if ($companyId) {
             $query->where('company_id', $companyId);
         }
@@ -46,7 +47,7 @@ class ProductService
 
     public function find(string $tenantId, string $companyId, string $id): ?object
     {
-        return DB::connection('tenant')->table('erp_products')
+        return DB::connection('company')->table('erp_products')
             ->where('tenant_id', $tenantId)
             ->where('company_id', $companyId)
             ->where('id', $id)
@@ -55,13 +56,13 @@ class ProductService
 
     public function listPriceLists(string $tenantId, ?string $companyId = null): array
     {
-        $query = DB::connection('tenant')->table('erp_price_lists')->where('tenant_id', $tenantId);
+        $query = DB::connection('company')->table('erp_price_lists')->where('tenant_id', $tenantId);
         if ($companyId) {
             $query->where('company_id', $companyId);
         }
 
         return $query->get()->map(function ($list) {
-            $items = DB::connection('tenant')->table('erp_price_list_items')
+            $items = DB::connection('company')->table('erp_price_list_items')
                 ->where('price_list_id', $list->id)->get()->map(fn ($i) => (array) $i)->all();
 
             return array_merge((array) $list, ['items' => $items]);

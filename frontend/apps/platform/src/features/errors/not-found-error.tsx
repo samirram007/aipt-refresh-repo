@@ -12,7 +12,7 @@ export default function NotFoundError({
   className,
   minimal = false,
 }: NotFoundErrorProps) {
-  const { user, isAuthenticated } = useAuthSafe()
+  const { tenant, isAuthenticated } = useAuthSafe()
 
   return (
     <div
@@ -40,9 +40,9 @@ export default function NotFoundError({
           Page Not Found
         </h2>
 
-        {isAuthenticated && user ? (
+        {isAuthenticated && tenant ? (
           <p className="mb-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Hi <span className="font-medium text-foreground">{user.name}</span>,
+            Hi <span className="font-medium text-foreground">{tenant.name}</span>,
             the page you&apos;re looking for doesn&apos;t exist — the address
             may be mistyped, the page may have moved or been renamed, or an old
             bookmark may point here.
@@ -64,7 +64,7 @@ export default function NotFoundError({
           <li>Refresh your bookmarks if the page was recently renamed.</li>
         </ErrorDetails>
 
-        <ErrorActions showShortcuts />
+        <ErrorActions />
       </div>
     </div>
   )

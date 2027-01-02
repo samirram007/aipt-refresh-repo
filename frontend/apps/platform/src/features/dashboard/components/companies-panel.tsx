@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { API } from '@aipt/shared'
@@ -13,6 +13,7 @@ import { getApiErrorMessage } from '@aipt/shared/lib/api-error'
 import { Button } from '@aipt/shared/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@aipt/shared/components/ui/field'
 import { Input } from '@aipt/shared/components/ui/input'
+import { CompanyConfigPanel } from '@/features/dashboard/components/company-config-panel'
 
 // The company app sign-in page. The user must log in again in the company app.
 function companyDashboardUrl(domain?: string | null, subdomain?: string | null): string {
@@ -39,6 +40,7 @@ export function CompaniesPanel() {
   const queryClient = useQueryClient()
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [configCompanyId, setConfigCompanyId] = useState<string | null>(null)
 
   const companiesQuery = useTenantCompanies(true)
   const currenciesQuery = useCurrencies(true)
@@ -65,6 +67,20 @@ export function CompaniesPanel() {
       setMessage('Company created.')
     },
     onError: (err) => setError(getApiErrorMessage(err, 'Could not create company')),
+  })
+
+  const restoreCompanyMutation = useMutation({
+    mutationFn: (companyId: string) => API.tenant.companies.restore(companyId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: tenantCompaniesQueryKey })
+      setConfigCompanyId(null)
+      setError('')
+      setMessage('Company restored.')
+    },
+    onError: (err) => {
+      setMessage('')
+      setError(getApiErrorMessage(err, 'Could not restore company'))
+    },
   })
 
   const companyForm = useForm({
@@ -139,30 +155,73 @@ export function CompaniesPanel() {
         <p className="text-sm text-muted-foreground">Loading companies…</p>
       ) : companyList.length > 0 ? (
         <div className="mb-4 grid gap-2">
-          {companyList.map((company) => (
-            <div
-              key={company.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm"
-            >
-              <div className="grid gap-0.5">
-                <span className="font-medium text-foreground">
-                  {company.name}{' '}
-                  <span className="font-normal text-muted-foreground">({company.code})</span>
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  Domain: {company.domain ?? '—'}
-                  {company.currency ? ` · Currency: ${company.currency}` : ''}
-                  {company.isActive ? '' : ' · inactive'}
-                </span>
-              </div>
-              <a
-                href={companyDashboardUrl(company.domain, company.subdomain)}
-                className="inline-flex h-8 shrink-0 items-center rounded-lg bg-primary px-2.5 text-sm font-medium whitespace-nowrap text-primary-foreground hover:bg-primary/80"
-              >
-                Open Company Dashboard
-              </a>
-            </div>
-          ))}
+          {companyList.map((company) => {
+            const isDeleted = company.isDeleted === true
+            return (
+              <Fragment key={company.id}>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm">
+                  <div className="grid gap-0.5">
+                    <span className="font-medium text-foreground">
+                      {company.name}{' '}
+                      <span className="font-normal text-muted-foreground">({company.code})</span>
+                      {isDeleted && (
+                        <span className="ml-2 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                          Deleted
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Domain: {company.domain ?? '—'}
+                      {company.currency ? ` · Currency: ${company.currency}` : ''}
+                      {company.isActive ? '' : ' · inactive'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isDeleted ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={restoreCompanyMutation.isPending}
+                        onClick={() => restoreCompanyMutation.mutate(company.id)}
+                      >
+                        {restoreCompanyMutation.isPending ? 'Recovering...' : 'Recover'}
+                      </Button>
+                    ) : (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            setConfigCompanyId((current) =>
+                              current === company.id ? null : company.id,
+                            )
+                          }
+                        >
+                          {configCompanyId === company.id ? 'Close' : 'Configure'}
+                        </Button>
+                        <a
+                          href={companyDashboardUrl(company.domain, company.subdomain)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-8 shrink-0 items-center rounded-lg bg-primary px-2.5 text-sm font-medium whitespace-nowrap text-primary-foreground hover:bg-primary/80"
+                        >
+                          Open Company Dashboard
+                        </a>
+                      </>
+                    )}
+                  </div>
+                </div>
+                {!isDeleted && configCompanyId === company.id && (
+                  <CompanyConfigPanel
+                    company={company}
+                    currencyOptions={currencyOptions}
+                    tenantDomain={tenantDomain}
+                  />
+                )}
+              </Fragment>
+            )
+          })}
         </div>
       ) : (
         <p className="mb-4 text-sm text-muted-foreground">

@@ -55,6 +55,8 @@ export interface User {
     email: string;
     role: string | null;
     tenantId?: number | string | null;
+    avatar?: string | null;
+    avatarUrl?: string | null;
     createdAt?: string;
 }
 export interface AuthCompany {
@@ -63,6 +65,7 @@ export interface AuthCompany {
     name: string;
     code?: string | null;
     currency?: string | null;
+    databaseName?: string | null;
 }
 export interface AuthFiscalYear {
     id: string;
@@ -124,6 +127,11 @@ export interface DocumentMeta {
         label: string;
     }[];
     transitions: Record<string, DocumentStatus[]>;
+    counts?: {
+        total: number;
+        byStatus: Record<string, number>;
+        byType: Record<string, number>;
+    };
 }
 export interface DocumentListMeta {
     currentPage: number;

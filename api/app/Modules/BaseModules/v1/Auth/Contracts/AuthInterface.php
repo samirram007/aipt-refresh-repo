@@ -2,6 +2,8 @@
 
 namespace App\Modules\BaseModules\v1\Auth\Contracts;
 
+use Illuminate\Http\UploadedFile;
+
 interface AuthInterface
 {
     public function login(array $data): array;
@@ -13,6 +15,12 @@ interface AuthInterface
     public function refreshToken(): string;
 
     public function me(): array;
+
+    public function updateProfile(array $data): array;
+
+    public function updateAvatar(UploadedFile $file): array;
+
+    public function removeAvatar(): array;
 
     public function changePassword(string $currentPassword, string $newPassword): array;
 

@@ -11,7 +11,7 @@ class DocumentTest extends TestCase
     {
         $document = new Document;
 
-        $this->assertSame('tenant', $document->getConnectionName());
+        $this->assertSame('company', $document->getConnectionName());
         $this->assertSame('documents', $document->getTable());
     }
 }

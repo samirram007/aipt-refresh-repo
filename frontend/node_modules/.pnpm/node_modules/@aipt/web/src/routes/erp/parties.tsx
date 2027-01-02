@@ -29,12 +29,12 @@ function PartiesPage() {
             onClick={() => setTab(item.key)}
             style={{
               padding: '0.4rem 0.8rem',
-              border: '1px solid #1a237e',
-              borderRadius: '4px',
+              border: tab === item.key ? '1px solid var(--primary)' : '1px solid var(--border)',
+              borderRadius: '8px',
               cursor: 'pointer',
               fontSize: '0.875rem',
-              background: tab === item.key ? '#1a237e' : '#fff',
-              color: tab === item.key ? '#fff' : '#1a237e',
+              background: tab === item.key ? 'var(--primary)' : 'var(--card)',
+              color: tab === item.key ? 'var(--primary-foreground)' : 'var(--foreground)',
             }}
           >
             {item.label}

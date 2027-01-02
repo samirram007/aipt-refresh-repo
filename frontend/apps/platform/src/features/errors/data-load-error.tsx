@@ -1,8 +1,8 @@
 import { Button } from '@aipt/shared/components/ui/button'
 import { cn } from '@aipt/shared/lib/utils'
 import { useLocation } from '@tanstack/react-router'
-import { AxiosError } from '@aipt/shared'
-import { AlertTriangle, FileCode2, RefreshCcw } from '@aipt/shared/ui/icons'
+import { AxiosError } from 'axios'
+import { AlertTriangle, FileCode2, RefreshCcw } from 'lucide-react'
 import { useState } from 'react'
 import { ErrorActions } from './error-actions'
 

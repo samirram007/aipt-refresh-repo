@@ -2,7 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\StockItemBatch\Providers;
 
+use App\Modules\BaseModules\v1\StockItemBatch\Contracts\StockItemBatchRepositoryInterface;
 use App\Modules\BaseModules\v1\StockItemBatch\Contracts\StockItemBatchServiceInterface;
+use App\Modules\BaseModules\v1\StockItemBatch\Repositories\StockItemBatchRepository;
 use App\Modules\BaseModules\v1\StockItemBatch\Services\StockItemBatchService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -12,6 +14,7 @@ class StockItemBatchServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(StockItemBatchServiceInterface::class, StockItemBatchService::class);
+        $this->app->bind(StockItemBatchRepositoryInterface::class, StockItemBatchRepository::class);
     }
 
     public function boot(): void

@@ -5,30 +5,27 @@ namespace App\Modules\BaseModules\v1\AccountGroup\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
-use App\Modules\BaseModules\v1\AccountGroup\Contracts\AccountGroupServiceInterface;
+use App\Modules\BaseModules\v1\AccountGroup\Facades\AccountGroupFacade;
 use App\Modules\BaseModules\v1\AccountGroup\Requests\AccountGroupRequest;
 use App\Modules\BaseModules\v1\AccountGroup\Resources\AccountGroupCollection;
 use App\Modules\BaseModules\v1\AccountGroup\Resources\AccountGroupResource;
 use App\Traits\ApiResponseTrait;
-use Illuminate\Http\JsonResponse;
 
 class AccountGroupController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected AccountGroupServiceInterface $service) {}
-
     public function index(): SuccessCollection
     {
 
-        $data = $this->service->getAll();
+        $data = AccountGroupFacade::getAll();
 
         return new AccountGroupCollection($data);
     }
 
     public function show(string $id): ?SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = AccountGroupFacade::getById($id);
 
         // dd($data);
         return new AccountGroupResource($data, $message = 'AccountGroup retrieved successfully');
@@ -36,7 +33,7 @@ class AccountGroupController extends Controller
 
     public function store(AccountGroupRequest $request): SuccessResource
     {
-        $data = $this->service->store($request->validated());
+        $data = AccountGroupFacade::store($request->validated());
 
         return
             new AccountGroupResource(
@@ -48,27 +45,22 @@ class AccountGroupController extends Controller
     public function update(AccountGroupRequest $request, string $id): SuccessResource
     {
 
-        $data = $this->service->update($request->validated(), $id);
+        $data = AccountGroupFacade::update($request->validated(), $id);
 
         return new AccountGroupResource($data, $message = 'AccountGroup updated successfully');
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
+        $result = AccountGroupFacade::delete($id);
 
-        $result = $this->service->delete($id);
-
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'AccountGroup deleted successfully' : 'AccountGroup not found',
-        ]);
+        return new SuccessResource(null, $result ? 'AccountGroup deleted successfully' : 'AccountGroup not found', $result ? 200 : 404);
     }
 
     public function current_liability_groups(): SuccessCollection
     {
 
-        $data = $this->service->getCurrentLiabilityGroups();
+        $data = AccountGroupFacade::getCurrentLiabilityGroups();
 
         return new AccountGroupCollection($data);
     }

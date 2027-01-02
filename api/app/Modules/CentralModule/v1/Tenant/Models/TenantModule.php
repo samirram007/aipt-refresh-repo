@@ -5,6 +5,7 @@ namespace App\Modules\CentralModule\v1\Tenant\Models;
 use App\Support\CentralBaseModel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Tenant-level application activation. A tenant can enable ERP and other modules, and
@@ -32,7 +33,7 @@ class TenantModule extends CentralBaseModel
         return (bool) $this->is_enabled;
     }
 
-    public function tenant(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'tenant_id');
     }

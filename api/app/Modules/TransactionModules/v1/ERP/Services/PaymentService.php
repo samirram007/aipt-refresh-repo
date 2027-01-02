@@ -14,7 +14,7 @@ class PaymentService
 
     public function receive(string $tenantId, string $companyId, array $data): array
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         return $db->transaction(function () use ($db, $tenantId, $companyId, $data) {
             $customer = $db->table('erp_customers')
@@ -58,7 +58,7 @@ class PaymentService
 
     public function allocate(string $tenantId, string $paymentId, string $invoiceId): array
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         return $db->transaction(function () use ($db, $tenantId, $paymentId, $invoiceId) {
             $payment = $db->table('erp_payments')->where('tenant_id', $tenantId)->where('id', $paymentId)->first();
@@ -131,7 +131,7 @@ class PaymentService
 
     public function reverse(string $tenantId, string $paymentId): array
     {
-        $db = DB::connection('tenant');
+        $db = DB::connection('company');
 
         return $db->transaction(function () use ($db, $tenantId, $paymentId) {
             $payment = $db->table('erp_payments')->where('tenant_id', $tenantId)->where('id', $paymentId)->first();

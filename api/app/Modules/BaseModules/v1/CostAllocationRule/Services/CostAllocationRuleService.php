@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\CostAllocationRule\Services;
 
 use App\Modules\BaseModules\v1\CostAllocationRule\Contracts\CostAllocationRuleServiceInterface;
 use App\Modules\BaseModules\v1\CostAllocationRule\Models\CostAllocationRule;
+use App\Modules\BaseModules\v1\CostAllocationRule\Repositories\CostAllocationRuleRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class CostAllocationRuleService implements CostAllocationRuleServiceInterface
+class CostAllocationRuleService extends BaseService implements CostAllocationRuleServiceInterface
 {
-    protected $resource = [];
+    public function __construct(CostAllocationRuleRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return CostAllocationRule::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?CostAllocationRule
     {
-        return CostAllocationRule::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): CostAllocationRule
     {
-        return CostAllocationRule::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): CostAllocationRule
     {
-        $record = CostAllocationRule::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = CostAllocationRule::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

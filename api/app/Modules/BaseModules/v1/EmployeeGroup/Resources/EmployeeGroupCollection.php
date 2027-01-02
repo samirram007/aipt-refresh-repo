@@ -3,17 +3,14 @@
 namespace App\Modules\BaseModules\v1\EmployeeGroup\Resources;
 
 use App\Http\Resources\SuccessCollection;
-use Illuminate\Http\Request;
 
 class EmployeeGroupCollection extends SuccessCollection
 {
-    /**
-     * Transform the resource collection into an array.
-     *
-     * @return array<int|string, mixed>
-     */
-    public function toArray(Request $request): array
+    public function __construct($resource, ?string $message = null)
     {
-        return parent::toArray($request);
+        parent::__construct(
+            EmployeeGroupResource::collection($resource),
+            $message ?? 'EmployeeGroup records fetched successfully'
+        );
     }
 }

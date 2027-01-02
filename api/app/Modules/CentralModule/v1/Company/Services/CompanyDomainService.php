@@ -60,6 +60,14 @@ class CompanyDomainService
 
     public function tenantDomainFor(Company $tenant): ?string
     {
+        if ($tenant->domain) {
+            $normalized = $this->normalize((string) $tenant->domain);
+
+            if ($normalized !== '') {
+                return $normalized;
+            }
+        }
+
         if ($tenant->tenant_id) {
             $domain = Tenant::query()->whereKey($tenant->tenant_id)->value('domain');
 
@@ -91,7 +99,7 @@ class CompanyDomainService
 
         $tenantDomain = $this->tenantDomainFor($tenant);
 
-        if (! $tenantDomain || ! Tenant::query()->where('domain', $tenantDomain)->exists()) {
+        if (! $tenantDomain) {
             abort(422, 'Set the tenant domain before creating a company.');
         }
 

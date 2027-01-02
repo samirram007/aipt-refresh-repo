@@ -1,29 +1,26 @@
 import { useContext } from 'react'
 import {
   AuthContext,
-  type AuthContextType,
-} from '@/features/auth/contexts/AuthContext'
+  type AuthContextValue,
+} from '@/features/auth/auth-context'
 
-const fallback: AuthContextType = {
-  user: null,
-  isLoading: false,
+const fallback: AuthContextValue = {
+  token: null,
+  tenant: null,
   isAuthenticated: false,
-  permissions: [],
-  userFiscalYear: null,
-  period: null,
-  refreshPermissions: async () => {},
-  setPeriod: () => {},
+  isAuthLoading: false,
+  isLoggingIn: false,
+  isRegistering: false,
   login: async () => {},
+  register: async () => {},
   logout: async () => {},
-  fetchProfile: async () => {},
-  menuTree: [],
 }
 
 /**
  * Safe wrapper around useAuth that returns fallback values instead of throwing
  * when rendered outside AuthProvider (e.g., during error boundary catches).
  */
-export function useAuthSafe(): AuthContextType {
+export function useAuthSafe(): AuthContextValue {
   const context = useContext(AuthContext)
   return context ?? fallback
 }

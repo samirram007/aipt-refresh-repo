@@ -32,7 +32,7 @@ class StockItemRequest extends FormRequest
             'alternate_storage_unit_id' => ['sometimes', 'required', 'uuid', 'exists:storage_units,id'],
             'base_unit_value' => ['sometimes', 'nullable', 'numeric'],
             'alternate_unit_value' => ['sometimes', 'nullable', 'numeric'],
-            'unique_quantity_code_id' => ['sometimes', 'nullable', 'uuid', 'exists:unique_quantity_codes,id'],
+            'unique_quantity_code_id' => ['sometimes', 'nullable', 'uuid', 'exists:central.unique_quantity_codes,id'],
             'type_of_supply' => ['sometimes', 'required', 'in:'.implode(',', array_column(TypeOfSupply::cases(), 'value'))],
             'is_negative_sales_allow' => ['sometimes', 'required', 'boolean'],
             'is_maintain_batch' => ['sometimes', 'required', 'boolean'],

@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\Agent\Services;
 
 use App\Modules\BaseModules\v1\Agent\Contracts\AgentServiceInterface;
 use App\Modules\BaseModules\v1\Agent\Models\Agent;
+use App\Modules\BaseModules\v1\Agent\Repositories\AgentRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class AgentService implements AgentServiceInterface
+class AgentService extends BaseService implements AgentServiceInterface
 {
-    protected $resource = [];
+    public function __construct(AgentRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return Agent::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?Agent
     {
-        return Agent::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Agent
     {
-        return Agent::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Agent
     {
-        $record = Agent::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Agent::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

@@ -12,7 +12,7 @@ export default function UnauthorisedError({
   className,
   minimal = false,
 }: UnauthorisedErrorProps) {
-  const { user, isAuthenticated } = useAuthSafe()
+  const { tenant, isAuthenticated } = useAuthSafe()
 
   return (
     <div
@@ -42,14 +42,14 @@ export default function UnauthorisedError({
           </h1>
         )}
 
-        {isAuthenticated && user ? (
+        {isAuthenticated && tenant ? (
           <>
             <h2 className="mb-1 text-xl font-semibold text-foreground sm:text-2xl">
               Session Expired
             </h2>
             <p className="mb-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               Hi{' '}
-              <span className="font-medium text-foreground">{user.name}</span>,
+              <span className="font-medium text-foreground">{tenant.name}</span>,
               your session has expired. For security, sessions end after a
               period of inactivity — please sign in again to continue where you
               left off.

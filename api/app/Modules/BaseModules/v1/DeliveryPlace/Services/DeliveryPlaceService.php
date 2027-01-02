@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\DeliveryPlace\Services;
 
 use App\Modules\BaseModules\v1\DeliveryPlace\Contracts\DeliveryPlaceServiceInterface;
 use App\Modules\BaseModules\v1\DeliveryPlace\Models\DeliveryPlace;
+use App\Modules\BaseModules\v1\DeliveryPlace\Repositories\DeliveryPlaceRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class DeliveryPlaceService implements DeliveryPlaceServiceInterface
+class DeliveryPlaceService extends BaseService implements DeliveryPlaceServiceInterface
 {
-    protected $resource = [];
+    public function __construct(DeliveryPlaceRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return DeliveryPlace::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?DeliveryPlace
     {
-        return DeliveryPlace::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): DeliveryPlace
     {
-        return DeliveryPlace::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): DeliveryPlace
     {
-        $record = DeliveryPlace::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = DeliveryPlace::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

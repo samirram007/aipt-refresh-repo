@@ -53,3 +53,51 @@ body {
 #root {
   min-height: 100vh;
 }
+
+.admin-shell {
+  --background: #060c16;
+  --foreground: #e2e8f0;
+  --card: #0b1524;
+  --card-foreground: #f1f5f9;
+  --popover: #0b1524;
+  --popover-foreground: #f1f5f9;
+  --primary: #6366f1;
+  --primary-foreground: #ffffff;
+  --secondary: #111d2e;
+  --secondary-foreground: #e2e8f0;
+  --muted: #0f1a2a;
+  --muted-foreground: #8da2b8;
+  --accent: #142135;
+  --accent-foreground: #f8fafc;
+  --destructive: #f43f5e;
+  --border: #1d2c40;
+  --input: #1d2c40;
+  --ring: #6366f1;
+  color-scheme: dark;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.admin-shell.light {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1a237e;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #e0e7ff;
+  --accent-foreground: #1a237e;
+  --destructive: #dc2626;
+  --border: #cbd5e1;
+  --input: #cbd5e1;
+  --ring: #1a237e;
+  color-scheme: light;
+  background: var(--background);
+  color: var(--foreground);
+}

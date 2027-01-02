@@ -10,7 +10,7 @@ class InvoiceIntegration implements InvoiceIntegrationInterface
 {
     public function find(string $tenantId, string $id): ?array
     {
-        $invoice = DB::connection('tenant')->table('invoices')
+        $invoice = DB::connection('company')->table('invoices')
             ->where('tenant_id', $tenantId)->where('id', $id)->first();
 
         if (! $invoice) {
@@ -28,7 +28,7 @@ class InvoiceIntegration implements InvoiceIntegrationInterface
 
     public function outstandingForCustomer(string $tenantId, string $customerId): array
     {
-        $rows = DB::connection('tenant')->table('invoices')
+        $rows = DB::connection('company')->table('invoices')
             ->where('tenant_id', $tenantId)
             ->where('customer_id', $customerId)
             ->whereIn('status', ['posted', 'sent', 'overdue'])
@@ -47,7 +47,7 @@ class InvoiceIntegration implements InvoiceIntegrationInterface
             ]);
         }
 
-        $customer = DB::connection('tenant')->table('erp_customers')->where('id', $customerId)->first();
+        $customer = DB::connection('company')->table('erp_customers')->where('id', $customerId)->first();
 
         return [
             'customer_id' => $customerId,

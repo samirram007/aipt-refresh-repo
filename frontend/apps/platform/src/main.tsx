@@ -15,7 +15,10 @@ const queryClient = new QueryClient({
   },
 })
 
-const router = createRouter({ routeTree } as any)
+const router = createRouter({
+  routeTree,
+  context: { queryClient },
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

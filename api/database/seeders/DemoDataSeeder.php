@@ -2,324 +2,65 @@
 
 namespace Database\Seeders;
 
-use App\Modules\BaseModules\v1\User\Models\User;
+use App\Modules\BaseModules\v1\VoucherClassification\Database\Seeders\VoucherClassificationSeeder;
+use App\Modules\BaseModules\v1\VoucherConfig\Database\Seeders\VoucherClassSeeder;
+use App\Modules\BaseModules\v1\VoucherType\Database\Seeders\VoucherTypeSeeder;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
-use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
-use App\Modules\CentralModule\v1\Platform\Models\PlatformCompany;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
+use App\Modules\TransactionModules\v1\Taxation\Database\Seeders\TaxationDemoSeeder;
+use App\Services\CompanyAccessProvisioner;
 use App\Services\TenantProvisioner;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Demo tenants for the platform admin panel. Safe to re-run.
- *
- * Every tenant has several companies. Every company has a database connection
- * and two fiscal years (the previous year is closed, the current year is open).
+ * Demo platform users and voucher setup for every existing company database.
+ * Safe to re-run.
  */
 class DemoDataSeeder extends Seeder
 {
     private const DEMO_PASSWORD = 'Password123!';
 
-    public function run(): void
+    public function run(TenantProvisioner $provisioner, CompanyAccessProvisioner $access): void
     {
-        PlatformUser::query()->updateOrCreate(
-            ['email' => 'developer@platform.local'],
-            [
-                'name' => 'Platform Developer',
-                'role' => 'developer',
-                'password' => self::DEMO_PASSWORD,
-                'is_active' => true,
-                'email_verified_at' => now(),
-            ],
-        );
+        $access->seedCentral();
 
-        $maintainer = PlatformUser::query()->updateOrCreate(
-            ['email' => 'ops@platform.local'],
-            [
-                'name' => 'Platform Maintainer',
-                'role' => 'maintainer',
-                'password' => self::DEMO_PASSWORD,
-                'is_active' => true,
-                'email_verified_at' => now(),
-            ],
-        );
-
-        foreach ($this->tenants() as $data) {
-            $this->seedTenant($data);
-        }
-
-        $this->command?->info('Demo platform users: admin@platform.local (admin), developer@platform.local (developer), '.$maintainer->email.' (maintainer)');
-        $this->command?->info('Demo tenants: Northwind Traders (2 companies), Blue Harbor Logistics (2 companies), Sunrise Retail (2 companies)');
-        $this->command?->info('Each company has its own database and two fiscal years (previous closed, current open).');
-        $this->command?->info('Tenant user password: '.self::DEMO_PASSWORD);
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function tenants(): array
-    {
-        return [
-            [
-                'name' => 'Northwind Traders',
-                'slug' => 'northwind',
-                'subdomain' => 'northwind',
-                'plan' => 'business',
-                'status' => 'active',
-                'fiscal_year' => 2026,
-                'owner_name' => 'Ava Patel',
-                'owner_email' => 'ava@northwind.test',
-                'settings' => ['timezone' => 'America/New_York', 'invoiceFooter' => 'Northwind Traders Inc.'],
-                'modules' => ['erp' => true, 'documents' => true, 'hr' => false],
-                'companies' => [
-                    ['name' => 'Northwind East', 'code' => 'NE', 'currency' => 'USD'],
-                    ['name' => 'Northwind West', 'code' => 'NW', 'currency' => 'USD'],
-                ],
-                'fiscal_years' => [2024 => 'closed', 2025 => 'closed', 2026 => 'open'],
-                'users' => [
-                    ['name' => 'Ava Patel', 'email' => 'ava@northwind.test', 'role' => 'admin'],
-                    ['name' => 'Noah Kim', 'email' => 'noah@northwind.test', 'role' => 'manager'],
-                    ['name' => 'Priya Raman', 'email' => 'priya@northwind.test', 'role' => 'accountant'],
-                    ['name' => 'Tom Becker', 'email' => 'tom@northwind.test', 'role' => 'user'],
-                ],
-                'company_modules' => [
-                ],
-            ],
-            [
-                'name' => 'Blue Harbor Logistics',
-                'slug' => 'blue-harbor',
-                'subdomain' => 'blue-harbor',
-                'plan' => 'starter',
-                'status' => 'active',
-                'fiscal_year' => 2026,
-                'owner_name' => 'Maya Chen',
-                'owner_email' => 'maya@blueharbor.test',
-                'settings' => ['timezone' => 'Europe/Amsterdam', 'invoiceFooter' => 'Blue Harbor Logistics B.V.'],
-                'modules' => ['erp' => false, 'documents' => false, 'hr' => false],
-                'companies' => [
-                    ['name' => 'Blue Harbor Freight', 'code' => 'BHF', 'currency' => 'EUR'],
-                    ['name' => 'Blue Harbor Warehousing', 'code' => 'BHW', 'currency' => 'EUR'],
-                ],
-                'fiscal_years' => [2025 => 'closed', 2026 => 'open'],
-                'users' => [
-                    ['name' => 'Maya Chen', 'email' => 'maya@blueharbor.test', 'role' => 'admin'],
-                    ['name' => 'Ruben Vos', 'email' => 'ruben@blueharbor.test', 'role' => 'manager'],
-                ],
-                'company_modules' => [
-                ],
-            ],
-            [
-                'name' => 'Sunrise Retail',
-                'slug' => 'sunrise-retail',
-                'subdomain' => 'sunrise',
-                'plan' => 'enterprise',
-                'status' => 'suspended',
-                'fiscal_year' => 2025,
-                'owner_name' => 'Liam Ortiz',
-                'owner_email' => 'liam@sunrise.test',
-                'settings' => ['timezone' => 'America/Los_Angeles', 'invoiceFooter' => 'Sunrise Retail Group LLC'],
-                'modules' => ['erp' => true, 'documents' => true, 'hr' => true],
-                'companies' => [
-                    ['name' => 'Sunrise Stores', 'code' => 'SRS', 'currency' => 'USD'],
-                    ['name' => 'Sunrise Online', 'code' => 'SRO', 'currency' => 'USD'],
-                ],
-                'fiscal_years' => [2024 => 'closed', 2025 => 'closed'],
-                'users' => [
-                    ['name' => 'Liam Ortiz', 'email' => 'liam@sunrise.test', 'role' => 'admin'],
-                    ['name' => 'Grace Lin', 'email' => 'grace@sunrise.test', 'role' => 'manager'],
-                    ['name' => 'Omar Haddad', 'email' => 'omar@sunrise.test', 'role' => 'user'],
-                ],
-                'company_modules' => [
-                ],
-            ],
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private function seedTenant(array $data): void
-    {
-        $tenant = Company::query()->updateOrCreate(
-            ['slug' => $data['slug']],
-            [
-                'name' => $data['name'],
-                'subdomain' => $data['subdomain'],
-                'schema_name' => 'public',
-                'tenant_database' => 'tenant_'.str_replace('-', '_', $data['slug']),
-                'plan' => $data['plan'],
-                'status' => $data['status'],
-                'fiscal_year' => $data['fiscal_year'],
-                'owner_name' => $data['owner_name'],
-                'owner_email' => $data['owner_email'],
-                'settings' => $data['settings'],
-                'is_group_company' => false,
-            ],
-        );
-
-        $companies = [];
-
-        foreach ($data['companies'] as $companyData) {
-            $companies[$companyData['code']] = PlatformCompany::query()->updateOrCreate(
-                ['company_id' => $tenant->id, 'code' => $companyData['code']],
+        foreach ([
+            ['email' => 'developer@platform.local', 'name' => 'Platform Developer', 'role' => 'developer'],
+            ['email' => 'ops@platform.local', 'name' => 'Platform Maintainer', 'role' => 'maintainer'],
+        ] as $user) {
+            PlatformUser::query()->updateOrCreate(
+                ['email' => $user['email']],
                 [
-                    'name' => $companyData['name'],
-                    'subdomain' => strtolower($companyData['code']),
-                    'currency' => $companyData['currency'],
-                    'is_active' => true,
-                ],
-            );
-        }
-
-        // Drop companies from an older demo set, so the tenant matches this file.
-        PlatformCompany::query()
-            ->where('company_id', $tenant->id)
-            ->whereNotIn('code', array_keys($companies))
-            ->get()
-            ->each(fn (PlatformCompany $stale) => $stale->delete());
-
-        foreach ($data['users'] as $userData) {
-            User::query()->updateOrCreate(
-                ['email' => $userData['email']],
-                [
-                    'name' => $userData['name'],
+                    'name' => $user['name'],
+                    'role' => $user['role'],
                     'password' => self::DEMO_PASSWORD,
-                    'domain' => $tenant->subdomain,
-                    'role' => $userData['role'],
+                    'is_active' => true,
+                    'email_verified_at' => now(),
                 ],
             );
         }
 
-        $owner = User::query()->where('email', $data['owner_email'])->first();
+        $companies = Company::query()
+            ->whereNotNull('database_name')
+            ->orderBy('name')
+            ->get();
 
-        if ($owner) {
-            $tenant->update(['tenant_id' => $owner->id]);
-        }
-        // Company-user access is now stored in each tenant database's users table;
-        // no central company_users rows are created.
-
-        foreach ($companies as $code => $company) {
-            $this->seedCompanyDatabase($tenant, $company, $data['fiscal_years']);
-        }
-
-        foreach ($data['modules'] as $module => $enabled) {
-            $defaultCompany = reset($companies);
-            if ($defaultCompany) {
-                CompanyModule::query()->updateOrCreate(
-                    ['company_id' => $defaultCompany->id, 'module' => $module],
-                    [
-                        'is_enabled' => $enabled,
-                    ],
-                );
+        foreach ($companies as $company) {
+            try {
+                $provisioner->withCompanyDatabase($company, function () use ($company, $access) {
+                    (new VoucherTypeSeeder)->run();
+                    (new VoucherClassificationSeeder)->run();
+                    (new VoucherClassSeeder)->run();
+                    (new TaxationDemoSeeder((string) $company->id))->run();
+                    $access->seedCompany((string) $company->id);
+                });
+                $this->command?->info("Seeded voucher demo data and access rules for {$company->name} ({$company->code}).");
+            } catch (\Throwable $e) {
+                $this->command?->warn("Skipped {$company->name}: {$e->getMessage()}");
             }
         }
 
-        foreach ($data['company_modules'] as $override) {
-            $company = $companies[$override['company']] ?? null;
-
-            if (! $company) {
-                continue;
-            }
-
-            CompanyModule::query()->updateOrCreate(
-                ['company_id' => $company->id, 'module' => $override['module']],
-                [
-                    'is_enabled' => (bool) $override['enabled'],
-                ],
-            );
-        }
-    }
-
-    /**
-     * Create the real database, schemas and fiscal years when the tenant
-     * connection is PostgreSQL. Other drivers get metadata rows only.
-     *
-     * @param  array<int, string>  $fiscalYears  Year => status pairs.
-     */
-    private function seedCompanyDatabase(Company $tenant, PlatformCompany $company, array $fiscalYears): void
-    {
-        if ((string) config('database.connections.tenant.driver') === 'pgsql') {
-            $this->provisionCompanyDatabase($tenant, $company, $fiscalYears);
-
-            return;
-        }
-
-        $this->storeCompanyMetadata($tenant, $company, $fiscalYears);
-    }
-
-    /**
-     * @param  array<int, string>  $fiscalYears  Year => status pairs.
-     */
-    private function provisionCompanyDatabase(Company $tenant, PlatformCompany $company, array $fiscalYears): void
-    {
-        $provisioner = app(TenantProvisioner::class);
-        $openYear = array_search('open', $fiscalYears, true);
-        $currentYear = $openYear !== false ? (int) $openYear : (int) array_key_last($fiscalYears);
-
-        $connection = CompanyDatabaseConnection::query()->where('company_id', $company->id)->first();
-
-        // A row can exist without a real database when it came from metadata-only seeding.
-        if ($connection && ! $this->databaseExists($connection->database_name)) {
-            FiscalYearRegistry::query()->where('company_id', $company->id)->delete();
-            $connection->delete();
-            $connection = null;
-        }
-
-        if (! $connection) {
-            $provisioner->provisionCompany($tenant, $company, $currentYear);
-        }
-
-        foreach ($fiscalYears as $year => $status) {
-            $provisioner->provisionFiscalYear($tenant, $company, (int) $year, $status, $status === 'open');
-        }
-    }
-
-    private function databaseExists(string $database): bool
-    {
-        return DB::connection('central')->selectOne(
-            'select 1 as present from pg_database where datname = ?',
-            [$database],
-        ) !== null;
-    }
-
-    /**
-     * @param  array<int, string>  $fiscalYears  Year => status pairs.
-     */
-    private function storeCompanyMetadata(Company $tenant, PlatformCompany $company, array $fiscalYears): void
-    {
-        $database = 'company_'.str_replace('-', '_', $tenant->slug).'_'.strtolower($company->code);
-
-        $connection = CompanyDatabaseConnection::query()->updateOrCreate(
-            ['company_id' => $company->id],
-            [
-                'company_id' => $tenant->id,
-                'connection_name' => 'company_'.strtolower($company->code),
-                'database_name' => $database,
-                'schema_name' => 'public',
-                'is_primary' => true,
-                'is_active' => true,
-                'last_verified_at' => now(),
-            ],
-        );
-
-        foreach ($fiscalYears as $year => $status) {
-            FiscalYearRegistry::query()->updateOrCreate(
-                [
-                    'company_id' => $company->id,
-                    'name' => 'FY '.$year,
-                ],
-                [
-                    'company_id' => $tenant->id,
-                    'company_database_connection_id' => $connection->id,
-                    'name' => 'FY '.$year,
-                    'start_date' => sprintf('%04d-01-01', $year),
-                    'end_date' => sprintf('%04d-12-31', $year),
-                    'status' => $status,
-                    'is_active' => $status === 'open',
-                ],
-            );
-        }
+        $this->command?->info('Demo platform users and voucher demo data are ready.');
+        $this->command?->info('Tenant user password: '.self::DEMO_PASSWORD);
     }
 }

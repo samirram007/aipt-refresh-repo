@@ -13,7 +13,7 @@ export default function MaintenanceError({
   className,
   minimal = false,
 }: MaintenanceErrorProps) {
-  const { user, isAuthenticated } = useAuthSafe()
+  const { tenant, isAuthenticated } = useAuthSafe()
 
   return (
     <div
@@ -41,9 +41,9 @@ export default function MaintenanceError({
           Under Maintenance
         </h2>
 
-        {isAuthenticated && user ? (
+        {isAuthenticated && tenant ? (
           <p className="mb-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Hi <span className="font-medium text-foreground">{user.name}</span>,
+            Hi <span className="font-medium text-foreground">{tenant.name}</span>,
             the system is temporarily offline for scheduled maintenance.
             We&apos;re making improvements behind the scenes and will be back
             online shortly. Thank you for your patience.

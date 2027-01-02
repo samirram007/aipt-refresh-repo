@@ -5,7 +5,6 @@ namespace App\Modules\CentralModule\v1\Platform\Services;
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company;
 use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
-use App\Modules\CentralModule\v1\Company\Models\FiscalYearRegistry;
 use App\Modules\CentralModule\v1\Company\Services\CompanyService;
 use App\Modules\CentralModule\v1\Platform\Contracts\PlatformUserServiceInterface;
 use App\Modules\CentralModule\v1\Platform\Models\PlatformUser;
@@ -27,6 +26,7 @@ class PlatformUserService implements PlatformUserServiceInterface
     public function dashboard(): array
     {
         $recent = Company::query()
+            ->whereNotIn('tenant_id', Company::query()->select('id'))
             ->with(['companies', 'modules'])
             ->orderByDesc('created_at')
             ->limit(5)
@@ -35,16 +35,22 @@ class PlatformUserService implements PlatformUserServiceInterface
             ->values()
             ->all();
 
+        $fiscalYears = Company::query()
+            ->whereNotNull('database_name')
+            ->where('database_name', '!=', '')
+            ->get()
+            ->flatMap(fn (Company $company) => $this->companies->fiscalYearsFor($company));
+
         return [
             'stats' => [
-                'companiesTotal' => Company::query()->count(),
-                'companiesActive' => Company::query()->where('status', 'active')->count(),
-                'companiesSuspended' => Company::query()->where('status', 'suspended')->count(),
-                'companiesProvisioning' => Company::query()->where('status', 'provisioning')->count(),
-                'subCompaniesTotal' => Company::query()->count(),
+                'companiesTotal' => Company::query()->whereNotIn('tenant_id', Company::query()->select('id'))->count(),
+                'companiesActive' => Company::query()->whereNotIn('tenant_id', Company::query()->select('id'))->where('status', 'active')->count(),
+                'companiesSuspended' => Company::query()->whereNotIn('tenant_id', Company::query()->select('id'))->where('status', 'suspended')->count(),
+                'companiesProvisioning' => Company::query()->whereNotIn('tenant_id', Company::query()->select('id'))->where('status', 'provisioning')->count(),
+                'subCompaniesTotal' => Company::query()->whereIn('tenant_id', Company::query()->select('id'))->count(),
                 'modulesEnabled' => CompanyModule::query()->where('is_enabled', true)->count(),
-                'fiscalYearsTotal' => FiscalYearRegistry::query()->count(),
-                'fiscalYearsOpen' => FiscalYearRegistry::query()->where('status', 'open')->where('is_active', true)->count(),
+                'fiscalYearsTotal' => $fiscalYears->count(),
+                'fiscalYearsOpen' => $fiscalYears->where('status', 'open')->where('isActive', true)->count(),
                 'platformAdminsTotal' => PlatformUser::query()->count(),
             ],
             'recentCompanies' => $recent,
@@ -57,7 +63,7 @@ class PlatformUserService implements PlatformUserServiceInterface
      */
     public function listCompanies(array $filters = []): array
     {
-        $query = Company::query()->with(['companies', 'modules']);
+        $query = Company::query()->whereNotIn('tenant_id', Company::query()->select('id'))->with(['companies', 'modules']);
 
         $search = trim((string) ($filters['search'] ?? ''));
 
@@ -65,7 +71,7 @@ class PlatformUserService implements PlatformUserServiceInterface
             $needle = '%'.strtolower($search).'%';
 
             $query->where(function ($builder) use ($needle) {
-                foreach (['name', 'slug', 'owner_email', 'tenant_database', 'subdomain'] as $column) {
+                foreach (['name', 'slug', 'owner_email', 'database_name', 'subdomain'] as $column) {
                     $builder->orWhereRaw('LOWER('.$column.') LIKE ?', [$needle]);
                 }
             });
@@ -151,41 +157,58 @@ class PlatformUserService implements PlatformUserServiceInterface
             abort(422, 'The tenant slug has already been taken.');
         }
 
-        if (Tenant::query()->where('email', (string) $data['ownerEmail'])->exists()) {
+        if (User::query()->where('email', (string) $data['ownerEmail'])->exists()) {
             abort(422, 'The owner email has already been taken.');
         }
 
+        $settings = (array) ($data['settings'] ?? []);
+        $timezone = $this->normalizeTimezone($data['timezone'] ?? ($settings['timezone'] ?? null));
+        $settings['timezone'] = $timezone;
+
+        $domain = isset($data['domain']) && trim((string) $data['domain']) !== ''
+            ? Str::lower(trim((string) $data['domain']))
+            : $slug.'.'.strtolower((string) config('platform.domain', 'localhost'));
+
+        if (Company::withTrashed()->where('domain', $domain)->exists()) {
+            abort(422, 'The domain has already been taken.');
+        }
+
+        $owner = User::query()->create([
+            'name' => (string) $data['ownerName'],
+            'email' => (string) $data['ownerEmail'],
+            'password' => (string) ($data['ownerPassword'] ?? Str::random(16)),
+            'domain' => $domain,
+            'role' => 'admin',
+        ]);
+
         $tenant = Company::query()->create([
+            'tenant_id' => $owner->id,
             'name' => (string) $data['name'],
+            'code' => strtoupper(Str::slug((string) $data['name'], '')) ?: 'TENANT',
             'slug' => $slug,
             'subdomain' => $slug,
+            'domain' => $domain,
             'schema_name' => 'public',
             'plan' => (string) ($data['plan'] ?? 'starter'),
             'status' => 'active',
             'fiscal_year' => null,
             'owner_name' => (string) $data['ownerName'],
             'owner_email' => (string) $data['ownerEmail'],
-            'settings' => (array) ($data['settings'] ?? []),
-            'is_group_company' => false,
+            'settings' => $settings,
         ]);
-
-        $owner = Tenant::query()->create([
-            'name' => (string) $data['ownerName'],
-            'email' => (string) $data['ownerEmail'],
-            'password' => (string) ($data['ownerPassword'] ?? Str::random(16)),
-            'domain' => $tenant->subdomain,
-            'role' => 'admin',
-        ]);
-
-        $tenant->update(['tenant_id' => $owner->id]);
 
         $fiscalYear = (int) ($data['fiscalYear'] ?? date('Y'));
+        $companyCode = $this->uniqueCompanyCode((string) $data['name']);
 
         try {
-            $this->provisioner->provision($tenant, $owner, [
+            $this->companies->create($tenant, [
+                'name' => (string) $data['name'],
+                'code' => $companyCode,
+                'currency' => (string) ($settings['currency'] ?? 'USD'),
+                'timezone' => $timezone,
                 'fiscalYear' => $fiscalYear,
-                'domain' => $data['domain'] ?? null,
-            ]);
+                'isActive' => true,
+            ], $owner);
         } catch (\Throwable $exception) {
             try {
                 $this->provisioner->deprovision($tenant);
@@ -193,6 +216,7 @@ class PlatformUserService implements PlatformUserServiceInterface
                 // Best-effort cleanup; report the provisioning error below.
             }
 
+            Company::query()->where('tenant_id', $tenant->id)->forceDelete();
             $owner->delete();
             $tenant->forceDelete();
 
@@ -202,6 +226,21 @@ class PlatformUserService implements PlatformUserServiceInterface
         return $this->companyDetail($tenant->fresh());
     }
 
+    private function uniqueCompanyCode(string $name): string
+    {
+        $base = strtoupper(Str::slug($name, '')) ?: 'MAIN';
+        $base = substr($base, 0, 12);
+        $code = $base;
+        $suffix = 2;
+
+        while (Company::query()->where('tenant_id', $code)->exists()) {
+            $code = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $code;
+    }
+
     /**
      * Remove a tenant, its databases and its tenant users.
      */
@@ -209,7 +248,7 @@ class PlatformUserService implements PlatformUserServiceInterface
     {
         $this->provisioner->deprovision($tenant);
 
-        Tenant::query()->where('domain', $tenant->subdomain)->delete();
+        User::query()->where('email', (string) $tenant->owner_email)->delete();
 
         $tenant->forceDelete();
     }
@@ -221,7 +260,7 @@ class PlatformUserService implements PlatformUserServiceInterface
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function createFiscalYear(Tenant $tenant, Company $company, array $data): array
+    public function createFiscalYear(Company $tenant, Company $company, array $data): array
     {
         $year = isset($data['year']) ? (int) $data['year'] : (int) date('Y');
         $name = isset($data['name']) && $data['name'] !== ''
@@ -236,68 +275,36 @@ class PlatformUserService implements PlatformUserServiceInterface
         $status = isset($data['status']) ? (string) $data['status'] : 'open';
         $isActive = isset($data['isActive']) ? (bool) $data['isActive'] : true;
 
-        $exists = FiscalYearRegistry::query()
-            ->where('company_id', $company->id)
-            ->where('name', $name)
-            ->exists();
+        $exists = collect($this->companies->fiscalYearsFor($company))
+            ->contains(fn (array $fiscalYear) => ($fiscalYear['name'] ?? null) === $name);
 
         if ($exists) {
             abort(422, 'This fiscal year already exists for the company.');
         }
 
-        $registry = $this->provisioner->provisionFiscalYear(
-
+        $fiscalYear = $this->provisioner->provisionFiscalYear(
+            $tenant,
             $company,
             $year,
             $status,
             $isActive,
             $startDate,
             $endDate,
+            $name,
         );
 
-        return $this->fiscalYearPayload($registry);
+        return $this->companies->fiscalYearPayload($fiscalYear);
     }
 
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    public function updateFiscalYear(FiscalYearRegistry $fiscalYear, array $data): array
+    public function updateFiscalYear(Company $company, string $fiscalYearId, array $data): array
     {
-        if (array_key_exists('isActive', $data) && $data['isActive']) {
-            FiscalYearRegistry::query()
-                ->where('company_id', $fiscalYear->company_id)
-                ->where('id', '!=', $fiscalYear->id)
-                ->update(['is_active' => false]);
-        }
+        $fiscalYear = $this->companies->updateFiscalYear($company, $fiscalYearId, $data);
 
-        if (array_key_exists('status', $data)) {
-            $fiscalYear->status = (string) $data['status'];
-        }
-
-        if (array_key_exists('isActive', $data)) {
-            $fiscalYear->is_active = (bool) $data['isActive'];
-        }
-
-        $fiscalYear->save();
-
-        return $this->fiscalYearPayload($fiscalYear->fresh());
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function fiscalYearPayload(FiscalYearRegistry $fiscalYear): array
-    {
-        return [
-            'id' => $fiscalYear->id,
-            'name' => $fiscalYear->name,
-            'schemaName' => $fiscalYear->schema_name ?: 'fy_'.str_replace('-', '_', (string) $fiscalYear->fiscal_year_id),
-            'startDate' => $fiscalYear->start_date?->toDateString(),
-            'endDate' => $fiscalYear->end_date?->toDateString(),
-            'status' => $fiscalYear->status,
-            'isActive' => (bool) $fiscalYear->is_active,
-        ];
+        return $this->companies->fiscalYearPayload($fiscalYear);
     }
 
     /**
@@ -321,13 +328,36 @@ class PlatformUserService implements PlatformUserServiceInterface
             }
         }
 
-        if (array_key_exists('settings', $data)) {
-            $tenant->settings = array_merge((array) ($tenant->settings ?? []), (array) $data['settings']);
+        $settings = array_merge((array) ($tenant->settings ?? []), (array) ($data['settings'] ?? []));
+        $timezone = $data['timezone'] ?? ($settings['timezone'] ?? null);
+
+        if ($timezone !== null && trim((string) $timezone) !== '') {
+            $settings['timezone'] = $this->normalizeTimezone((string) $timezone);
+            unset($settings['database_timezone']);
+        }
+
+        if (array_key_exists('settings', $data) || array_key_exists('timezone', $data)) {
+            $tenant->settings = $settings;
         }
 
         $tenant->save();
 
         return $this->companyDetail($tenant->fresh());
+    }
+
+    private function normalizeTimezone(?string $value): string
+    {
+        $timezone = trim((string) $value);
+
+        if ($timezone === '') {
+            return 'Asia/Kolkata';
+        }
+
+        if (! in_array($timezone, timezone_identifiers_list(), true)) {
+            abort(422, 'Enter a valid timezone.');
+        }
+
+        return $timezone;
     }
 
     /**
@@ -370,6 +400,95 @@ class PlatformUserService implements PlatformUserServiceInterface
     /**
      * @return array<string, mixed>
      */
+    public function findRootCompany(string $companyId): Company
+    {
+        $company = Company::query()->find($companyId);
+
+        if (! $company) {
+            abort(404, 'Company not found.');
+        }
+
+        return $company;
+    }
+
+    public function findSubCompany(Company $company, string $subCompanyId): Company
+    {
+        $subCompany = Company::query()
+            ->where('tenant_id', $company->id)
+            ->where('id', $subCompanyId)
+            ->first();
+
+        if (! $subCompany) {
+            abort(404, 'Company not found.');
+        }
+
+        return $subCompany;
+    }
+
+    public function admins(): array
+    {
+        return PlatformUser::query()
+            ->orderBy('name')
+            ->get()
+            ->map(fn (PlatformUser $admin) => $this->adminPayload($admin))
+            ->values()
+            ->all();
+    }
+
+    public function findByEmail(string $email): ?PlatformUser
+    {
+        return PlatformUser::query()->where('email', strtolower($email))->first();
+    }
+
+    public function findAdmin(string $id): ?PlatformUser
+    {
+        return PlatformUser::query()->find($id);
+    }
+
+    public function createAdmin(array $data): array
+    {
+        $admin = PlatformUser::query()->create([
+            'name' => $data['name'],
+            'email' => strtolower((string) $data['email']),
+            'role' => $data['role'] ?? 'admin',
+            'password' => $data['password'],
+            'is_active' => (bool) ($data['isActive'] ?? true),
+            'email_verified_at' => now(),
+        ]);
+
+        return $this->adminPayload($admin);
+    }
+
+    public function updateAdmin(string $id, array $data): array
+    {
+        $admin = PlatformUser::query()->findOrFail($id);
+
+        if (array_key_exists('name', $data)) {
+            $admin->name = $data['name'];
+        }
+        if (array_key_exists('email', $data)) {
+            $admin->email = strtolower((string) $data['email']);
+        }
+        if (array_key_exists('role', $data)) {
+            $admin->role = $data['role'];
+        }
+        if (array_key_exists('password', $data) && is_string($data['password']) && $data['password'] !== '') {
+            $admin->password = $data['password'];
+        }
+        if (array_key_exists('isActive', $data)) {
+            $admin->is_active = (bool) $data['isActive'];
+        }
+
+        $admin->save();
+
+        return $this->adminPayload($admin->fresh());
+    }
+
+    public function deleteAdmin(string $id): void
+    {
+        PlatformUser::query()->findOrFail($id)->delete();
+    }
+
     public function adminPayload(PlatformUser $admin): array
     {
         return [
@@ -404,12 +523,13 @@ class PlatformUserService implements PlatformUserServiceInterface
             'name' => $tenant->name,
             'slug' => $tenant->slug,
             'subdomain' => $tenant->subdomain,
-            'tenantDatabase' => $tenant->tenant_database,
+            'tenantDatabase' => $tenant->database_name,
             'schemaName' => $tenant->schema_name,
+            'timezone' => $tenant->resolvedTimezone(),
             'plan' => $tenant->plan,
             'status' => $tenant->status,
             'fiscalYear' => $tenant->fiscal_year,
-            'settings' => (array) ($tenant->settings ?? []),
+            'settings' => array_merge((array) ($tenant->settings ?? []), ['timezone' => $tenant->resolvedTimezone()]),
             'ownerName' => $tenant->owner_name,
             'ownerEmail' => $tenant->owner_email,
             'primaryDomain' => $tenant->subdomain,

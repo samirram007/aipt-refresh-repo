@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\Customer\Services;
 
 use App\Modules\BaseModules\v1\Customer\Contracts\CustomerServiceInterface;
 use App\Modules\BaseModules\v1\Customer\Models\Customer;
+use App\Modules\BaseModules\v1\Customer\Repositories\CustomerRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class CustomerService implements CustomerServiceInterface
+class CustomerService extends BaseService implements CustomerServiceInterface
 {
-    protected $resource = [];
+    public function __construct(CustomerRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return Customer::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?Customer
     {
-        return Customer::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Customer
     {
-        return Customer::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Customer
     {
-        $record = Customer::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Customer::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

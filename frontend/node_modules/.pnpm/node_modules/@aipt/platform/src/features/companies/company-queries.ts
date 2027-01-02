@@ -3,6 +3,7 @@ import { API } from '@aipt/shared'
 import { z } from 'zod'
 import {
   companyListSchema,
+  companyModuleListSchema,
   currencySchema,
   domainSchema,
   moduleListSchema,
@@ -56,6 +57,32 @@ export function companyDomainsQueryOptions(companyId: string) {
 export function useCompanyDomains(companyId: string | null, enabled = true) {
   return useQuery({
     ...companyDomainsQueryOptions(companyId ?? ''),
+    enabled: enabled && !!companyId,
+  })
+}
+
+/**
+ * GET /api/v1/tenant/companies/{company}/modules
+ * Returns the modules that can be enabled or disabled for one company.
+ */
+export function companyModulesQueryKey(companyId: string) {
+  return ['tenant', 'companies', companyId, 'modules'] as const
+}
+
+export function companyModulesQueryOptions(companyId: string) {
+  return queryOptions({
+    queryKey: companyModulesQueryKey(companyId),
+    queryFn: async () => {
+      const response = await API.tenant.companies.modules.list(companyId)
+      const parsed = companyModuleListSchema.safeParse(response?.data ?? [])
+      return parsed.success ? parsed.data : []
+    },
+  })
+}
+
+export function useCompanyModules(companyId: string | null, enabled = true) {
+  return useQuery({
+    ...companyModulesQueryOptions(companyId ?? ''),
     enabled: enabled && !!companyId,
   })
 }

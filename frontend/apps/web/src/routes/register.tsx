@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Mail, User } from '@aipt/shared/ui/icons'
-import { API } from '@aipt/shared'
+import { API, getApiErrorMessage, toast } from '@aipt/shared'
 import { Button } from '@/components/shadcn/ui/button'
 import { Input } from '@/components/shadcn/ui/input'
 import { Label } from '@/components/shadcn/ui/label'
@@ -39,20 +39,28 @@ function RegisterPage() {
     setLoading(true)
     try {
       const data = await API.auth.register(form)
-      localStorage.setItem('token', data.token ?? '')
+      const token = data.token ?? data.accessToken
+      if (!token) {
+        throw new Error('The server did not return an access token.')
+      }
+      localStorage.setItem('token', token)
       if (data.tenant) {
         localStorage.setItem('tenant', JSON.stringify(data.tenant))
       }
+      toast.success('Account created', 'Continue to set up your company.')
       // Full reload so the auth provider reads the new token.
       window.location.assign('/onboarding')
     } catch (err: any) {
-      const apiErrors = err.response?.data?.errors as Record<string, string[]> | undefined
+      const apiErrors = err?.response?.data?.errors as Record<string, string[] | string> | undefined
       const firstFieldError = apiErrors
-        ? Object.fromEntries(Object.entries(apiErrors).map(([key, messages]) => [key, messages[0]]))
+        ? Object.fromEntries(
+            Object.entries(apiErrors).map(([key, messages]) => [key, Array.isArray(messages) ? messages[0] : messages])
+          )
         : {}
       setFieldErrors(firstFieldError)
-      const firstMessage = Object.values(firstFieldError)[0]
-      setError(err.response?.data?.message ?? firstMessage ?? 'Registration failed')
+      const message = getApiErrorMessage(err, Object.values(firstFieldError)[0] ?? 'Registration failed')
+      setError(message)
+      toast.error('Registration failed', message)
       setLoading(false)
     }
   }

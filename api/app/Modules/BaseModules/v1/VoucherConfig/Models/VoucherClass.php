@@ -60,4 +60,9 @@ class VoucherClass extends TenantBaseModel
     {
         return $this->hasMany(VoucherNumberingSeries::class, 'voucher_class_id')->orderBy('priority');
     }
+
+    public function vouchers(): HasMany
+    {
+        return $this->hasMany(Voucher::class, 'voucher_class_id');
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Modules\BaseModules\v1\VoucherConfig\Services;
 
+use App\Modules\BaseModules\v1\VoucherConfig\Contracts\VoucherConfigServiceInterface;
 use App\Modules\BaseModules\v1\VoucherConfig\Models\VoucherClass;
 use App\Modules\BaseModules\v1\VoucherConfig\Models\VoucherClassVersion;
 use App\Modules\BaseModules\v1\VoucherConfig\Models\VoucherConfigurationAuditLog;
@@ -11,7 +12,7 @@ use App\Modules\BaseModules\v1\VoucherType\Models\VoucherType;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-class VoucherClassService
+class VoucherClassService implements VoucherConfigServiceInterface
 {
     public function __construct(private VoucherTypeCustomizationService $types) {}
 
@@ -51,7 +52,7 @@ class VoucherClassService
                 'description' => $data['description'] ?? null,
                 'is_default' => $isDefault,
                 'status' => $data['status'] ?? 'active',
-                'capabilities' => $data['capabilities'] ?? null,
+                'capabilities' => $data['capabilities'] ?? $voucherType->capabilities,
             ]);
 
             if ($isDefault) {
@@ -163,6 +164,29 @@ class VoucherClassService
             ->orderByDesc('is_default')
             ->orderBy('created_at')
             ->first();
+    }
+
+    public function delete(VoucherClass $class, ?string $userId = null): bool
+    {
+        return DB::transaction(function () use ($class, $userId) {
+            if ($class->is_default) {
+                $class->voucherType()->update(['default_class_id' => null]);
+            }
+
+            VoucherClassVersion::query()->where('voucher_class_id', $class->id)->delete();
+            VoucherNumberingSeries::query()->where('voucher_class_id', $class->id)->delete();
+            VoucherNumberingPolicy::query()->where('voucher_class_id', $class->id)->delete();
+            VoucherConfigurationAuditLog::query()->where('voucher_class_id', $class->id)->delete();
+
+            VoucherConfigurationAuditLog::query()->create([
+                'voucher_class_id' => $class->id,
+                'action' => 'class_deleted',
+                'user_id' => $userId,
+                'created_at' => now(),
+            ]);
+
+            return (bool) $class->delete();
+        });
     }
 
     private function clearDefault(string $voucherTypeId, ?string $companyId): void

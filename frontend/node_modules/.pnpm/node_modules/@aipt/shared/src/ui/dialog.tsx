@@ -1,5 +1,6 @@
 import { Dialog } from '@base-ui-components/react/dialog';
 import type { ReactNode } from 'react';
+import { dialogZIndex, useDialogLayer } from './use-dialog-layer';
 
 interface ModalProps {
   isOpen: boolean;
@@ -7,12 +8,17 @@ interface ModalProps {
   title?: string;
   description?: string;
   children: ReactNode;
+  /** Show a built-in Cancel footer. Forms should keep this off and render their own actions. */
+  showCancel?: boolean;
 }
 
 /**
  * shadcn-style Dialog built on Base UI Dialog.
  */
-export function Modal({ isOpen, onClose, title, description, children }: ModalProps) {
+export function Modal({ isOpen, onClose, title, description, children, showCancel = false }: ModalProps) {
+  const layer = useDialogLayer(isOpen);
+  const zIndex = dialogZIndex(layer);
+
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
@@ -20,8 +26,8 @@ export function Modal({ isOpen, onClose, title, description, children }: ModalPr
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.45)',
-            zIndex: 50,
+            background: 'rgba(2, 6, 23, 0.6)',
+            zIndex: zIndex.backdrop,
             backdropFilter: 'blur(2px)',
           }}
         />
@@ -31,45 +37,68 @@ export function Modal({ isOpen, onClose, title, description, children }: ModalPr
             top: '50%',
             left: '50%',
             transform: 'translate(-50%, -50%)',
-            background: '#fff',
-            borderRadius: '0.5rem',
-            width: 'min(92vw, 600px)',
+            background: 'var(--card, #fff)',
+            color: 'var(--card-foreground, #111827)',
+            borderRadius: '0.75rem',
+            width: 'min(92vw, 620px)',
             maxHeight: '90vh',
             overflow: 'auto',
-            boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)',
+            boxShadow: '0 25px 50px -12px rgba(0,0,0,0.35)',
             padding: '1.5rem',
             display: 'flex',
             flexDirection: 'column',
             gap: '1rem',
-            border: '1px solid #e5e7eb',
-            zIndex: 51,
+            border: '1px solid var(--border, #e5e7eb)',
+            zIndex: zIndex.popup,
           }}
         >
-          {title && (
-            <Dialog.Title style={{ fontWeight: 700, fontSize: '1.125rem', color: '#111827', margin: 0 }}>
-              {title}
-            </Dialog.Title>
-          )}
-          {description && (
-            <Dialog.Description style={{ margin: 0, color: '#6b7280', fontSize: '0.875rem' }}>
-              {description}
-            </Dialog.Description>
+          {(title || description) && (
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
+              <div style={{ minWidth: 0 }}>
+                {title && (
+                  <Dialog.Title style={{ fontWeight: 700, fontSize: '1.125rem', color: 'var(--foreground, #111827)', margin: 0 }}>
+                    {title}
+                  </Dialog.Title>
+                )}
+                {description && (
+                  <Dialog.Description style={{ margin: '0.25rem 0 0', color: 'var(--muted-foreground, #6b7280)', fontSize: '0.875rem' }}>
+                    {description}
+                  </Dialog.Description>
+                )}
+              </div>
+              <Dialog.Close
+                aria-label="Close dialog"
+                style={{
+                  border: '1px solid var(--border, #e5e7eb)',
+                  background: 'var(--muted, #f3f4f6)',
+                  color: 'var(--foreground, #111827)',
+                  borderRadius: '8px',
+                  padding: '0.3rem 0.55rem',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                ✕
+              </Dialog.Close>
+            </div>
           )}
           {children}
-          <div style={{ marginTop: '0.25rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-            <Dialog.Close
-              style={{
-                padding: '0.5rem 1rem',
-                border: '1px solid #e5e7eb',
-                borderRadius: '0.375rem',
-                background: '#fff',
-                cursor: 'pointer',
-                color: '#374151',
-              }}
-            >
-              Cancel
-            </Dialog.Close>
-          </div>
+          {showCancel && (
+            <div style={{ marginTop: '0.25rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+              <Dialog.Close
+                style={{
+                  padding: '0.5rem 1rem',
+                  border: '1px solid var(--border, #e5e7eb)',
+                  borderRadius: '0.375rem',
+                  background: 'var(--background, #fff)',
+                  cursor: 'pointer',
+                  color: 'var(--foreground, #374151)',
+                }}
+              >
+                Cancel
+              </Dialog.Close>
+            </div>
+          )}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

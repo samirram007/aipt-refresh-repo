@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\StockItemBrand\Services;
 
 use App\Modules\BaseModules\v1\StockItemBrand\Contracts\StockItemBrandServiceInterface;
 use App\Modules\BaseModules\v1\StockItemBrand\Models\StockItemBrand;
+use App\Modules\BaseModules\v1\StockItemBrand\Repositories\StockItemBrandRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class StockItemBrandService implements StockItemBrandServiceInterface
+class StockItemBrandService extends BaseService implements StockItemBrandServiceInterface
 {
-    protected $resource = [];
+    public function __construct(StockItemBrandRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return StockItemBrand::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?StockItemBrand
     {
-        return StockItemBrand::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): StockItemBrand
     {
-        return StockItemBrand::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): StockItemBrand
     {
-        $record = StockItemBrand::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = StockItemBrand::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

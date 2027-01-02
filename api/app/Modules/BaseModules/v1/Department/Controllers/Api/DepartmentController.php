@@ -5,56 +5,48 @@ namespace App\Modules\BaseModules\v1\Department\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
-use App\Modules\BaseModules\v1\Department\Contracts\DepartmentServiceInterface;
+use App\Modules\BaseModules\v1\Department\Facades\DepartmentFacade;
 use App\Modules\BaseModules\v1\Department\Requests\DepartmentRequest;
 use App\Modules\BaseModules\v1\Department\Resources\DepartmentCollection;
 use App\Modules\BaseModules\v1\Department\Resources\DepartmentResource;
 use App\Traits\ApiResponseTrait;
-use Illuminate\Http\JsonResponse;
 
 class DepartmentController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected DepartmentServiceInterface $service) {}
-
     public function index(): SuccessCollection
     {
-        $data = $this->service->getAll();
+        $data = DepartmentFacade::getAll();
 
         return new DepartmentCollection($data);
     }
 
     public function show(string $id): SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = DepartmentFacade::getById($id);
 
         return new DepartmentResource($data);
     }
 
     public function store(DepartmentRequest $request): SuccessResource
     {
-        $data = $this->service->store($request->validated());
+        $data = DepartmentFacade::store($request->validated());
 
         return new DepartmentResource($data, $messages = 'Department created successfully');
     }
 
     public function update(DepartmentRequest $request, string $id): SuccessResource
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = DepartmentFacade::update($request->validated(), $id);
 
         return new DepartmentResource($data, $messages = 'Department updated successfully');
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
+        $result = DepartmentFacade::delete($id);
 
-        $result = $this->service->delete($id);
-
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Department deleted successfully' : 'Department not found',
-        ]);
+        return new SuccessResource(null, $result ? 'Department deleted successfully' : 'Department not found', $result ? 200 : 404);
     }
 }

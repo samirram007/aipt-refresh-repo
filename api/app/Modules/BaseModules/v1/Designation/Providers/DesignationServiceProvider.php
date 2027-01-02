@@ -2,7 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\Designation\Providers;
 
+use App\Modules\BaseModules\v1\Designation\Contracts\DesignationRepositoryInterface;
 use App\Modules\BaseModules\v1\Designation\Contracts\DesignationServiceInterface;
+use App\Modules\BaseModules\v1\Designation\Repositories\DesignationRepository;
 use App\Modules\BaseModules\v1\Designation\Services\DesignationService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -12,6 +14,7 @@ class DesignationServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(DesignationServiceInterface::class, DesignationService::class);
+        $this->app->bind(DesignationRepositoryInterface::class, DesignationRepository::class);
     }
 
     public function boot(): void

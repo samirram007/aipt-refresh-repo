@@ -18,6 +18,10 @@ class UserRegistrationRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:central.tenants,email'],
             'password' => ['required', 'string', 'min:6', 'same:passwordConfirmation'],
             'passwordConfirmation' => ['required', 'string'],
+            'tenantName' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'tenantSlug' => ['sometimes', 'nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
+            'domain' => ['sometimes', 'nullable', 'string', 'max:253'],
+            'fiscalYear' => ['sometimes', 'nullable', 'integer', 'min:2000', 'max:2100'],
         ];
     }
 

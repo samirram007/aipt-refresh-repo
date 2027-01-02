@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Modules\BaseModules\v1\User\Models\User;
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\PlatformCompany;
-use App\Modules\CentralModule\v1\Platform\Models\TenantModule;
-use App\Modules\CentralModule\v1\Platform\Services\CompanyApplicationService;
+use App\Modules\CentralModule\v1\Company\Services\CompanyApplicationService;
+use App\Modules\CentralModule\v1\Platform\Models\PlatformCompany;
+use App\Modules\CentralModule\v1\Tenant\Models\TenantModule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -30,9 +30,8 @@ class CompanyScopeTest extends TestCase
             'slug' => 'acme-'.Str::lower(Str::random(5)),
             'subdomain' => 'acme-'.Str::lower(Str::random(5)),
             'schema_name' => 'public',
-            'tenant_database' => 'tenant_acme',
+            'database_name' => 'tenant_acme',
             'status' => 'active',
-            'fiscal_year' => 2026,
         ]);
 
         $company = PlatformCompany::query()->create([

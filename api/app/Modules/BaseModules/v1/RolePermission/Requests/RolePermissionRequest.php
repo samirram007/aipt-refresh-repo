@@ -24,6 +24,7 @@ class RolePermissionRequest extends FormRequest
             // $id = $this->route('role_permission');
             $rules['role_id'] = ['sometimes', 'uuid', 'exists:roles,id'];
             $rules['app_module_feature_id'] = ['sometimes', 'uuid', 'exists:central.app_module_features,id'];
+            $rules['is_allowed'] = ['sometimes', 'boolean'];
         }
 
         return $rules;

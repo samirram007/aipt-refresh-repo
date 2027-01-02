@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'domain',
     'database_name',
     'schema_name',
-    'plan', 
+    'plan',
     'status',
     'owner_name',
     'owner_email',
@@ -57,7 +57,6 @@ class Company extends CentralBaseModel
     protected function casts(): array
     {
         return [
-            'fiscal_year' => 'integer',
             'is_group_company' => 'boolean',
             'settings' => 'array',
             'limits' => 'array',
@@ -70,6 +69,22 @@ class Company extends CentralBaseModel
     public function companyType(): BelongsTo
     {
         return $this->belongsTo(CompanyType::class, 'company_type_id');
+    }
+
+    /**
+     * Resolve a valid IANA timezone for this company. Falls back to legacy
+     * settings values and then Asia/Kolkata.
+     */
+    public function resolvedTimezone(): string
+    {
+        $settings = is_array($this->settings) ? $this->settings : [];
+        $timezone = trim((string) ($settings['timezone'] ?? ($settings['database_timezone'] ?? '')));
+
+        if ($timezone === '' || ! in_array($timezone, timezone_identifiers_list(), true)) {
+            return 'Asia/Kolkata';
+        }
+
+        return $timezone;
     }
 
     public function companyModules(): HasManyThrough
@@ -90,11 +105,6 @@ class Company extends CentralBaseModel
     public function companies(): HasMany
     {
         return $this->hasMany(Company::class, 'tenant_id', 'id');
-    }
-
-    public function fiscalYears(): HasMany
-    {
-        return $this->hasMany(FiscalYearRegistry::class, 'company_id', 'id');
     }
 
     public function tenant(): BelongsTo

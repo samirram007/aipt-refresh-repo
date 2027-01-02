@@ -2,6 +2,7 @@
 
 namespace App\Modules\CentralModule\v1\Tenant\Controllers\Api;
 
+use App\Http\Resources\SuccessResource;
 use App\Modules\CentralModule\v1\Tenant\Facades\TenantAuthFacade;
 use App\Modules\CentralModule\v1\Tenant\Requests\TenantLoginRequest;
 use App\Modules\CentralModule\v1\Tenant\Requests\TenantRegistrationRequest;
@@ -11,13 +12,12 @@ use Illuminate\Routing\Controller;
 
 class TenantAuthController extends Controller
 {
-
-protected $domain;
+    protected $domain;
 
     protected $token_expire_duration;
 
-     public function __construct(
-    
+    public function __construct(
+
     ) {
         $this->domain = strtolower(config('session.domain'));
         // $this->token_expire_duration = env('TOKEN_EXPIRE_DURATION', 30000);
@@ -37,7 +37,7 @@ protected $domain;
         return $this->jsonResult(TenantAuthFacade::register($request->validated()));
     }
 
-    public function me(): JsonResponse
+    public function me(): SuccessResource|JsonResponse
     {
         $result = TenantAuthFacade::me();
 
@@ -45,23 +45,19 @@ protected $domain;
             return $this->jsonResult($result);
         }
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Tenant fetched successfully',
-            'tenant' => TenantResource::make($result),
-        ]);
+        return (new SuccessResource(null, 'Tenant fetched successfully', 200))
+            ->additional(['tenant' => TenantResource::make($result)]);
     }
 
-    public function logout(): JsonResponse
+    public function logout(): SuccessResource
     {
         $loggedOut = TenantAuthFacade::logout();
 
-        return response()->json([
-            'status' => $loggedOut,
-            'code' => $loggedOut ? 200 : 401,
-            'message' => $loggedOut ? 'Logged out successfully' : 'Unable to log out',
-        ], $loggedOut ? 200 : 401);
+        if (! $loggedOut) {
+            abort(401, 'Unable to log out');
+        }
+
+        return new SuccessResource(null, 'Logged out successfully', 200);
     }
 
     private function jsonResult(array $result): JsonResponse
@@ -94,7 +90,7 @@ protected $domain;
         return response()->json($result, $status);
     }
 
-      protected function respondWithToken(string $token, string $message = 'Authenticated successfully!')
+    protected function respondWithToken(string $token, string $message = 'Authenticated successfully!')
     {
 
         // $cookie = cookie(
@@ -118,6 +114,6 @@ protected $domain;
             'message' => $message,
             'token_type' => 'bearer',
             'expires_in' => $this->token_expire_duration,
-        ]) ;
+        ]);
     }
 }

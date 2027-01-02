@@ -5,56 +5,48 @@ namespace App\Modules\BaseModules\v1\Designation\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
-use App\Modules\BaseModules\v1\Designation\Contracts\DesignationServiceInterface;
+use App\Modules\BaseModules\v1\Designation\Facades\DesignationFacade;
 use App\Modules\BaseModules\v1\Designation\Requests\DesignationRequest;
 use App\Modules\BaseModules\v1\Designation\Resources\DesignationCollection;
 use App\Modules\BaseModules\v1\Designation\Resources\DesignationResource;
 use App\Traits\ApiResponseTrait;
-use Illuminate\Http\JsonResponse;
 
 class DesignationController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected DesignationServiceInterface $service) {}
-
     public function index(): SuccessCollection
     {
-        $data = $this->service->getAll();
+        $data = DesignationFacade::getAll();
 
         return new DesignationCollection($data);
     }
 
     public function show(string $id): SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = DesignationFacade::getById($id);
 
         return new DesignationResource($data);
     }
 
     public function store(DesignationRequest $request): SuccessResource
     {
-        $data = $this->service->store($request->validated());
+        $data = DesignationFacade::store($request->validated());
 
         return new DesignationResource($data, $messages = 'Designation created successfully');
     }
 
     public function update(DesignationRequest $request, string $id): SuccessResource
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = DesignationFacade::update($request->validated(), $id);
 
         return new DesignationResource($data, $messages = 'Designation updated successfully');
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
+        $result = DesignationFacade::delete($id);
 
-        $result = $this->service->delete($id);
-
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Designation deleted successfully' : 'Designation not found',
-        ]);
+        return new SuccessResource(null, $result ? 'Designation deleted successfully' : 'Designation not found', $result ? 200 : 404);
     }
 }

@@ -5,19 +5,16 @@ namespace App\Modules\BaseModules\v1\AppMaintenance\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
-use App\Modules\BaseModules\v1\AppMaintenance\Contracts\AppMaintenanceServiceInterface;
+use App\Modules\BaseModules\v1\AppMaintenance\Facades\AppMaintenanceFacade;
 use App\Modules\BaseModules\v1\AppMaintenance\Requests\AppMaintenanceRequest;
 use App\Modules\BaseModules\v1\AppMaintenance\Resources\AppMaintenanceCollection;
 use App\Modules\BaseModules\v1\AppMaintenance\Resources\AppMaintenanceResource;
 use App\Traits\ApiResponseTrait;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Artisan;
 
 class AppMaintenanceController extends Controller
 {
     use ApiResponseTrait;
-
-    public function __construct(protected AppMaintenanceServiceInterface $service) {}
 
     /**
      * @OA\Post(
@@ -45,17 +42,11 @@ class AppMaintenanceController extends Controller
      *  ),
      * )
      */
-    public function swaggerGenerate(): JsonResponse
+    public function swaggerGenerate(): SuccessResource
     {
-        try {
+        Artisan::call('l5-swagger:generate');
 
-            Artisan::call('l5-swagger:generate');
-
-            return response()->json(['message' => 'Swagger generated successfully.'], 201);
-
-        } catch (\Exception $e) {
-            return $this->errorResponse($e->getMessage(), 400);
-        }
+        return new SuccessResource(null, 'Swagger generated successfully.', 201);
     }
 
     /**
@@ -82,35 +73,35 @@ class AppMaintenanceController extends Controller
      */
     public function index(): SuccessCollection
     {
-        $data = $this->service->getAll();
+        $data = AppMaintenanceFacade::getAll();
 
         return new AppMaintenanceCollection($data);
     }
 
     public function show(string $id): SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = AppMaintenanceFacade::getById($id);
 
         return new AppMaintenanceResource($data);
     }
 
     public function store(AppMaintenanceRequest $request): SuccessResource
     {
-        $data = $this->service->store($request->validated());
+        $data = AppMaintenanceFacade::store($request->validated());
 
         return new AppMaintenanceResource($data, $messages = 'AppMaintenance created successfully');
     }
 
     public function update(AppMaintenanceRequest $request, string $id): SuccessResource
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = AppMaintenanceFacade::update($request->validated(), $id);
 
         return new AppMaintenanceResource($data, $messages = 'AppMaintenance updated successfully');
     }
 
     public function destroy(string $id): SuccessResource
     {
-        $this->service->delete($id);
+        AppMaintenanceFacade::delete($id);
 
         return new AppMaintenanceResource(null, $messages = 'AppMaintenance updated successfully');
     }

@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\StorageUnit\Services;
 
 use App\Modules\BaseModules\v1\StorageUnit\Contracts\StorageUnitServiceInterface;
 use App\Modules\BaseModules\v1\StorageUnit\Models\StorageUnit;
+use App\Modules\BaseModules\v1\StorageUnit\Repositories\StorageUnitRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class StorageUnitService implements StorageUnitServiceInterface
+class StorageUnitService extends BaseService implements StorageUnitServiceInterface
 {
-    protected $resource = ['parent', 'capacity_unit', 'address'];
+    public function __construct(StorageUnitRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return StorageUnit::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?StorageUnit
     {
-        return StorageUnit::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): StorageUnit
     {
-        return StorageUnit::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): StorageUnit
     {
-        $record = StorageUnit::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = StorageUnit::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

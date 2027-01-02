@@ -15,6 +15,8 @@ Route::middleware('jwt.cookies')->prefix('voucher-config')->group(function () {
     Route::get('classes/{classId}', [VoucherConfigController::class, 'showClass']);
     Route::put('classes/{classId}', [VoucherConfigController::class, 'updateClass']);
     Route::post('classes/{classId}/clone', [VoucherConfigController::class, 'cloneClass']);
+    Route::delete('classes/{classId}', [VoucherConfigController::class, 'deleteClass']);
+    Route::post('classes/{classId}/default', [VoucherConfigController::class, 'setDefaultClass']);
 
     Route::get('classes/{classId}/configuration', [VoucherConfigController::class, 'getConfiguration']);
     Route::put('classes/{classId}/configuration', [VoucherConfigController::class, 'saveConfiguration']);

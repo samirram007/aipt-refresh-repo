@@ -10,7 +10,7 @@ class PaymentIntegration implements PaymentIntegrationInterface
 {
     public function find(string $tenantId, string $id): ?array
     {
-        $payment = DB::connection('tenant')->table('erp_payments')
+        $payment = DB::connection('company')->table('erp_payments')
             ->where('tenant_id', $tenantId)->where('id', $id)->first();
 
         if (! $payment) {
@@ -25,7 +25,7 @@ class PaymentIntegration implements PaymentIntegrationInterface
 
     public function recentForCustomer(string $tenantId, string $customerId, int $limit = 10): array
     {
-        return DB::connection('tenant')->table('erp_payments')
+        return DB::connection('company')->table('erp_payments')
             ->where('tenant_id', $tenantId)
             ->where('customer_id', $customerId)
             ->orderByDesc('received_at')

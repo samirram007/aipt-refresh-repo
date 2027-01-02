@@ -1,4 +1,5 @@
-import axios, { type AxiosResponse } from 'axios';
+import axios, { type AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import { toast } from './ui/toast';
 
 export { default as axios } from 'axios';
 export { AxiosError } from 'axios';
@@ -34,6 +35,24 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+type RetryableConfig = InternalAxiosRequestConfig & { _retry?: boolean; _skipAuthRefresh?: boolean };
+
+function applyTenantHeaders(headers: Record<string, string>) {
+  if (typeof window === 'undefined') return;
+  const hostname = window.location.hostname.toLowerCase();
+  headers['X-Tenant-Domain'] = hostname;
+  const parts = hostname.split('.');
+  if (parts.length > 2) {
+    headers['X-Tenant-Slug'] = parts[0];
+  }
+}
+
+function clearSession() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('tenant');
+  localStorage.removeItem(SELECTED_COMPANY_STORAGE_KEY);
+}
+
 // Attach JWT token to requests automatically
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
@@ -41,26 +60,78 @@ api.interceptors.request.use((config) => {
     config.headers.Authorization = `Bearer ${token}`;
   }
 
-  // Derive tenant slug from subdomain (e.g. sunrise.demo.localhost -> sunrise)
-  // and send it as X-Tenant-Slug so the API resolves the tenant.
+  // Derive tenant domain/slug from the browser hostname.
   if (typeof window !== 'undefined') {
-    const parts = window.location.hostname.toLowerCase().split('.');
-    if (parts.length > 2) {
-      config.headers['X-Tenant-Slug'] = parts[0];
-    }
+    const headers: Record<string, string> = {};
+    applyTenantHeaders(headers);
+    Object.entries(headers).forEach(([key, value]) => {
+      config.headers[key] = value;
+    });
   }
 
   return config;
 });
 
-// Handle 401 responses by clearing stored credentials
+let refreshPromise: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  const currentToken = localStorage.getItem('token');
+  if (!currentToken) return null;
+
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${currentToken}`,
+    'Content-Type': 'application/json',
+  };
+  applyTenantHeaders(headers);
+
+  const baseURL = `${API_BASE_URL.replace(/\/$/, '')}/v1`;
+  const response = await axios.post(`${baseURL}/auth/refresh`, {}, { headers });
+  const payload = response.data;
+  const nextToken: string | undefined = payload?.data?.token ?? payload?.token ?? payload?.accessToken;
+
+  if (!nextToken) return null;
+  localStorage.setItem('token', nextToken);
+  return nextToken;
+}
+
+// Refresh an expired token once, then retry the original request.
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('tenant');
-      localStorage.removeItem(SELECTED_COMPANY_STORAGE_KEY);
+  async (error: AxiosError) => {
+    const status = error.response?.status;
+    const message = String((error.response?.data as { message?: string } | undefined)?.message ?? '');
+    const isDomainTokenError = status === 403 && message.toLowerCase().includes('token is not valid for this domain');
+    const original = error.config as RetryableConfig | undefined;
+    const url = original?.url ?? '';
+    const isAuthCall = url.includes('/auth/login') || url.includes('/auth/register') || url.includes('/auth/refresh');
+
+    if (status === 401 && original && !original._retry && !original._skipAuthRefresh && !isAuthCall && localStorage.getItem('token')) {
+      original._retry = true;
+      try {
+        if (!refreshPromise) {
+          refreshPromise = refreshAccessToken().finally(() => { refreshPromise = null; });
+        }
+        const nextToken = await refreshPromise;
+        if (nextToken) {
+          original.headers.Authorization = `Bearer ${nextToken}`;
+          return api(original);
+        }
+      } catch {
+        // Refresh failed. Clear the session below.
+      }
+    }
+
+    if (status === 401 || isDomainTokenError) {
+      const hadToken = !!localStorage.getItem('token');
+      clearSession();
+
+      if (hadToken && !isAuthCall) {
+        toast.error('Session expired', 'Please sign in again.');
+      }
+
+      if ((isDomainTokenError || hadToken) && !isAuthCall && typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+        window.location.replace('/login');
+      }
     }
     return Promise.reject(error);
   }
@@ -79,6 +150,15 @@ function appendFormFields(formData: FormData, data: Record<string, any>) {
       formData.append(key, value as string);
     }
   });
+}
+
+export function resolveAssetUrl(path?: string | null): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path) || path.startsWith('data:') || path.startsWith('blob:')) return path;
+  if (path.startsWith('/api/')) {
+    return `${API_BASE_URL.replace(/\/api\/?$/, '')}${path}`;
+  }
+  return path;
 }
 
 export const API = {
@@ -107,9 +187,20 @@ export const API = {
     }>('/auth/register', data)),
     logout: () => unwrap(api.post('/auth/logout')),
     me: () => unwrap(api.get<{ user: User; tenant?: Tenant; company?: AuthCompany | null; userFiscalYear?: AuthUserFiscalYear | null }>('/auth/me')),
+    updateProfile: (data: { name: string; email: string }) =>
+      unwrap(api.put<{ message?: string; user?: User }>('/auth/profile', data)),
+    uploadAvatar: (file: File) => {
+      const formData = new FormData();
+      formData.append('avatar', file);
+      return unwrap(api.post<{ message?: string; user?: User }>('/auth/profile/avatar', formData));
+    },
+    removeAvatar: () => unwrap(api.delete<{ message?: string; user?: User }>('/auth/profile/avatar')),
     changePassword: (data: { current_password: string; new_password: string; new_password_confirmation: string }) =>
       unwrap(api.post('/auth/change-password', data)),
-    refresh: () => unwrap(api.post('/auth/refresh')),
+    refresh: () =>
+      unwrap(api.post<{ data?: { token?: string }; token?: string }>('/auth/refresh', {}, { _skipAuthRefresh: true } as any)).then(
+        (res) => res?.data?.token ?? res?.token ?? ''
+      ),
   },
 
   userFiscalYears: {
@@ -158,6 +249,43 @@ export const API = {
         currency?: string;
         isActive?: boolean; 
       }) => unwrap(api.post<{ data: any }>('/tenant/companies', data)),
+      update: (companyId: string, data: {
+        name?: string;
+        code?: string;
+        domain?: string | null;
+        subdomain?: string | null;
+        currency?: string;
+        isActive?: boolean;
+      }) => unwrap(api.patch<{ data: any }>(`/tenant/companies/${companyId}`, data)),
+      remove: (companyId: string) =>
+        unwrap(api.delete<{ data?: any }>(`/tenant/companies/${companyId}`)),
+      restore: (companyId: string) =>
+        unwrap(api.post<{ data: any }>(`/tenant/companies/${companyId}/restore`)),
+      database: {
+        start: (companyId: string, data: {
+          databaseName?: string;
+          fiscalYear?: number;
+          fiscalYearName?: string;
+          createFiscalYear?: boolean;
+          startDate?: string;
+          endDate?: string;
+          timezone?: string;
+        }) => unwrap(api.post<{ data: any }>(`/tenant/companies/${companyId}/database`, data)),
+        update: (companyId: string, data: {
+          databaseName?: string;
+          timezone?: string;
+        }) => unwrap(api.patch<{ data: any }>(`/tenant/companies/${companyId}/database`, data)),
+        remove: (companyId: string) =>
+          unwrap(api.delete<{ data: any }>(`/tenant/companies/${companyId}/database`)),
+        backups: (companyId: string) =>
+          unwrap(api.get<{ data: any[] }>(`/tenant/companies/${companyId}/database/backups`)),
+        createBackup: (companyId: string) =>
+          unwrap(api.post<{ data: any }>(`/tenant/companies/${companyId}/database/backups`)),
+        restoreBackup: (companyId: string, backupId: string) =>
+          unwrap(api.post<{ data: any }>(`/tenant/companies/${companyId}/database/backups/${backupId}/restore`)),
+        downloadBackup: (companyId: string, backupId: string) =>
+          api.get(`/tenant/companies/${companyId}/database/backups/${backupId}/download`, { responseType: 'blob' }).then((r) => r.data as Blob),
+      },
       domains: {
         list: (companyId: string) =>
           unwrap(api.get<{ data: any[] }>(`/tenant/companies/${companyId}/domains`)),
@@ -165,6 +293,22 @@ export const API = {
           unwrap(api.post<{ data: any }>(`/tenant/companies/${companyId}/domains`, data)),
         remove: (companyId: string, domainId: string) =>
           unwrap(api.delete(`/tenant/companies/${companyId}/domains/${domainId}`)),
+      },
+      fiscalYears: {
+        create: (companyId: string, data: {
+          name?: string;
+          year?: number;
+          start_date?: string;
+          end_date?: string;
+          status?: 'open' | 'closed';
+          isActive?: boolean;
+        }) => unwrap(api.post<{ data: any }>(`/tenant/companies/${companyId}/fiscal-years`, data)),
+      },
+      modules: {
+        list: (companyId: string) =>
+          unwrap(api.get<{ data: any[] }>(`/tenant/companies/${companyId}/modules`)),
+        update: (companyId: string, module: string, enabled: boolean) =>
+          unwrap(api.patch<{ data: any }>(`/tenant/companies/${companyId}/modules/${encodeURIComponent(module)}`, { enabled })),
       },
     },
     modules: {
@@ -176,6 +320,15 @@ export const API = {
       update: (data: { domain: string }) =>
         unwrap(api.put<{ data: any }>('/tenant/domain', data)),
     },
+  },
+
+  companyDatabase: {
+    backups: () => unwrap(api.get<{ data: any[] }>('/company/database/backups')),
+    createBackup: () => unwrap(api.post<{ data: any }>('/company/database/backups')),
+    restoreBackup: (backupId: string) =>
+      unwrap(api.post<{ data: any }>(`/company/database/backups/${backupId}/restore`)),
+    downloadBackup: (backupId: string) =>
+      api.get(`/company/database/backups/${backupId}/download`, { responseType: 'blob' }).then((r) => r.data as Blob),
   },
 
   documents: {

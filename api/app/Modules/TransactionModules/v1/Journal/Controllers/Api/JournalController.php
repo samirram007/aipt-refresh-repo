@@ -3,7 +3,8 @@
 namespace App\Modules\TransactionModules\v1\Journal\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Modules\TransactionModules\v1\Journal\Contracts\JournalServiceInterface;
+use App\Http\Resources\SuccessResource;
+use App\Modules\TransactionModules\v1\Journal\Facades\JournalFacade;
 use App\Modules\TransactionModules\v1\Journal\Requests\JournalRequest;
 use App\Modules\TransactionModules\v1\Journal\Resources\JournalCollection;
 use App\Modules\TransactionModules\v1\Journal\Resources\JournalResource;
@@ -14,18 +15,16 @@ class JournalController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected JournalServiceInterface $service) {}
-
     public function index(): JsonResponse
     {
-        $data = $this->service->getAll();
+        $data = JournalFacade::getAll();
 
         return (new JournalCollection($data))->response();
     }
 
     public function show(string $id): JsonResponse
     {
-        $data = $this->service->getById($id);
+        $data = JournalFacade::getById($id);
 
         return $this->resourceResponse(
             new JournalResource($data),
@@ -35,7 +34,7 @@ class JournalController extends Controller
 
     public function store(JournalRequest $request): JsonResponse
     {
-        $data = $this->service->store($request->validated());
+        $data = JournalFacade::store($request->validated());
 
         return $this->resourceResponse(
             new JournalResource($data),
@@ -46,7 +45,7 @@ class JournalController extends Controller
 
     public function update(JournalRequest $request, string $id): JsonResponse
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = JournalFacade::update($request->validated(), $id);
 
         return $this->resourceResponse(
             new JournalResource($data),
@@ -54,14 +53,10 @@ class JournalController extends Controller
         );
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
-        $result = $this->service->delete($id);
+        $result = JournalFacade::delete($id);
 
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Journal deleted successfully' : 'Journal not found',
-        ]);
+        return new SuccessResource(null, $result ? 'Journal deleted successfully' : 'Journal not found', $result ? 200 : 404);
     }
 }

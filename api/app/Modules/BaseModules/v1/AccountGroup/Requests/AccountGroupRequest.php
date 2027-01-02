@@ -16,13 +16,16 @@ class AccountGroupRequest extends FormRequest
         $rules = [
             'name' => ['required', 'string', 'max:255', 'unique:account_groups'],
             'code' => ['sometimes'],
+            'parent_id' => ['sometimes', 'nullable', 'uuid', 'exists:account_groups,id'],
             'account_nature_id' => ['sometimes', 'nullable', 'uuid', 'exists:account_natures,id'],
             'description' => ['sometimes'],
             'status' => ['sometimes'],
             'icon' => ['sometimes'],
+            'is_primary' => ['sometimes', 'boolean'],
+            'is_system' => ['sometimes', 'boolean'],
+            'is_hidden' => ['sometimes', 'boolean'],
         ];
 
-        // For update requests, make validation more flexible
         if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
             $rules['name'] = ['sometimes', 'required', 'string', 'max:255', 'unique:account_groups,name,'.$this->route('account_group')];
         }

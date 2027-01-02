@@ -3,7 +3,7 @@
 namespace App\Modules\CentralModule\v1\Company\Services;
 
 use App\Modules\CentralModule\v1\Company\Models\Company;
-use App\Modules\CentralModule\v1\Company\Models\CompanyModule;
+use App\Modules\CentralModule\v1\Tenant\Models\TenantModule;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -19,8 +19,8 @@ class TenantModuleService
      */
     public function list(Company $tenant): array
     {
-        $records = CompanyModule::query()
-            ->whereIn('company_id', $this->companyIds($tenant))
+        $records = TenantModule::query()
+            ->where('tenant_id', $this->tenantId($tenant))
             ->get();
 
         $keys = collect(array_keys((array) config('platform.module_labels', [])))
@@ -41,38 +41,23 @@ class TenantModuleService
     public function update(Company $tenant, string $module, bool $enabled): array
     {
         $module = strtolower(trim($module));
-        $companyIds = $this->companyIds($tenant);
 
-        foreach ($companyIds as $companyId) {
-            CompanyModule::query()->updateOrCreate(
-                [
-                    'company_id' => $companyId,
-                    'module' => $module,
-                ],
-                [
-                    'is_enabled' => $enabled,
-                ],
-            );
-        }
+        $record = TenantModule::query()->updateOrCreate(
+            [
+                'tenant_id' => $this->tenantId($tenant),
+                'module' => $module,
+            ],
+            [
+                'is_enabled' => $enabled,
+            ],
+        );
 
-        $records = CompanyModule::query()
-            ->whereIn('company_id', $companyIds)
-            ->where('module', $module)
-            ->get();
-
-        return $this->payload($module, $records);
+        return $this->payload($module, collect([$record]));
     }
 
-    /**
-     * @return array<int, string>
-     */
-    private function companyIds(Company $tenant): array
+    private function tenantId(Company $tenant): string
     {
-        return collect([$tenant->id])
-            ->merge($tenant->companies()->pluck('id'))
-            ->unique()
-            ->values()
-            ->all();
+        return (string) ($tenant->tenant_id ?: $tenant->id);
     }
 
     /**

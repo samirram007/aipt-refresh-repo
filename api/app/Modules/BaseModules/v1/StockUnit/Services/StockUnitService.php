@@ -4,42 +4,39 @@ namespace App\Modules\BaseModules\v1\StockUnit\Services;
 
 use App\Modules\BaseModules\v1\StockUnit\Contracts\StockUnitServiceInterface;
 use App\Modules\BaseModules\v1\StockUnit\Models\StockUnit;
+use App\Modules\BaseModules\v1\StockUnit\Repositories\StockUnitRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class StockUnitService implements StockUnitServiceInterface
+class StockUnitService extends BaseService implements StockUnitServiceInterface
 {
-    protected $resource = ['primary_stock_unit', 'secondary_stock_unit', 'unique_quantity_code'];
+    public function __construct(StockUnitRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return StockUnit::with($this->resource)
-            ->orderBy('code')
-            ->orderBy('name')
-            ->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?StockUnit
     {
-        return StockUnit::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): StockUnit
     {
-        return StockUnit::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): StockUnit
     {
-        $record = StockUnit::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = StockUnit::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

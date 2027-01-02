@@ -9,18 +9,50 @@ export interface NavGroup {
   items: NavItem[]
 }
 
-export const NAV_GROUPS: NavGroup[] = [
+export const ERP_NAV_GROUPS: NavGroup[] = [
   {
-    title: 'ERP',
+    title: 'Overview',
     to: '/erp',
+    items: [{ label: 'ERP Overview', to: '/erp' }],
+  },
+  {
+    title: 'Masters',
+    to: '/erp/items',
     items: [
-      { label: 'ERP Overview', to: '/erp' },
       { label: 'Stock Items', to: '/erp/items' },
       { label: 'Parties', to: '/erp/parties' },
-      { label: 'Vouchers', to: '/erp/vouchers' },
       { label: 'Base Modules', to: '/erp/base' },
     ],
   },
+  {
+    title: 'Transactions',
+    to: '/erp/vouchers',
+    items: [
+      { label: 'Vouchers', to: '/erp/vouchers' },
+      { label: 'Delivery Notes', to: '/erp/delivery-notes' },
+      { label: 'Receipt Notes', to: '/erp/receipt-notes' },
+      { label: 'Opening Stock', to: '/erp/opening-stock' },
+      { label: 'Conversion Journal', to: '/erp/conversion-journal' },
+      { label: 'Stock Movement', to: '/erp/stock-movement' },
+    ],
+  },
+  {
+    title: 'Payroll & Tax',
+    to: '/erp/payroll',
+    items: [
+      { label: 'Payroll', to: '/erp/payroll' },
+      { label: 'Taxation', to: '/erp/taxation' },
+    ],
+  },
+  {
+    title: 'Inventory & Pricing',
+    to: '/erp/batches',
+    items: [{ label: 'Batches & Pricing', to: '/erp/batches' }],
+  },
+]
+
+export const NAV_GROUPS: NavGroup[] = [
+  ...ERP_NAV_GROUPS,
   {
     title: 'Documents',
     to: '/documents',
@@ -29,7 +61,13 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Administration',
     to: '/settings',
-    items: [{ label: 'Settings', to: '/settings' }],
+    items: [
+      { label: 'Settings', to: '/settings' },
+      { label: 'Database Backup', to: '/backups' },
+      { label: 'Help Center', to: '/help' },
+      { label: 'FAQs', to: '/faqs' },
+      { label: 'Support Tickets', to: '/support' },
+    ],
   },
 ]
 

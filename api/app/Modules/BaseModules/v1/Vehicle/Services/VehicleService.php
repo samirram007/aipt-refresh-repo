@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\Vehicle\Services;
 
 use App\Modules\BaseModules\v1\Vehicle\Contracts\VehicleServiceInterface;
 use App\Modules\BaseModules\v1\Vehicle\Models\Vehicle;
+use App\Modules\BaseModules\v1\Vehicle\Repositories\VehicleRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class VehicleService implements VehicleServiceInterface
+class VehicleService extends BaseService implements VehicleServiceInterface
 {
-    protected $resource = [];
+    public function __construct(VehicleRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return Vehicle::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?Vehicle
     {
-        return Vehicle::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Vehicle
     {
-        return Vehicle::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Vehicle
     {
-        $record = Vehicle::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Vehicle::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

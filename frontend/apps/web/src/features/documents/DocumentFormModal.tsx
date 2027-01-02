@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from '@tanstack/react-form';
 import { API, DocumentSchema, Modal, SelectSheet, toast, type Document, type DocumentMeta } from '@aipt/shared';
+import { DocumentPickerModal } from './DocumentPickerModal';
 
 interface DocumentFormModalProps {
   isOpen: boolean;
@@ -22,6 +23,7 @@ function apiErrorMessage(err: any): string {
 export function DocumentFormModal({ isOpen, onClose, document, meta }: DocumentFormModalProps) {
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [serverError, setServerError] = useState('');
 
   const currentStatus = document?.documentStatus ?? 'draft';
@@ -153,12 +155,39 @@ export function DocumentFormModal({ isOpen, onClose, document, meta }: DocumentF
           )}
         </form.Field>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+        <div
+          style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', padding: '0.6rem', border: '1px dashed var(--border)', borderRadius: '8px' }}
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => {
+            event.preventDefault();
+            const dropped = event.dataTransfer.files?.[0];
+            if (dropped) setFile(dropped);
+          }}
+        >
           <label style={{ fontSize: '0.8rem', color: '#4b5563' }}>
             {document?.fileName ? `Replace file (current: ${document.fileName})` : 'Attach file (optional)'}
           </label>
-          <input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>Max 20 MB. PDF, Office, text, image and zip files.</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+            <label style={btnSecondary}>
+              Browse computer
+              <input
+                type="file"
+                style={{ display: 'none' }}
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+            </label>
+            <button type="button" style={btn} onClick={() => setPickerOpen(true)}>
+              Pick from Documents
+            </button>
+            {file && (
+              <span style={{ fontSize: '0.78rem', color: '#111827' }}>
+                {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
+              </span>
+            )}
+          </div>
+          <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>
+            Drag and drop a file here, browse this computer, or reuse a stored document file. Max 20 MB.
+          </span>
         </div>
 
         {serverError && <div style={{ color: '#b91c1c', fontSize: '0.875rem' }}>{serverError}</div>}
@@ -172,6 +201,17 @@ export function DocumentFormModal({ isOpen, onClose, document, meta }: DocumentF
           </button>
         </div>
       </form>
+      <DocumentPickerModal
+        isOpen={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onPickFile={(pickedFile, source) => {
+          setFile(pickedFile)
+          if (source) {
+            form.setFieldValue('title', form.state.values.title || source.title)
+            form.setFieldValue('documentType', form.state.values.documentType || source.documentType)
+          }
+        }}
+      />
     </Modal>
   );
 }

@@ -34,7 +34,7 @@ class UserAccount extends Authenticatable implements JWTSubject
 {
     protected $table = 'users';
 
-    protected $connection = 'tenant';
+    protected $connection = 'company';
 
     /** @use HasFactory<UserAccountFactory> */
     use HasFactory, HasUuids, Notifiable;
@@ -77,19 +77,50 @@ class UserAccount extends Authenticatable implements JWTSubject
         return $this->belongsToMany(Role::class, 'user_roles', 'user_id', 'role_id');
     }
 
-    // Helper: Check if user has a specific role
-    public function hasRole(string $roleName): bool
+    // Helper: Check if user has a specific role by name or code
+    public function hasRole(string $roleNameOrCode): bool
     {
-        return $this->roles->contains('name', $roleName);
+        return $this->roles->contains(
+            fn (Role $role) => $role->name === $roleNameOrCode || $role->code === $roleNameOrCode
+        );
     }
 
-    // Helper: Assign a role to the user
+    // Helper: Assign a role to the user by model, name or code
     public function assignRole($role): void
     {
-        $roleId = $role instanceof Role ? $role->id : Role::where('name', $role)->value('id');
+        $roleId = $role instanceof Role
+            ? $role->id
+            : Role::query()
+                ->where('name', $role)
+                ->orWhere('code', $role)
+                ->value('id');
+
         if ($roleId) {
             $this->roles()->syncWithoutDetaching([$roleId]);
         }
+    }
+
+    public function hasRoleCode(string $roleCode): bool
+    {
+        return $this->roles->contains('code', $roleCode);
+    }
+
+    public function hasAnyRole(array $roleCodes): bool
+    {
+        return $this->roles->whereIn('code', $roleCodes)->isNotEmpty();
+    }
+
+    public function hasPermission(string $featureCode): bool
+    {
+        if ($this->hasAnyRole(['SUPER_ADMIN', 'ADMIN', 'DEVELOPER'])) {
+            return true;
+        }
+
+        return $this->roles()
+            ->whereHas('permissions', fn ($query) => $query
+                ->where('is_allowed', true)
+                ->whereHas('feature', fn ($feature) => $feature->where('code', $featureCode)))
+            ->exists();
     }
 
     public function userable()

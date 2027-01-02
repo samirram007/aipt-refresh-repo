@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { getApiErrorMessage, toast } from '@aipt/shared'
 import { useAuth } from '../lib/authProvider'
 
 const DEMO_CREDENTIALS: Record<string, { admin: string; employee: string }> = {
@@ -26,18 +27,32 @@ function LoginPage() {
   const [email, setEmail] = useState(demo?.admin ?? 'ava@northwind.test')
   const [password, setPassword] = useState('Password123!')
   const [error, setError] = useState('')
-  const { login, isLoggingIn } = useAuth()
+  const { login, isLoggingIn, isAuthenticated, isAuthLoading } = useAuth()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!isAuthLoading && isAuthenticated) {
+      navigate({ to: '/erp', replace: true })
+    }
+  }, [isAuthenticated, isAuthLoading, navigate])
+
+  if (isAuthenticated) {
+    return (
+      <div style={{ maxWidth: '400px', margin: '3rem auto', padding: '2rem' }}>
+        <p>Loading your workspace…</p>
+      </div>
+    )
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     try {
       await login(email, password)
-    } catch (err: any) {
-      const data = err?.response?.data
-      const validationError = data?.errors ? Object.values(data.errors).flat()[0] : undefined
-      const apiError = typeof data?.error === 'string' ? data.error : undefined
-      setError(String(validationError ?? data?.message ?? apiError ?? err?.message ?? 'Login failed'))
+    } catch (err) {
+      const message = getApiErrorMessage(err, 'Login failed')
+      setError(message)
+      toast.error('Sign-in failed', message)
     }
   }
 

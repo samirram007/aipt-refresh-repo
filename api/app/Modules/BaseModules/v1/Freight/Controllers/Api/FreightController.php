@@ -5,100 +5,92 @@ namespace App\Modules\BaseModules\v1\Freight\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
-use App\Modules\BaseModules\v1\Freight\Contracts\FreightServiceInterface;
+use App\Modules\BaseModules\v1\Freight\Facades\FreightFacade;
 use App\Modules\BaseModules\v1\Freight\Requests\FreightRequest;
 use App\Modules\BaseModules\v1\Freight\Resources\FreightCollection;
 use App\Modules\BaseModules\v1\Freight\Resources\FreightResource;
 use App\Modules\TransactionModules\v1\Voucher\Resources\VoucherCollection;
 use App\Modules\TransactionModules\v1\Voucher\Resources\VoucherResource;
 use App\Traits\ApiResponseTrait;
-use Illuminate\Http\JsonResponse;
 
 class FreightController extends Controller
 {
     use ApiResponseTrait;
 
-    public function __construct(protected FreightServiceInterface $service) {}
-
     public function index(): SuccessCollection
     {
-        $data = $this->service->getAll();
+        $data = FreightFacade::getAll();
 
         return new FreightCollection($data);
     }
 
     public function delivery_note(): SuccessCollection
     {
-        $data = $this->service->getDeliveryNote();
+        $data = FreightFacade::getDeliveryNote();
 
         return new VoucherCollection($data);
     }
 
     public function storage_unit_wise(): SuccessCollection
     {
-        $data = $this->service->storage_unitWiseReport();
+        $data = FreightFacade::storage_unitWiseReport();
 
         return new SuccessCollection($data);
     }
 
     public function transporter_wise(): SuccessCollection
     {
-        $data = $this->service->transporterWiseReport();
+        $data = FreightFacade::transporterWiseReport();
 
         return new VoucherCollection($data);
     }
 
     public function vehicle_wise(): SuccessCollection
     {
-        $data = $this->service->vehicleWiseReport();
+        $data = FreightFacade::vehicleWiseReport();
 
         return new VoucherCollection($data);
     }
 
     public function voucher_wise(): SuccessCollection
     {
-        $data = $this->service->voucherWiseReport();
+        $data = FreightFacade::voucherWiseReport();
 
         return new VoucherCollection($data);
     }
 
     public function billing_preference(): SuccessCollection
     {
-        $data = $this->service->billingPreferenceReport();
+        $data = FreightFacade::billingPreferenceReport();
 
         return new SuccessCollection($data);
     }
 
     public function show(string $id): SuccessResource
     {
-        $data = $this->service->getById($id);
+        $data = FreightFacade::getById($id);
 
         return new FreightResource($data);
     }
 
     public function store(FreightRequest $request): SuccessResource
     {
-        $data = $this->service->store($request->validated());
+        $data = FreightFacade::store($request->validated());
 
         return new VoucherResource($data, $messages = 'Freight created successfully');
     }
 
     public function update(FreightRequest $request, string $id): SuccessResource
     {
-        $data = $this->service->update($request->validated(), $id);
+        $data = FreightFacade::update($request->validated(), $id);
 
         return new FreightResource($data, $messages = 'Freight updated successfully');
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): SuccessResource
     {
+        $result = FreightFacade::delete($id);
 
-        $result = $this->service->delete($id);
-
-        return new JsonResponse([
-            'status' => $result,
-            'code' => 204,
-            'message' => $result ? 'Freight deleted successfully' : 'Freight not found',
-        ]);
+        return new SuccessResource(null, $result ? 'Freight deleted successfully' : 'Freight not found', $result ? 200 : 404);
     }
 }

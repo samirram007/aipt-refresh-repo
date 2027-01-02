@@ -11,7 +11,7 @@ class DocumentUserTest extends TestCase
     {
         $share = new DocumentUser;
 
-        $this->assertSame('tenant', $share->getConnectionName());
+        $this->assertSame('company', $share->getConnectionName());
         $this->assertSame('document_users', $share->getTable());
     }
 }

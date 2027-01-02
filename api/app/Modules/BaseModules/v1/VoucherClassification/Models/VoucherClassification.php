@@ -16,7 +16,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'description',
     'status',
     'voucher_type_id',
-
+    'company_id',
+    'rules',
+    'icon',
+    'is_default',
+    'is_active',
 ])]
 #[Hidden([])]
 class VoucherClassification extends TenantBaseModel
@@ -30,6 +34,9 @@ class VoucherClassification extends TenantBaseModel
         return [
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
+            'rules' => 'array',
+            'is_default' => 'boolean',
+            'is_active' => 'boolean',
         ];
     }
 

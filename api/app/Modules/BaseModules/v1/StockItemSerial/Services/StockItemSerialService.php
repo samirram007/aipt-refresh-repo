@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\StockItemSerial\Services;
 
 use App\Modules\BaseModules\v1\StockItemSerial\Contracts\StockItemSerialServiceInterface;
 use App\Modules\BaseModules\v1\StockItemSerial\Models\StockItemSerial;
+use App\Modules\BaseModules\v1\StockItemSerial\Repositories\StockItemSerialRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class StockItemSerialService implements StockItemSerialServiceInterface
+class StockItemSerialService extends BaseService implements StockItemSerialServiceInterface
 {
-    protected $resource = [];
+    public function __construct(StockItemSerialRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return StockItemSerial::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?StockItemSerial
     {
-        return StockItemSerial::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): StockItemSerial
     {
-        return StockItemSerial::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): StockItemSerial
     {
-        $record = StockItemSerial::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = StockItemSerial::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { API } from '@aipt/shared';
+import { API, getApiErrorMessage, setSelectedCompanyId, toast } from '@aipt/shared';
 import type { AuthCompany, AuthUserFiscalYear, User, Tenant } from '@aipt/shared';
 
 interface AuthContextType {
@@ -66,19 +66,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     mutationFn: ({ email, password }: { email: string; password: string }) =>
       API.auth.login({ email, password }),
     onSuccess: (data) => {
-      const token = data?.token ?? (data as any)?.accessToken;
-      if (token) {
-        localStorage.setItem('token', token);
-        const org = data?.tenant ?? (data?.user as any)?.tenant;
-        if (org) {
-          localStorage.setItem('tenant', JSON.stringify(org));
-          setTenant(org as Tenant);
-        }
-        setUser(data?.user ?? null);
-        setCompany(data?.company ?? null);
-        setUserFiscalYear(data?.userFiscalYear ?? null);
-        navigate({ to: '/erp', replace: true });
+      const token = data?.token ?? data?.accessToken;
+      if (!token) {
+        toast.error('Sign-in failed', 'The server did not return an access token.');
+        return;
       }
+      localStorage.setItem('token', token);
+      const org = data?.tenant;
+      if (org) {
+        localStorage.setItem('tenant', JSON.stringify(org));
+        setTenant(org);
+      }
+      setUser(data?.user ?? null);
+      setCompany(data?.company ?? null);
+      setUserFiscalYear(data?.userFiscalYear ?? null);
+      toast.success('Signed in', 'Welcome back.');
+      navigate({ to: '/erp', replace: true });
+    },
+    onError: (error) => {
+      toast.error('Sign-in failed', getApiErrorMessage(error, 'Check your email and password and try again.'));
     },
   });
 
@@ -87,12 +93,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const handleLogout = () => {
+    void API.auth.logout().catch(() => {});
     localStorage.removeItem('token');
     localStorage.removeItem('tenant');
+    setSelectedCompanyId(null);
     setUser(null);
     setTenant(null);
     setCompany(null);
     setUserFiscalYear(undefined);
+    toast.success('Signed out');
     navigate({ to: '/login' });
   };
 

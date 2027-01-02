@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createRootRoute, Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { API } from '@aipt/shared'
+import { API, applyTheme, useTheme } from '@aipt/shared'
 import { erpApi } from '../features/erp/client'
 import {
+  Building2Icon,
+  CalendarRangeIcon,
+  CalculatorIcon,
   FileTextIcon,
   HomeIcon,
   PackageIcon,
@@ -14,6 +17,7 @@ import {
   MoonIcon,
   type LucideIcon,
 } from '@aipt/shared/ui/icons'
+import { CalculatorModal } from '../components/CalculatorModal'
 import { AuthProvider, useAuth } from '../lib/authProvider'
 import { AppSidebar } from '@/components/shadcn/app-sidebar'
 import { ProfileMenu } from '@/components/shadcn/profile-menu'
@@ -29,6 +33,7 @@ import {
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/shadcn/ui/sidebar'
 import { TooltipProvider } from '@/components/shadcn/ui/tooltip'
 import { findCurrentNavItem, isNavItemActive, NAV_GROUPS } from '../lib/navigation'
+import { useAppBackground } from '../lib/background'
 
 interface TopLink {
   to: string
@@ -91,10 +96,12 @@ function AuthenticatedLayout() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [openTabs, setOpenTabs] = useState<string[]>(['/erp'])
   const [fiscalSwitchOpen, setFiscalSwitchOpen] = useState(false)
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => (localStorage.getItem('theme') as 'dark' | 'light') ?? 'dark')
+  const [calculatorOpen, setCalculatorOpen] = useState(false)
+  const [theme, setTheme] = useTheme()
+  const { style: backgroundStyle } = useAppBackground()
 
   useEffect(() => {
-    localStorage.setItem('theme', theme)
+    applyTheme(theme)
   }, [theme])
 
   useEffect(() => {
@@ -158,7 +165,7 @@ function AuthenticatedLayout() {
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'm') {
         event.preventDefault()
-        navigate({ to: '/' })
+        setCalculatorOpen((current) => !current)
       }
     }
 
@@ -174,10 +181,27 @@ function AuthenticatedLayout() {
     <TooltipProvider>
       <SidebarProvider className={`admin-shell ${theme === 'light' ? 'light' : ''} h-svh overflow-hidden`}>
         <AppSidebar />
-        <SidebarInset className="h-svh overflow-hidden bg-background">
-          <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/60 px-3 md:px-4">
+        <SidebarInset className="h-svh overflow-hidden bg-background" style={backgroundStyle}>
+          <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/75 px-3 backdrop-blur md:px-4">
             <SidebarTrigger className="-ml-1" />
-            <nav className="hidden items-center gap-0.5 lg:flex">
+            <div className="mx-1 hidden h-7 w-px bg-border md:block" />
+            <Link
+              to="/"
+              title="Home page"
+              className="hidden items-center gap-2 rounded-xl px-1.5 py-1 transition-colors hover:bg-accent sm:flex"
+            >
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground shadow-sm">
+                A
+              </div>
+              <div className="min-w-0 leading-tight">
+                <div className="text-sm font-semibold text-foreground">AIPT ERP</div>
+                <div className="max-w-36 truncate text-[10px] text-muted-foreground">
+                  {company?.name ?? tenant?.name ?? 'Workspace'}
+                </div>
+              </div>
+            </Link>
+
+            <nav className="ml-1 hidden items-center gap-1 rounded-xl border border-border bg-background/50 p-1 lg:flex">
               {TOP_LINKS.map((link) => {
                 const Icon = link.icon
                 const active = isNavItemActive(pathname, link.to)
@@ -185,9 +209,9 @@ function AuthenticatedLayout() {
                   <Link
                     key={link.to}
                     to={link.to}
-                    className={`flex items-center gap-2 rounded-md px-2.5 py-2 text-sm transition-colors ${
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-accent text-foreground'
+                        ? 'bg-primary text-primary-foreground shadow-sm'
                         : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                     }`}
                   >
@@ -198,7 +222,7 @@ function AuthenticatedLayout() {
               })}
             </nav>
 
-            <div className="ml-auto flex min-w-0 items-center justify-end gap-2 md:gap-3">
+            <div className="ml-auto flex min-w-0 items-center justify-end gap-2 md:gap-2.5">
               <div className="relative hidden w-48 lg:block xl:w-64">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
@@ -214,10 +238,10 @@ function AuthenticatedLayout() {
                   onKeyDown={(event) => {
                     if (event.key === 'Escape') setSearchOpen(false)
                   }}
-                  placeholder="Search"
-                  className="h-9 w-full rounded-lg border border-border bg-card pl-8 pr-12 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring"
+                  placeholder="Search modules…"
+                  className="h-9 w-full rounded-lg border border-border bg-card pl-8 pr-12 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20"
                 />
-                <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                   ⌘K
                 </kbd>
                 {searchOpen && term && (
@@ -249,16 +273,31 @@ function AuthenticatedLayout() {
 
               <button
                 type="button"
-                className="hidden items-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-muted-foreground xl:flex hover:bg-accent"
+                title="Switch fiscal year"
+                className="hidden items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:flex"
                 onClick={() => setFiscalSwitchOpen(true)}
               >
-                {periodLabel}
+                <CalendarRangeIcon className="size-3.5" />
+                <span className="hidden xl:inline">{periodLabel}</span>
+                <span className="xl:hidden">{selectedFiscalYear?.name ?? fiscalYear}</span>
               </button>
 
               <button
                 type="button"
-                className="hidden items-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-muted-foreground xl:flex"
-                onClick={() => setTheme((current) => (current === 'dark' ? 'light' : 'dark'))}
+                title="Calculator (Ctrl+M)"
+                aria-label="Open calculator"
+                className="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                onClick={() => setCalculatorOpen(true)}
+              >
+                <CalculatorIcon className="size-4" />
+              </button>
+
+              <button
+                type="button"
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                aria-label="Toggle dark mode"
+                className="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               >
                 {theme === 'dark' ? <SunIcon className="size-4" /> : <MoonIcon className="size-4" />}
               </button>
@@ -267,20 +306,20 @@ function AuthenticatedLayout() {
             </div>
           </header>
 
-          <div className="flex shrink-0 items-center overflow-x-auto border-b border-border bg-card/30 px-2">
+          <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border bg-card/35 px-3 py-1.5">
             {openTabs.map((tab) => {
               const active = isNavItemActive(pathname, tab)
               const isStatic = tab === '/erp'
               return (
                 <div
                   key={tab}
-                  className={`group flex shrink-0 items-center border-r border-b-2 ${
+                  className={`group flex shrink-0 items-center rounded-lg border transition-colors ${
                     active
-                      ? 'border-b-primary bg-background font-medium text-foreground'
-                      : 'border-b-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
+                      ? 'border-border bg-background font-medium text-foreground shadow-sm'
+                      : 'border-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
-                  <Link to={tab} className="px-4 py-2.5 text-sm">
+                  <Link to={tab} className="px-3 py-1.5 text-xs">
                     {tabLabel(tab)}
                   </Link>
                   {!isStatic && (
@@ -288,9 +327,9 @@ function AuthenticatedLayout() {
                       type="button"
                       aria-label={`Close ${tabLabel(tab)}`}
                       onClick={() => closeTab(tab)}
-                      className="mr-2 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
+                      className="mr-1.5 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100"
                     >
-                      <XIcon className="size-3.5" />
+                      <XIcon className="size-3" />
                     </button>
                   )}
                 </div>
@@ -298,13 +337,13 @@ function AuthenticatedLayout() {
             })}
           </div>
 
-          <div className="shrink-0 px-4 py-2">
-            <div className="flex items-center rounded-md border border-border bg-card/50 px-3 py-2">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/60 px-4 py-2">
+            <div className="flex min-w-0 items-center rounded-lg border border-border bg-card/50 px-3 py-1.5">
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem>
-                    <BreadcrumbLink render={<Link to="/" aria-label="Home" />}>
-                      <HomeIcon className="size-4" />
+                    <BreadcrumbLink render={<Link to="/" aria-label="Home page" />}>
+                      <HomeIcon className="size-3.5" />
                     </BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
@@ -322,40 +361,68 @@ function AuthenticatedLayout() {
                 </BreadcrumbList>
               </Breadcrumb>
             </div>
+            <div className="hidden items-center gap-2 text-[11px] text-muted-foreground md:flex">
+              <Building2Icon className="size-3.5" />
+              <span className="truncate font-medium text-foreground">{company?.name ?? tenant?.name ?? 'Workspace'}</span>
+              {company?.code ? (
+                <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-medium text-accent-foreground">{company.code}</span>
+              ) : null}
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 pb-6">
             <Outlet />
           </div>
 
-          <footer className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-border bg-card px-4 text-[11px] text-muted-foreground">
+          <footer className="flex h-11 shrink-0 items-center justify-between gap-3 border-t border-border bg-card px-4 text-[11px] text-muted-foreground">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
-              <span className="truncate font-medium text-foreground">
+              <span className="relative flex size-2 shrink-0">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+              </span>
+              <span className="truncate font-semibold text-foreground">
                 {company?.name ?? tenant?.name ?? 'AIPT ERP'}
               </span>
-              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
+              <span className="hidden rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-500 sm:inline">
                 LIVE
               </span>
+              <span className="hidden text-border sm:inline">|</span>
               <button
                 type="button"
-                className="hidden sm:inline hover:underline"
+                title="Switch fiscal year"
+                className="hidden items-center gap-1 hover:text-foreground sm:inline-flex"
                 onClick={() => setFiscalSwitchOpen(true)}
               >
+                <CalendarRangeIcon className="size-3" />
                 {selectedFiscalYear?.name ?? `Fiscal Year ${fiscalYear}`}
               </button>
             </div>
-            <div className="hidden items-center gap-2 md:flex">
-              <span>{isDashboard ? 'Dashboard' : groupTitle}</span>
+            <div className="hidden items-center gap-1.5 md:flex">
+              <span className="font-medium text-foreground">{isDashboard ? 'Dashboard' : groupTitle}</span>
               <span className="text-border">/</span>
-              <span>{pathname === '/' ? 'dashboard' : pathname.replace(/^\//, '')}</span>
+              <span className="truncate">{isDashboard ? 'overview' : pageTitle}</span>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <LiveClock />
-              <span className="hidden lg:inline">{user?.email}</span>
-              <Link to="/" className="hidden rounded border border-border px-1.5 py-0.5 xl:inline">
-                Ctrl+M Home
+              <Link
+                to="/"
+                title="Go to home page"
+                className="hidden items-center gap-1 rounded-md border border-border bg-background px-2 py-1 font-medium text-foreground transition-colors hover:bg-accent sm:inline-flex"
+              >
+                <HomeIcon className="size-3" />
+                Home
               </Link>
+              <button
+                type="button"
+                title="Open calculator"
+                onClick={() => setCalculatorOpen(true)}
+                className="hidden items-center gap-1 rounded-md border border-border bg-background px-2 py-1 font-medium text-foreground transition-colors hover:bg-accent sm:inline-flex"
+              >
+                <CalculatorIcon className="size-3" />
+                Calculator
+                <kbd className="ml-0.5 rounded border border-border bg-muted px-1 text-[10px]">Ctrl+M</kbd>
+              </button>
+              <span className="hidden truncate lg:inline">{user?.email}</span>
             </div>
           </footer>
         </SidebarInset>
@@ -424,6 +491,7 @@ function AuthenticatedLayout() {
           </div>
         </div>
       )}
+      <CalculatorModal open={calculatorOpen} onClose={() => setCalculatorOpen(false)} />
     </TooltipProvider>
   )
 }
@@ -432,14 +500,13 @@ function RootInner() {
   const { isAuthenticated, isAuthLoading, userFiscalYear, company, refreshMe } = useAuth()
   if (!isAuthenticated) return <GuestLayout />
 
-  return (
-    <>
-      <AuthenticatedLayout />
-      {!isAuthLoading && company !== null && !userFiscalYear && (
-        <FiscalYearPrompt companyName={company?.name} onSelected={() => refreshMe()} />
-      )}
-    </>
-  )
+  if (!isAuthLoading && company !== null && !userFiscalYear) {
+    return (
+      <FiscalYearPrompt companyId={company?.id} companyName={company?.name} onSelected={() => refreshMe()} />
+    )
+  }
+
+  return <AuthenticatedLayout />
 }
 
 export const Route = createRootRoute({

@@ -5,7 +5,6 @@ namespace App\Modules\CentralModule\v1\Tenant\Controllers\Api;
 use App\Http\Resources\SuccessCollection;
 use App\Http\Resources\SuccessResource;
 use App\Modules\CentralModule\v1\Tenant\Facades\TenantFacade;
-use App\Modules\CentralModule\v1\Tenant\Models\Tenant;
 use App\Modules\CentralModule\v1\Tenant\Requests\TenantRequest;
 use App\Modules\CentralModule\v1\Tenant\Resources\TenantCollection;
 use App\Modules\CentralModule\v1\Tenant\Resources\TenantResource;
@@ -16,7 +15,7 @@ class TenantController extends Controller
 {
     public function index(): SuccessCollection
     {
-        $tenants = Tenant::query()->orderBy('name')->get();
+        $tenants = TenantFacade::allTenants();
 
         return new TenantCollection($tenants);
     }
@@ -26,7 +25,7 @@ class TenantController extends Controller
         $tenant = TenantFacade::getTenantById($id);
 
         if (! $tenant) {
-            return $this->notFound();
+            abort(404, 'Tenant not found.');
         }
 
         return new TenantResource($tenant, 'Tenant fetched successfully');
@@ -44,23 +43,19 @@ class TenantController extends Controller
         $tenant = TenantFacade::updateTenant($id, $request->validated());
 
         if (! $tenant) {
-            return $this->notFound();
+            abort(404, 'Tenant not found.');
         }
 
         return new TenantResource($tenant, 'Tenant updated successfully');
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id): JsonResponse|SuccessResource
     {
         if (! TenantFacade::deleteTenant($id)) {
-            return $this->notFound();
+            abort(404, 'Tenant not found.');
         }
 
-        return response()->json([
-            'status' => true,
-            'code' => 200,
-            'message' => 'Tenant deleted successfully',
-        ]);
+        return new SuccessResource(null, 'Tenant deleted successfully', 200);
     }
 
     private function notFound(): JsonResponse

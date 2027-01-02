@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\VoucherClassification\Services;
 
 use App\Modules\BaseModules\v1\VoucherClassification\Contracts\VoucherClassificationServiceInterface;
 use App\Modules\BaseModules\v1\VoucherClassification\Models\VoucherClassification;
+use App\Modules\BaseModules\v1\VoucherClassification\Repositories\VoucherClassificationRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class VoucherClassificationService implements VoucherClassificationServiceInterface
+class VoucherClassificationService extends BaseService implements VoucherClassificationServiceInterface
 {
-    protected $resource = ['voucher_type'];
+    public function __construct(VoucherClassificationRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return VoucherClassification::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?VoucherClassification
     {
-        return VoucherClassification::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): VoucherClassification
     {
-        return VoucherClassification::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): VoucherClassification
     {
-        $record = VoucherClassification::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = VoucherClassification::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

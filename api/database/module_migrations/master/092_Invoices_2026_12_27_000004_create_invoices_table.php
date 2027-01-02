@@ -6,11 +6,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    protected $connection = 'tenant';
+    protected $connection = 'company';
 
     public function up(): void
     {
-        $schema = Schema::connection('tenant');
+        $schema = Schema::connection('company');
 
         if (! $schema->hasTable('invoices')) {
             $schema->create('invoices', function (Blueprint $table) {
@@ -35,6 +35,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::connection('tenant')->dropIfExists('invoices');
+        Schema::connection('company')->dropIfExists('invoices');
     }
 };

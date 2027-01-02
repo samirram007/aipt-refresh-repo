@@ -25,6 +25,7 @@ import {
   SidebarMenuSubItem,
   SidebarRail,
 } from '@/components/shadcn/ui/sidebar'
+import { resolveAssetUrl } from '@aipt/shared'
 import { useAuth } from '@/lib/authProvider'
 import { isNavItemActive, NAV_GROUPS } from '@/lib/navigation'
 
@@ -40,6 +41,7 @@ function initials(name?: string | null) {
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const { tenant, user, logout } = useAuth()
+  const avatarUrl = resolveAssetUrl(user?.avatarUrl)
 
   const activeGroup = NAV_GROUPS.find((group) =>
     group.items.some((item) => isNavItemActive(pathname, item.to)),
@@ -115,8 +117,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
         <div className="flex items-center gap-2 px-1 py-0.5">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground">
-            {initials(user?.name)}
+          <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={user?.name ?? 'Profile image'} className="size-8 object-cover" />
+            ) : (
+              initials(user?.name)
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-sidebar-foreground">

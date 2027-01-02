@@ -11,6 +11,32 @@ class VoucherTypeSeeder extends Seeder
 {
     public function run(): void
     {
+        $groupDefinitions = [
+            'accounting' => ['name' => 'Accounting', 'icon' => 'book'],
+            'inventory' => ['name' => 'Inventory', 'icon' => 'boxes'],
+            'orders' => ['name' => 'Orders', 'icon' => 'clipboard'],
+            'payroll' => ['name' => 'Payroll', 'icon' => 'users'],
+        ];
+
+        $index = 0;
+        foreach ($groupDefinitions as $code => $definition) {
+            $index++;
+            $exists = DB::connection('company')->table('voucher_classification_groups')
+                ->where('code', $code)->exists();
+
+            if (! $exists) {
+                DB::connection('company')->table('voucher_classification_groups')->insert([
+                    'id' => sprintf('00000000-0000-4000-8000-%012d', $index),
+                    'code' => $code,
+                    'name' => $definition['name'],
+                    'icon' => $definition['icon'],
+                    'status' => 'active',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
         // VoucherType::create(['name' => 'Sample VoucherType']);
         $voucherTypes = [
             // Accounting Category (ID 1)
@@ -270,6 +296,37 @@ class VoucherTypeSeeder extends Seeder
                 'is_system' => false,
                 'status' => 'active',
                 'icon' => 'FaClipboardCheck',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+
+            [
+                'id' => 2008,
+                'parent_id' => null,
+                'name' => 'Conversion Journal',
+                'code' => 'CONV',
+                'voucher_category_id' => 2,
+                'description' => 'For converting stock items from one form into another',
+                'is_financial' => true,
+                'is_hidden' => false,
+                'is_system' => false,
+                'status' => 'active',
+                'icon' => 'FaRecycle',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'id' => 2009,
+                'parent_id' => null,
+                'name' => 'Opening Stock',
+                'code' => 'OPNSK',
+                'voucher_category_id' => 2,
+                'description' => 'Opening stock balances for a fiscal year',
+                'is_financial' => false,
+                'is_hidden' => false,
+                'is_system' => true,
+                'status' => 'active',
+                'icon' => 'FaBoxOpen',
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
@@ -591,7 +648,23 @@ class VoucherTypeSeeder extends Seeder
             6 => 'AST', 7 => 'LIAB', 8 => 'EXP', 9 => 'TAX',
         ];
 
-        $categories = DB::connection('tenant')->table('voucher_categories')->get(['id', 'code']);
+        $categoryGroupMap = [
+            'ACC' => 'accounting',
+            'INV' => 'inventory',
+            'STAT' => 'payroll',
+            'PAY' => 'payroll',
+            'ORD' => 'orders',
+            'AST' => 'accounting',
+            'LIAB' => 'accounting',
+            'EXP' => 'accounting',
+            'TAX' => 'accounting',
+        ];
+
+        $groupUuidByCode = DB::connection('company')->table('voucher_classification_groups')
+            ->pluck('id', 'code')
+            ->all();
+
+        $categories = DB::connection('company')->table('voucher_categories')->get(['id', 'code']);
         $categoryUuidByCode = [];
         foreach ($categories as $category) {
             $categoryUuidByCode[$category->code] = $category->id;
@@ -611,6 +684,12 @@ class VoucherTypeSeeder extends Seeder
                 ? ($categoryUuidByCode[$categoryCode] ?? null)
                 : null;
 
+            $groupCode = $categoryGroupMap[$categoryCode] ?? 'accounting';
+            $type['classification_group_id'] = $groupUuidByCode[$groupCode] ?? null;
+            $type['origin'] = 'system';
+            $type['capabilities'] = $this->capabilitiesFor($type['code'], $categoryCode, (bool) ($type['is_financial'] ?? true));
+            $type['settings'] = [];
+
             unset($type['id']);
         }
 
@@ -621,5 +700,25 @@ class VoucherTypeSeeder extends Seeder
             );
         }
 
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function capabilitiesFor(string $code, ?string $categoryCode, bool $isFinancial): array
+    {
+        $capabilities = match ($categoryCode) {
+            'ACC' => in_array($code, ['PURC', 'SALE', 'DBNT', 'CRNT'], true)
+                ? ['accounting', 'inventory', 'pricing', 'tax']
+                : ['accounting'],
+            'INV' => array_merge(['inventory', 'pricing', 'tax'], $isFinancial ? ['accounting'] : []),
+            'STAT' => ['payroll', 'accounting'],
+            'PAY' => array_merge(['payroll'], $isFinancial ? ['accounting'] : []),
+            'ORD' => ['orders', 'inventory', 'pricing', 'tax'],
+            'TAX' => ['accounting', 'tax'],
+            default => ['accounting'],
+        };
+
+        return array_values(array_unique($capabilities));
     }
 }

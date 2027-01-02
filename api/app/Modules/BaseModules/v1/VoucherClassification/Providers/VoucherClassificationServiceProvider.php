@@ -2,7 +2,9 @@
 
 namespace App\Modules\BaseModules\v1\VoucherClassification\Providers;
 
+use App\Modules\BaseModules\v1\VoucherClassification\Contracts\VoucherClassificationRepositoryInterface;
 use App\Modules\BaseModules\v1\VoucherClassification\Contracts\VoucherClassificationServiceInterface;
+use App\Modules\BaseModules\v1\VoucherClassification\Repositories\VoucherClassificationRepository;
 use App\Modules\BaseModules\v1\VoucherClassification\Services\VoucherClassificationService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -12,6 +14,7 @@ class VoucherClassificationServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(VoucherClassificationServiceInterface::class, VoucherClassificationService::class);
+        $this->app->bind(VoucherClassificationRepositoryInterface::class, VoucherClassificationRepository::class);
     }
 
     public function boot(): void

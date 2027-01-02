@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { API, SelectSheet, toast, type Document, type DocumentMeta } from '@aipt/shared'
 import { DataTable } from '../../components/DataTable'
 import { StatusBadge } from '../../components/StatusBadge'
+import { DocumentCardGrid } from '../../features/documents/DocumentCardGrid'
 import { DocumentFormModal } from '../../features/documents/DocumentFormModal'
+import { DocumentStats } from '../../features/documents/DocumentStats'
 import { ShareDocumentModal } from '../../features/documents/ShareDocumentModal'
 import { documentMetaQueryOptions, documentsQueryOptions } from '../../features/documents/queries'
 import { DOCUMENT_STATUS_COLORS, downloadDocumentFile, formatDate } from '../../features/documents/helpers'
@@ -12,6 +14,23 @@ import { DOCUMENT_STATUS_COLORS, downloadDocumentFile, formatDate } from '../../
 export const Route = createFileRoute('/documents/')({
   component: DocumentsPage,
 })
+
+type ViewMode = 'table' | 'grid'
+
+const VIEW_MODE_KEY = 'documents_view_mode'
+
+function readViewMode(): ViewMode {
+  if (typeof localStorage === 'undefined') return 'table'
+  return localStorage.getItem(VIEW_MODE_KEY) === 'grid' ? 'grid' : 'table'
+}
+
+const SORT_OPTIONS = [
+  { value: 'updatedAt:desc', label: 'Updated: newest first' },
+  { value: 'updatedAt:asc', label: 'Updated: oldest first' },
+  { value: 'createdAt:desc', label: 'Created: newest first' },
+  { value: 'title:asc', label: 'Title: A to Z' },
+  { value: 'title:desc', label: 'Title: Z to A' },
+]
 
 function apiErrorMessage(err: any): string {
   return err?.response?.data?.message ?? err?.message ?? 'Request failed.'
@@ -22,18 +41,24 @@ function DocumentsPage() {
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [sortValue, setSortValue] = useState('updatedAt:desc')
   const [page, setPage] = useState(1)
+  const [viewMode, setViewMode] = useState<ViewMode>(readViewMode)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Document | null>(null)
   const [shareDoc, setShareDoc] = useState<Document | null>(null)
+
+  const [sortBy, sortDir] = sortValue.split(':') as [string, 'asc' | 'desc']
 
   const { data, isLoading, error } = useQuery(
     documentsQueryOptions({
       search: search || undefined,
       documentType: typeFilter || undefined,
       documentStatus: statusFilter || undefined,
+      sortBy,
+      sortDir,
       page,
-      perPage: 10,
+      perPage: 12,
     }),
   )
   const { data: metaData } = useQuery(documentMetaQueryOptions())
@@ -49,6 +74,13 @@ function DocumentsPage() {
     },
     onError: (err) => toast.error('Delete failed', apiErrorMessage(err)),
   })
+
+  const changeViewMode = (nextMode: ViewMode) => {
+    setViewMode(nextMode)
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(VIEW_MODE_KEY, nextMode)
+    }
+  }
 
   const openCreate = () => {
     setEditing(null)
@@ -70,6 +102,7 @@ function DocumentsPage() {
     setSearch('')
     setTypeFilter('')
     setStatusFilter('')
+    setSortValue('updatedAt:desc')
     setPage(1)
   }
 
@@ -91,13 +124,11 @@ function DocumentsPage() {
     {
       key: 'documentType',
       label: 'Type',
-      sortable: true,
       render: (value: string) => meta?.types.find((t) => t.value === value)?.label ?? value,
     },
     {
       key: 'documentStatus',
       label: 'Status',
-      sortable: true,
       render: (value: string) => (
         <StatusBadge variant={DOCUMENT_STATUS_COLORS[value] ?? 'default'}>
           {meta?.statuses.find((s) => s.value === value)?.label ?? value}
@@ -117,7 +148,6 @@ function DocumentsPage() {
     {
       key: 'updatedAt',
       label: 'Updated',
-      sortable: true,
       render: (value: string | null) => formatDate(value),
     },
     {
@@ -162,10 +192,39 @@ function DocumentsPage() {
             Store, share and track tenant documents
           </p>
         </div>
-        <button type="button" onClick={openCreate} style={btn}>
-          + New Document
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ display: 'inline-flex', border: '1px solid #d1d5db', borderRadius: '6px', overflow: 'hidden' }}>
+            <button
+              type="button"
+              onClick={() => changeViewMode('table')}
+              aria-pressed={viewMode === 'table'}
+              style={viewMode === 'table' ? viewToggleActive : viewToggle}
+            >
+              Table
+            </button>
+            <button
+              type="button"
+              onClick={() => changeViewMode('grid')}
+              aria-pressed={viewMode === 'grid'}
+              style={viewMode === 'grid' ? viewToggleActive : viewToggle}
+            >
+              Grid
+            </button>
+          </div>
+          <button type="button" onClick={openCreate} style={btn}>
+            + New Document
+          </button>
+        </div>
       </div>
+
+      <DocumentStats
+        meta={meta}
+        activeStatus={statusFilter}
+        onSelectStatus={(status) => {
+          setStatusFilter(status)
+          setPage(1)
+        }}
+      />
 
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1rem' }}>
         <input
@@ -202,22 +261,54 @@ function DocumentsPage() {
             placeholder="All statuses"
           />
         </div>
-        {(search || typeFilter || statusFilter) && (
+        <div style={{ width: 210 }}>
+          <SelectSheet
+            value={sortValue}
+            onChange={(value) => {
+              setSortValue(value)
+              setPage(1)
+            }}
+            title="Sort documents"
+            options={SORT_OPTIONS}
+            placeholder="Sort"
+          />
+        </div>
+        {(search || typeFilter || statusFilter || sortValue !== 'updatedAt:desc') && (
           <button type="button" onClick={resetFilters} style={btnSecondary}>
             Clear
           </button>
         )}
       </div>
 
-      <DataTable
-        columns={columns as any}
-        data={documents as any}
-        loading={isLoading}
-        error={error ? apiErrorMessage(error) : null}
-        emptyTitle="No documents yet"
-        emptyDescription="Create a document or adjust your filters."
-        pageSize={10}
-      />
+      {listMeta && (
+        <div style={{ marginBottom: '0.75rem', color: '#6b7280', fontSize: '0.82rem' }}>
+          {listMeta.total} document{listMeta.total === 1 ? '' : 's'} found
+        </div>
+      )}
+
+      {viewMode === 'table' ? (
+        <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '0.25rem 0.75rem' }}>
+          <DataTable
+            columns={columns as any}
+            data={documents as any}
+            loading={isLoading}
+            error={error ? apiErrorMessage(error) : null}
+            emptyTitle="No documents yet"
+            emptyDescription="Create a document or adjust your filters."
+            pageSize={12}
+          />
+        </div>
+      ) : (
+        <DocumentCardGrid
+          documents={documents}
+          meta={meta}
+          loading={isLoading}
+          error={error ? apiErrorMessage(error) : null}
+          onEdit={openEdit}
+          onShare={setShareDoc}
+          onDelete={handleDelete}
+        />
+      )}
 
       {listMeta && listMeta.lastPage > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.75rem', fontSize: '0.875rem' }}>
@@ -270,3 +361,5 @@ const btn = { padding: '0.5rem 1rem', background: '#1a237e', color: 'white', bor
 const btnSecondary = { ...btn, background: '#e5e7eb', color: '#111827' } as const
 const btnSmall = { ...btn, padding: '0.35rem 0.6rem', fontSize: '0.75rem' } as const
 const btnDanger = { ...btnSmall, background: '#b91c1c' } as const
+const viewToggle = { padding: '0.4rem 0.7rem', background: '#fff', color: '#374151', border: 'none', cursor: 'pointer', fontSize: '0.8rem' } as const
+const viewToggleActive = { ...viewToggle, background: '#1a237e', color: '#fff' } as const

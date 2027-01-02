@@ -4,39 +4,39 @@ namespace App\Modules\BaseModules\v1\Designation\Services;
 
 use App\Modules\BaseModules\v1\Designation\Contracts\DesignationServiceInterface;
 use App\Modules\BaseModules\v1\Designation\Models\Designation;
+use App\Modules\BaseModules\v1\Designation\Repositories\DesignationRepository;
+use App\Support\Crud\BaseService;
 use Illuminate\Database\Eloquent\Collection;
 
-class DesignationService implements DesignationServiceInterface
+class DesignationService extends BaseService implements DesignationServiceInterface
 {
-    protected $resource = [];
+    public function __construct(DesignationRepository $repository)
+    {
+        parent::__construct($repository);
+    }
 
     public function getAll(): Collection
     {
-        return Designation::with($this->resource)->get();
+        return $this->repository->all();
     }
 
     public function getById(string $id): ?Designation
     {
-        return Designation::with($this->resource)->findOrFail($id);
+        return $this->repository->findOrFail($id);
     }
 
     public function store(array $data): Designation
     {
-        return Designation::create($data);
+        return $this->repository->create($data);
     }
 
     public function update(array $data, string $id): Designation
     {
-        $record = Designation::findOrFail($id);
-        $record->update($data);
-
-        return $record->fresh();
+        return $this->repository->update($id, $data);
     }
 
     public function delete(string $id): bool
     {
-        $record = Designation::findOrFail($id);
-
-        return $record->delete();
+        return $this->repository->delete($id);
     }
 }

@@ -10,7 +10,7 @@ class AccountLedgerSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::connection('tenant')->table('account_ledgers')->truncate();
+        DB::connection('company')->table('account_ledgers')->truncate();
 
         $now = now();
 
@@ -311,7 +311,7 @@ class AccountLedgerSeeder extends Seeder
             40001 => 'EXP', 40002 => 'DE', 40003 => 'IE', 40004 => 'PA', 40005 => 'COGS',
         ];
 
-        $groups = DB::connection('tenant')->table('account_groups')->get(['id', 'code']);
+        $groups = DB::connection('company')->table('account_groups')->get(['id', 'code']);
         $groupUuidByCode = [];
         foreach ($groups as $group) {
             $groupUuidByCode[$group->code] = $group->id;
@@ -331,6 +331,6 @@ class AccountLedgerSeeder extends Seeder
             $ledger['updated_at'] = $now;
         }
 
-        DB::connection('tenant')->table('account_ledgers')->insert($ledgers);
+        DB::connection('company')->table('account_ledgers')->insert($ledgers);
     }
 }
